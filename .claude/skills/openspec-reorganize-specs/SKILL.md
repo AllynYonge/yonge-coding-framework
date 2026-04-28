@@ -76,6 +76,7 @@ metadata:
    | `feature-arch.md` | `arch.md` §2 + 变更目录 | **详细**：完整提取该模块相关的架构信息，包括数据流、进程通信、状态管理等 |
    | `api.md` 或 `ipc.md` | 变更目录下的 `ipc.md` / `api.md` | **详细**：完整提取该模块对应的接口定义，包括 channel、请求/响应载荷、事件 |
    | `data-model.md` | 变更目录下的 `data-model.md` | **详细**：完整提取该模块使用的实体定义、关系、字段、枚举 |
+   | `ui-wireframe.md` | 各 view 类型 `specs/*/spec.md` §6 | **汇总**：提取该模块下所有 view 类型实现单元的 ASCII 线框图，按页面/弹窗分组 |
 
    **requirement.md 生成规则**：
    - 使用 `references/requirement.md` 模板
@@ -86,6 +87,16 @@ metadata:
      - 核心功能清单（表格，含「关键业务规则」和「来源」列）
      - 「来源」列链接到对应的 spec.md，支持同一功能跨多次变更追踪
    - 章节 ID 使用功能实现单元 ID 作为锚点（如 `## mixer-view-project-list`），供 feature-index.md 链接
+
+   **ui-wireframe.md 生成规则**：
+   - 使用 `references/ui-wireframe.md` 模板
+   - 扫描该模块下所有 **view 类型**功能实现单元对应的 `specs/{unit-id}/spec.md`
+   - 从每个 spec.md 的 §6（页面原型线框稿）中提取所有 ASCII 线框图
+   - 按页面/弹窗分组，每个页面一个 `##` 章节，同一页面的多种状态（常规、空状态、加载中等）作为 `###` 子章节
+   - 保留原始的布局说明（尺寸、间距、响应式断点等）
+   - 标注每个线框图的来源 spec 路径
+   - service 类型的实现单元没有线框图，跳过
+   - 如果该模块下没有任何 view 类型实现单元，跳过 `ui-wireframe.md` 生成
 
    **feature-arch.md / ipc.md / data-model.md 生成规则**：
    - 这三个文件是**模块级**的完整描述，不是某次变更的快照
@@ -102,6 +113,7 @@ metadata:
    - `arch.md` 不存在 → 跳过 `feature-arch.md` 生成
    - `ipc.md` / `api.md` 不存在 → 跳过 `ipc.md` / `api.md` 生成
    - `data-model.md` 不存在 → 跳过 `data-model.md` 生成
+   - 该模块下无 view 类型实现单元 → 跳过 `ui-wireframe.md` 生成
 
    **4c. 更新功能索引**
    - 创建或更新 `openspec/specs/features/feature-index.md`
@@ -139,8 +151,9 @@ metadata:
 |----------|---------------|----------|
 | `{module}/requirement.md` | `references/requirement.md` | 4b |
 | `{module}/feature-arch.md` | `references/feature-arch.md` | 4b / 3c |
-| `{module}/ipc.md` 或 `api.md` | `references/feature-ipc.md` | 4b |
+| `{module}/api.md` 或 `ipc.md` | `references/feature-ipc.md` | 4b |
 | `{module}/data-model.md` | `references/feature-data-model.md` | 4b |
+| `{module}/ui-wireframe.md` | `references/ui-wireframe.md` | 4b |
 | `feature-index.md` | `references/feature-index.md` | 4c |
 | `PR-change/yyyy-mm-dd-*.md` | `references/changelog-entry.md` | 5a |
 | `PR-change-index.md` | `references/changelog-index.md` | 5b |
@@ -171,7 +184,7 @@ metadata:
   - `specs/architecture/system/system-arch-spec.md` — 更新了 §3 数据存储
 
 已创建/更新功能模块：
-  - `specs/features/project-management/` — requirement.md（含 2 个实现单元）、feature-arch.md、ipc.md、data-model.md
+  - `specs/features/project-management/` — requirement.md（含 2 个实现单元）、feature-arch.md、ipc.md、data-model.md、ui-wireframe.md（含 3 个页面线框图）
   - `specs/features/video-export/` — requirement.md（含 2 个实现单元）、feature-arch.md、ipc.md、data-model.md
 
 变更日志：
