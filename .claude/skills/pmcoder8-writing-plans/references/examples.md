@@ -241,3 +241,95 @@
   预期：E2E 测试通过，截图无异常
   失败时检查：Playwright trace 文件和网络请求日志
 ```
+
+---
+
+## 示例 4: 全栈功能 frontend-preview 模式 — 仅前端页面与 Mock 数据
+
+场景：与示例 3 相同的登录功能，但使用 `--mode frontend-preview`，仅生成前端页面和 Mock 数据任务，快速验证 UI/UX 效果。
+
+````markdown
+# 登录功能 实现计划
+**目标：** 实现登录页面的前端交互与视觉效果，使用 Mock 数据模拟后端响应
+**模式：** frontend-preview — 仅包含前端页面与 Mock 数据层，排除后端服务、数据库、API 实现
+**范围边界：** 包含登录表单、认证状态管理、路由守卫、Mock API 响应；不包含后端认证服务、数据库、JWT 实现
+**输入依据：** `specs/login/impl-spec.md`, `specs/login/interface-design.md`
+**代码库上下文：** React + TypeScript + Tailwind CSS，Vite 构建，已有基础路由配置
+**分组策略：** 技术层边界（脚手架 → Mock 层 → 共享组件 → 页面实现 → 验证）
+**风险/假设：** Mock 数据基于接口规约设计，后续集成时需替换为真实 API 调用
+
+## 文件结构/影响面
+
+| 类别 | 文件路径 | 职责说明 |
+|------|----------|----------|
+| 新增 | `src/mocks/handlers.ts` | MSW 请求处理器（模拟认证 API） |
+| 新增 | `src/mocks/data/auth.json` | Mock 认证响应数据 |
+| 新增 | `src/mocks/browser.ts` | MSW 浏览器 worker 配置 |
+| 新增 | `src/pages/Login.tsx` | 登录页面组件 |
+| 新增 | `src/components/LoginForm.tsx` | 登录表单组件 |
+| 新增 | `src/store/auth.ts` | 认证状态管理 |
+| 修改 | `src/router/index.tsx` | 添加登录路由与守卫 |
+| 验证入口 | `npm run dev` | 启动开发服务器查看页面 |
+
+## 1. 项目依赖与 Mock 基础设施
+
+涉及文件：`package.json`, `src/mocks/browser.ts`, `src/mocks/handlers.ts`, `src/mocks/data/auth.json`
+完成标志：MSW 启动后可拦截 `/api/auth/*` 请求并返回 Mock 响应
+
+- [ ] 1.1 配置 Mock 依赖（安装 MSW，初始化 service worker）
+- [ ] 1.2 创建 Mock 数据文件（登录成功响应、Token 刷新响应、登录失败响应），注释标注对应接口规范路径 → specs/login/interface-design.md :: "POST /auth/login"
+- [ ] 1.3 实现 MSW 请求处理器（拦截 POST /auth/login、POST /auth/refresh、POST /auth/logout） → specs/login/interface-design.md :: "认证接口"
+- [ ] 1.4 验证 Mock 服务可正常拦截请求（启动开发服务器，在控制台确认 MSW 激活）
+  运行：启动开发服务器，打开浏览器控制台
+  预期：控制台输出 `[MSW] Mocking enabled`，fetch `/api/auth/login` 返回 Mock 数据
+  失败时检查：MSW service worker 是否正确注册，public 目录下是否有 mockServiceWorker.js
+
+## 2. 共享 UI 组件
+
+涉及文件：`src/components/LoginForm.tsx`, `src/components/FormInput.tsx`
+完成标志：表单组件可独立渲染，输入验证反馈正常
+
+- [ ] 2.1 实现表单输入组件（标签、输入框、错误提示、Tailwind 样式） → specs/login/impl-spec.md :: "LoginForm"
+- [ ] 2.2 实现登录表单组件（邮箱/密码输入、客户端验证、提交按钮、Loading 状态） → specs/login/impl-spec.md :: "登录表单"
+
+## 3. 登录页面与状态管理
+
+涉及文件：`src/pages/Login.tsx`, `src/store/auth.ts`, `src/router/index.tsx`
+完成标志：登录页面可渲染，Mock 登录流程可走通（输入→提交→跳转）
+
+- [ ] 3.1 实现认证状态管理（Token 存储、登录/登出 action、认证状态查询），使用 Mock Token → specs/login/impl-spec.md :: "认证状态"
+- [ ] 3.2 实现登录页面（组合表单组件、调用 Mock API、处理成功/失败响应、Tailwind 布局） → specs/login/impl-spec.md :: "LoginPage"
+- [ ] 3.3 实现路由守卫（未认证重定向到登录页、登录后跳转回原页面），使用 Mock 认证状态 → specs/login/impl-spec.md :: "路由守卫"
+
+## 4. 前端验证
+
+涉及文件：无新增
+完成标志：所有页面交互流程走通，视觉效果符合预期
+
+- [ ] 4.1 验证登录页面渲染与样式（启动开发服务器，检查页面布局、响应式适配、Tailwind 样式）
+  运行：`npm run dev`，访问 `/login`
+  预期：登录表单居中显示，输入框和按钮样式正确，移动端适配正常
+  失败时检查：Tailwind 配置是否正确加载，组件 className 是否生效
+- [ ] 4.2 验证登录交互流程（输入验证→提交→Loading→成功跳转 / 失败提示）
+  运行：在登录页输入测试账号，点击登录
+  预期：Loading 状态显示，Mock 登录成功后跳转到首页；输入错误密码时显示错误提示
+  失败时检查：MSW handler 是否正确匹配请求，状态管理是否正确更新
+- [ ] 4.3 验证路由守卫（未登录访问受保护页面→重定向到登录页→登录后跳回）
+  运行：清除 Token 后直接访问 `/dashboard`
+  预期：自动跳转到 `/login`，登录成功后跳回 `/dashboard`
+  失败时检查：路由守卫的认证状态判断逻辑
+
+## 待确认问题/阻塞项
+
+无待确认项。
+
+## 执行建议
+
+组 1 完成后，组 2 和组 3.1 可并行。组 4 在组 3 全部完成后执行。
+
+## 后续衔接
+**当前模式：** frontend-preview — 已覆盖前端页面、Mock 数据层、路由与状态管理
+**未覆盖层：** 后端认证服务、数据库 User 模型、JWT/会话管理、安全中间件
+**建议后续：** 使用 `--mode full` 或 `--mode backend-only` 补全后端实现，再执行集成任务替换 Mock
+**衔接点：** 将 `src/mocks/handlers.ts` 中的 Mock 响应替换为真实 API 调用，移除 MSW 开发依赖
+````
