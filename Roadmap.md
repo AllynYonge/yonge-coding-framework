@@ -1,18 +1,15 @@
 ## roadmap
 
 - [ ] 需要有简单版，再完成需求草案后，可以直接生成待办任务，然后进行开发。同样也可以再完成需求草案后，直接使用`design-impeccable`系列技能，完成页面设计后，然后直接进行生成 task 任务；
-- [ ] sync 技能，可以增加一个参数，能基于已有项目初始化 `openspec/specs` 下的所有规范文档；
 - [ ] 尝试 /web-access 这个技能，能不能替换 qa-browser 这个技能；
-- [ ] `pmcoder1-requirement-proposal`
+- [x] 现在有一个场景，需要对已有项目初始化文档规范 → 新建 `openspec-init-from-codebase` 技能，从代码库逆向生成完整规范文档体系
+
+- [x] `yonge-vibecoding-framework/openspec/specs/features` 要始终维护一份最新的视图线框图；
+- [x] `pmcoder1-requirement-proposal`
     - 不要每个功能模块都等待用户确认，而是一次性输出所有功能模块的详述后一起提出相关确认点
     - “第二步：问题分析与方案定向”这里需要重写，目前逻辑和要求还是不太清晰
-
-
-
-
-
-
-
+- [x] `mvp-simplifier-prompt` 中的精简类型还有其他的么？比如说是否可以先不需要前端界面等等，目前没有匹配到的场景，没有考虑进去。可以增加原则，便于适应没有匹配到的场景；
+- [x] `pmcoder8-writing-plans` 可以通过增加 `--mode <mode_name>`参数，按不同模板生成 tasks.md，比如我有个诉求，只需要生成前端页面（react+tailwind）和 mock 数据的任务，能便于先看到页面呈现和交互效果，不需要有后端实现；
 
 
 ## 已经完成
