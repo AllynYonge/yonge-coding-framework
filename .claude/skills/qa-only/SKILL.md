@@ -3,9 +3,10 @@ name: qa-only
 description: >
   Standalone report-only browser QA workflow for web apps. Use when asked to test a
   site, find bugs, verify a feature, or produce a browser QA report without making
-  code changes. This skill uses the sibling `/qa-browser` runtime for real
-  Playwright browser control and can coordinate multiple parallel QA sub-agents, but
-  it must not modify source code, install app dependencies, write fixes, or commit.
+  code changes. This skill uses the `web-access` skill for real Chrome/CDP browser
+  control and can coordinate multiple parallel QA sub-agents through separate
+  browser tabs, but it must not modify source code, install app dependencies, write
+  fixes, or commit.
 ---
 
 # /qa-only: Browser QA -> Report Only
@@ -65,50 +66,107 @@ ls -d test/ tests/ spec/ __tests__/ cypress/ e2e/ 2>/dev/null
 If no test framework is detected, include in the report summary: "No test framework
 detected. Run `/qa` to bootstrap one and enable regression test generation."
 
-Resolve the sibling browser skill and start the shared runtime:
+Load the `web-access` skill before any browser action. Use it as the only browser
+runtime for this workflow. Run its dependency check to start or connect the CDP
+Proxy, then use project-local QA artifacts:
 
 ```bash
 export QA_DIR=".qa"
 export REPORT_DIR=".qa/reports"
 export SCREENSHOT_DIR=".qa/reports/screenshots"
 export PARALLEL_DIR=".qa/parallel"
-export QA_BROWSER_STATE_DIR="${QA_BROWSER_STATE_DIR:-$QA_DIR/browser-state}"
 mkdir -p "$SCREENSHOT_DIR" "$PARALLEL_DIR"
 
-QA_BROWSER_SKILL_DIR="$(cd "$CLAUDE_SKILL_DIR/../qa-browser" && pwd)"
-QB="$QA_BROWSER_SKILL_DIR/scripts/qa-browser/dist/qa-browser"
-if [ ! -x "$QB" ]; then
-  bash "$QA_BROWSER_SKILL_DIR/scripts/setup-browser.sh"
-fi
-"$QB" status
+node "$WEB_ACCESS_SKILL_DIR/scripts/check-deps.mjs"
+curl -s http://localhost:3456/targets
 ```
 
-If headed mode is needed for auth or observation:
-
-```bash
-"$QB" headed
-```
+If `WEB_ACCESS_SKILL_DIR` is not already known, expand the `web-access` skill path
+from the available skills list and use that directory. `web-access` controls the
+user's Chrome via CDP, so it naturally uses existing browser login state. Do not
+stop the CDP Proxy at the end; close only tabs created for this QA run.
 
 After every screenshot command, read the output image so the user can see it inline.
+
+## Browser Command Patterns
+
+Use `web-access` CDP commands directly for browser actions. Keep outputs narrow:
+targeted `eval` results, concise element lists, error summaries, and screenshots.
+Do not dump full HTML or full DOM trees unless there is no smaller diagnostic path.
+
+```bash
+# Create a QA-owned tab and save its target id in notes/report context.
+curl -s "http://localhost:3456/new?url=<url>"
+
+# Navigate an existing QA-owned tab.
+curl -s "http://localhost:3456/navigate?target=$TARGET_ID&url=<url>"
+
+# Capture visual evidence.
+curl -s "http://localhost:3456/screenshot?target=$TARGET_ID&file=$SCREENSHOT_DIR/initial.png"
+
+# Click or fill with selectors discovered from the compact interactive snapshot.
+curl -s -X POST "http://localhost:3456/click?target=$TARGET_ID" -d 'button[type=submit]'
+curl -s -X POST "http://localhost:3456/eval?target=$TARGET_ID" -d 'const el=document.querySelector("input[name=email]"); el.value="user@example.com"; el.dispatchEvent(new Event("input",{bubbles:true})); true'
+
+# Inspect current viewport and layout metrics when responsive layout matters.
+curl -s -X POST "http://localhost:3456/eval?target=$TARGET_ID" -d '({viewport:{w:innerWidth,h:innerHeight,dpr:devicePixelRatio}, scroll:{w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight}})'
+```
+
+For a compact interactive snapshot, run a focused `eval` that returns only visible
+interactive elements. Use it instead of full DOM dumps:
+
+```javascript
+(() => {
+  const selectors = [
+    'a[href]', 'button', 'input', 'select', 'textarea',
+    '[role="button"]', '[role="link"]', '[tabindex]:not([tabindex="-1"])'
+  ].join(',');
+  const cssPath = (el) => {
+    if (el.id) return `#${CSS.escape(el.id)}`;
+    const testId = el.getAttribute('data-testid') || el.getAttribute('data-test');
+    if (testId) return `[data-testid="${CSS.escape(testId)}"]`;
+    const parts = [];
+    for (let node = el; node && node.nodeType === 1 && parts.length < 5; node = node.parentElement) {
+      const tag = node.tagName.toLowerCase();
+      const parent = node.parentElement;
+      if (!parent) { parts.unshift(tag); break; }
+      const index = [...parent.children].filter(x => x.tagName === node.tagName).indexOf(node) + 1;
+      parts.unshift(`${tag}:nth-of-type(${index})`);
+    }
+    return parts.join(' > ');
+  };
+  return [...document.querySelectorAll(selectors)].filter((el) => {
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
+  }).slice(0, 100).map((el, i) => ({
+    ref: `@e${i + 1}`,
+    tag: el.tagName.toLowerCase(),
+    role: el.getAttribute('role') || el.tagName.toLowerCase(),
+    text: (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim().slice(0, 80),
+    selector: cssPath(el),
+    rect: (() => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; })()
+  }));
+})()
+```
+
+Treat `@e1` style refs as temporary notes from the latest compact snapshot, not as
+runtime-managed state. When clicking a ref, use the corresponding selector from that
+snapshot. Re-run the snapshot after navigation or major DOM changes. For CSS
+diagnostics, inspect a single element with targeted `eval` returning bounding rect
+and a few computed styles.
+
+Current `web-access` does not expose a viewport-resize endpoint. For responsive QA,
+record the current viewport metrics, use screenshots to inspect layout, and note any
+unverified viewport sizes explicitly. If a task requires strict multi-viewport
+verification, first extend `web-access` with a CDP `Emulation.setDeviceMetricsOverride`
+endpoint or ask the user to provide the target browser size.
 
 ## Parallel Sub-Agent QA
 
 For standard or exhaustive runs, split independent pages or workflows across
-sub-agents. Each sub-agent receives a scoped browser token and a concrete testing
-assignment.
-
-```bash
-"$QB" token --client qa-worker-1 --scopes read,write,meta --domains localhost,127.0.0.1
-PAIR_JSON="$PARALLEL_DIR/qa-worker-2-token.json"
-"$QB" token --setup --client qa-worker-2 --scopes read,write,meta --domains localhost,127.0.0.1 > "$PAIR_JSON"
-cat "$PAIR_JSON"
-```
-
-Remote worker exchange:
-
-```bash
-"$QB" pair <setup-key>
-```
+sub-agents. Each sub-agent must load `web-access`, create its own QA-owned tab with
+`/new`, operate only that target id, and close that tab when finished.
 
 Rules:
 
@@ -152,16 +210,16 @@ only to shape the test plan and report coverage.
 ### Phase 2: Orient
 
 ```bash
-"$QB" goto <target-url>
-"$QB" snapshot --interactive
-"$QB" links
-"$QB" forms
-"$QB" console --errors
-"$QB" network --errors
-"$QB" screenshot "$SCREENSHOT_DIR/initial.png"
+curl -s "http://localhost:3456/new?url=<target-url>"
+curl -s -X POST "http://localhost:3456/eval?target=$TARGET_ID" -d '<compact interactive snapshot JS>'
+curl -s -X POST "http://localhost:3456/eval?target=$TARGET_ID" -d '({links:[...document.links].slice(0,100).map(a=>({text:a.innerText.trim().slice(0,80),href:a.href})), forms:[...document.forms].map((f,i)=>({index:i, action:f.action, method:f.method, fields:[...f.elements].map(e=>({tag:e.tagName.toLowerCase(), name:e.name, type:e.type}))}))})'
+curl -s "http://localhost:3456/screenshot?target=$TARGET_ID&file=$SCREENSHOT_DIR/initial.png"
 ```
 
-Detect framework from DOM, script paths, and network names. Note it in the report.
+Detect framework from DOM, script paths, and network names. Check browser console
+and network failures through targeted CDP diagnostics when supported by the page or
+proxy; otherwise record that console/network details were not available from the
+current CDP surface.
 
 ### Phase 3: Explore
 
@@ -169,13 +227,22 @@ For each page or flow:
 
 1. Navigate or click to the page.
 2. Take and read a screenshot.
-3. Check `console --errors` and `network --errors`.
+3. Check browser console and failed network requests with targeted CDP diagnostics.
 4. Test visible buttons, links, menus, forms, loading, empty, and error states.
 5. Test back/forward, deep links, and state persistence where relevant.
 6. Test mobile and tablet viewports when layout or navigation matters.
 7. Record each issue immediately.
 
-Use the shared rubric at `../qa-browser/references/issue-taxonomy.md`.
+Use these severity and category definitions:
+
+- Critical: blocks the primary workflow, data loss, security/privacy exposure, or
+  a crash that prevents use.
+- High: major user-visible breakage with no reasonable workaround.
+- Medium: meaningful UX, validation, layout, state, or accessibility issue with a
+  workaround.
+- Low: polish, copy, minor alignment, or non-blocking consistency issue.
+- Categories: Console, Network, Links, Visual, Functional, UX, Performance,
+  Content, Accessibility.
 
 ### Phase 4: Evidence
 
@@ -185,19 +252,17 @@ documenting.
 Interactive bugs:
 
 ```bash
-"$QB" screenshot "$SCREENSHOT_DIR/issue-001-before.png"
-"$QB" click @e5
-"$QB" screenshot "$SCREENSHOT_DIR/issue-001-after.png"
-"$QB" diff
-"$QB" console --errors
-"$QB" network --errors
+curl -s "http://localhost:3456/screenshot?target=$TARGET_ID&file=$SCREENSHOT_DIR/issue-001-before.png"
+curl -s -X POST "http://localhost:3456/click?target=$TARGET_ID" -d '<selector from compact snapshot>'
+curl -s "http://localhost:3456/screenshot?target=$TARGET_ID&file=$SCREENSHOT_DIR/issue-001-after.png"
+curl -s -X POST "http://localhost:3456/eval?target=$TARGET_ID" -d '<targeted state/error diagnostic>'
 ```
 
 Static bugs:
 
 ```bash
-"$QB" snapshot --interactive
-"$QB" screenshot "$SCREENSHOT_DIR/issue-002.png"
+curl -s -X POST "http://localhost:3456/eval?target=$TARGET_ID" -d '<compact interactive snapshot JS>'
+curl -s "http://localhost:3456/screenshot?target=$TARGET_ID&file=$SCREENSHOT_DIR/issue-002.png"
 ```
 
 ### Phase 5: Score And Report
@@ -224,7 +289,7 @@ Write:
 - `.qa/reports/baseline.json`
 - `.qa/reports/qa-report-{target}-{YYYY-MM-DD}.md`
 
-Use the shared scaffold at `../qa-browser/templates/qa-report-template.md`.
+Use the final report fields below as the report scaffold.
 
 The final report must include:
 
