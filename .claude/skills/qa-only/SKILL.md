@@ -108,8 +108,10 @@ curl -s "http://localhost:3456/screenshot?target=$TARGET_ID&file=$SCREENSHOT_DIR
 curl -s -X POST "http://localhost:3456/click?target=$TARGET_ID" -d 'button[type=submit]'
 curl -s -X POST "http://localhost:3456/eval?target=$TARGET_ID" -d 'const el=document.querySelector("input[name=email]"); el.value="user@example.com"; el.dispatchEvent(new Event("input",{bubbles:true})); true'
 
-# Inspect current viewport and layout metrics when responsive layout matters.
+# Set and inspect viewport when responsive layout matters.
+curl -s "http://localhost:3456/viewport?target=$TARGET_ID&width=390&height=844&dpr=2&mobile=true"
 curl -s -X POST "http://localhost:3456/eval?target=$TARGET_ID" -d '({viewport:{w:innerWidth,h:innerHeight,dpr:devicePixelRatio}, scroll:{w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight}})'
+curl -s "http://localhost:3456/viewport?target=$TARGET_ID&reset=true"
 ```
 
 For a compact interactive snapshot, run a focused `eval` that returns only visible
@@ -156,11 +158,9 @@ snapshot. Re-run the snapshot after navigation or major DOM changes. For CSS
 diagnostics, inspect a single element with targeted `eval` returning bounding rect
 and a few computed styles.
 
-Current `web-access` does not expose a viewport-resize endpoint. For responsive QA,
-record the current viewport metrics, use screenshots to inspect layout, and note any
-unverified viewport sizes explicitly. If a task requires strict multi-viewport
-verification, first extend `web-access` with a CDP `Emulation.setDeviceMetricsOverride`
-endpoint or ask the user to provide the target browser size.
+For responsive QA, use `/viewport` before screenshots to test phone, tablet, and
+desktop sizes. Reset the viewport after each focused check so later steps do not
+inherit an accidental mobile emulation.
 
 ## Parallel Sub-Agent QA
 
