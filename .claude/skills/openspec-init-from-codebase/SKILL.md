@@ -155,13 +155,13 @@ metadata:
 
 对每个确认后的功能模块，在 `openspec/specs/features/{module}/` 下生成：
 
-**必须先读取模板**（与 `openspec-reorganize-specs` 共用同一套模板）：
+**必须先读取模板**（与 `openspec-sync-specs` 共用同一套模板）：
 
 | 目标文件 | 必须读取的模板 | 生成条件 |
 |----------|---------------|----------|
-| `requirement.md` | `openspec-reorganize-specs/references/requirement.md` | 始终生成 |
-| `feature-arch.md` | `openspec-reorganize-specs/references/feature-arch.md` | 始终生成 |
-| `ui-wireframe.md` | `openspec-reorganize-specs/references/ui-wireframe.md` | 仅当模块含 view 类型单元 |
+| `requirement.md` | `openspec-sync-specs/references/requirement.md` | 始终生成 |
+| `feature-arch.md` | `openspec-sync-specs/references/feature-arch.md` | 始终生成 |
+| `ui-wireframe.md` | `openspec-sync-specs/references/ui-wireframe.md` | 仅当模块含 view 类型单元 |
 
 **注意**：初始化阶段通常没有完整的接口定义和数据模型文档，`api.md`/`ipc.md` 和 `data-model.md` **跳过生成**，留待后续通过正常变更流程补充。
 
@@ -183,7 +183,7 @@ metadata:
 ### Step 7: 更新功能索引
 
 - 创建或更新 `openspec/specs/features/feature-index.md`
-- 必须先读取 `openspec-reorganize-specs/references/feature-index.md` 模板
+- 必须先读取 `openspec-sync-specs/references/feature-index.md` 模板
 - 按功能模块分组，每个模块一个 `## {module}` 章节
 - 每行记录：实现单元 ID、类型（view/service）、说明、来源（`init-from-codebase`）、状态（`逆向推导`）
 
@@ -191,12 +191,12 @@ metadata:
 
 **8a. 创建变更记录文件**
 - 路径：`openspec/specs/changelog/PR-change/yyyy-mm-dd-init-from-codebase.md`
-- 必须先读取 `openspec-reorganize-specs/references/changelog-entry.md` 模板
+- 必须先读取 `openspec-sync-specs/references/changelog-entry.md` 模板
 - 记录：初始化来源（代码逆向）、生成的文件清单、推导依据
 
 **8b. 更新变更索引**
 - 创建或更新 `openspec/specs/changelog/PR-change-index.md`
-- 必须先读取 `openspec-reorganize-specs/references/changelog-index.md` 模板
+- 必须先读取 `openspec-sync-specs/references/changelog-index.md` 模板
 
 ### Step 9: 显示总结
 
@@ -246,7 +246,7 @@ metadata:
 - **推导优先，确认关键节点**：尽量从代码中自动推导，仅在 Domain 分组和架构准确性上与用户确认，避免过多打断
 - **标注来源**：所有逆向推导的内容都标注「来源：代码逆向推导」，让后续维护者知道哪些内容需要人工核实
 - **不完整优于不准确**：宁可标注「待补充」，也不要填写不确定的内容
-- **复用模板**：与 `openspec-reorganize-specs` 共用同一套 references/ 模板，保证文档格式一致性
+- **复用模板**：与 `openspec-sync-specs` 共用同一套 references/ 模板，保证文档格式一致性
 - **幂等性**：重复运行应产生相同结果（已存在的文件询问用户后再决定是否覆盖）
 
 ---

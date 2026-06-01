@@ -70,7 +70,7 @@ metadata:
    - 如果需要同步：”立即同步（推荐）”、”归档但不同步”
    - 如果已经同步：”立即归档”、”仍然同步”、”取消”
 
-   如果用户选择同步，使用 Task 工具（subagent_type: “general-purpose”, prompt: “使用 Skill 工具为更改 '<name>' 调用 openspec-reorganize-specs。Delta spec 分析：<包含分析后的 delta spec 摘要>”）。无论选择如何，都继续归档。
+   如果用户选择同步，使用 Task 工具（subagent_type: “general-purpose”, prompt: “使用 Skill 工具为更改 '<name>' 调用 openspec-sync-specs。Delta spec 分析：<包含分析后的 delta spec 摘要>”）。无论选择如何，都继续归档。
 
 5. **执行归档**
 
@@ -165,5 +165,5 @@ metadata:
 - 不要因为警告而阻止归档 - 仅通知并确认
 - 移动到归档时保留 .openspec.yaml（它随目录一起移动）
 - 显示发生的清晰总结
-- 如果请求同步，使用 Skill 工具调用 `openspec-reorganize-specs`（由 agent 驱动）
+- 如果请求同步，使用 Skill 工具调用 `openspec-sync-specs`（由 agent 驱动）
 - 如果存在 delta specs，在提示之前始终运行同步评估并显示综合摘要
