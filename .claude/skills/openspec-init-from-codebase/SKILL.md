@@ -18,6 +18,11 @@ metadata:
 
 **输入**：在 `/openspec-init-from-codebase` 之后可选指定目标代码库路径（默认为当前工作目录）。
 
+**术语约定**：
+- **功能实现单元（Feature-Impl-Unit）**：从业务能力映射而来的最小架构实现边界，ID 格式为 `{domain}-{dev-type}-{feature}`
+- **功能模块（Feature Module）**：按 Domain 分组的目录，包含该域下所有功能实现单元的需求、架构、接口、数据模型文件
+- **功能模块目录命名**：使用实现单元 ID 中的 Domain 部分，采用 kebab-case 多段命名，最多支持 4 段（如 `smart-monitor-strategy-config`、`smart-monitor-alert-rule`），以充分表达模块的业务层级和所属关系。避免过于笼统的单词命名（如 `monitor`、`config`），也避免超过 4 段导致路径过长
+
 ---
 
 ## 步骤
@@ -58,6 +63,8 @@ metadata:
 - 服务/模块文件（`services/`、`handlers/`、`controllers/`、`ipc/` 等）
 - 数据层文件（`models/`、`db/`、`schema/`、`migrations/` 等）
 - 状态管理文件（`store/`、`stores/`、`state/` 等）
+- 接口定义文件（`ipc/`、`api/`、`controllers/`、`preload.*`、`*.handler.ts` 等）
+- 数据定义文件（`prisma/schema.prisma`、`models/`、`entities/`、`migrations/`、`*.schema.ts` 等）
 
 **2c. 识别技术栈**
 
@@ -103,13 +110,18 @@ metadata:
 - 服务模块文件（提取服务类/函数名）
 - Store/状态文件（提取状态域名称）
 
-**4b. 映射功能实现单元**
+**4b. 映射功能实现单元并确定模块目录**
 
 读取 `pmcoder2-requirement-impl-arch/references/capability-naming.md`，按命名规范将识别到的功能入口映射为功能实现单元：
 
 - 格式：`{domain}-{dev-type}-{feature}`
 - `view` 类型：对应页面/组件级功能
 - `service` 类型：对应服务模块/后端处理逻辑
+
+按实现单元 ID 中的 Domain 部分分组为功能模块：
+- **模块目录命名**：使用语义化的 kebab-case 多词命名，描述该模块的业务职责，如 `project-management`、`video-export`，不使用单个单词或机械拼接前缀
+- 优先匹配已有功能模块目录：若 `openspec/specs/features/` 下已存在语义匹配的目录，直接复用
+- 仅当无匹配时，才创建新目录
 
 **4c. 与用户确认 Domain 分组**
 
@@ -159,44 +171,117 @@ metadata:
 
 | 目标文件 | 必须读取的模板 | 生成条件 |
 |----------|---------------|----------|
-| `requirement.md` | `openspec-sync-specs/references/requirement.md` | 始终生成 |
-| `feature-arch.md` | `openspec-sync-specs/references/feature-arch.md` | 始终生成 |
-| `ui-wireframe.md` | `openspec-sync-specs/references/ui-wireframe.md` | 仅当模块含 view 类型单元 |
+| `requirement.md` | `references/requirement.md` | 始终生成 |
+| `feature-arch.md` | `references/feature-arch.md` | 始终生成 |
+| `ui-wireframe.md` | `references/ui-wireframe.md` | 仅当模块含 view 类型单元 |
+| `ipc.md` 或 `api.md` | `references/feature-ipc.md` | 代码中存在接口定义信号时生成 |
+| `data-model.md` | `references/feature-data-model.md` | 代码中存在数据层信号时生成 |
 
-**注意**：初始化阶段通常没有完整的接口定义和数据模型文档，`api.md`/`ipc.md` 和 `data-model.md` **跳过生成**，留待后续通过正常变更流程补充。
+---
 
 **requirement.md 生成规则**：
-- 文件顶部写该模块的功能概述（从代码推导，1-3 句）
-- 为每个功能实现单元创建 `## {unit-id}` 章节
-- 每个章节包含：功能概述（1-2 句）+ 从代码中识别到的核心功能清单
-- 标注「来源：代码逆向推导，待补充完整规范」
+- 使用 `references/requirement.md` 模板
+- **变更历史表**：来源变更填 `init-from-codebase`，变更说明填「从代码逆向推导初始化」
+- **模块概要**：从代码推导该模块的功能概述（1-3 句），标注「来源：代码逆向推导，待补充完整规范」
+- 为每个功能实现单元创建 `## {unit-id}` 章节（章节 ID 用作锚点，供 feature-index.md 链接）
+- 每个章节包含：
+  - **概述**：功能概述（1-2 句）
+  - **核心功能**表格，列定义必须与模板一致：
+
+    | 变更类型 | 功能名称 | 功能摘要 | 关键业务规则 | 优先级 | 来源 |
+    |----------|----------|----------|--------------|:------:|------|
+    | 新增 | {{name}} | {{summary}} | {{规则要点，不确定标注"待确认"}} | P1 | 代码逆向推导 |
+
+  - 变更类型统一为 `新增`（初始化场景）
+  - 来源列填写 `代码逆向推导`（后续 sync-specs 追加时会填变更路径链接）
+
+---
 
 **feature-arch.md 生成规则**：
-- 描述该模块的架构设计（数据流、状态管理、与其他模块的依赖关系）
-- 基于代码扫描结果填写，标注「来源：代码逆向推导」
+- 使用 `references/feature-arch.md` 模板
+- 此文件是**模块级的完整架构描述**，不是某次操作的快照——目标是反映模块的当前全貌
+- **变更历史表**：来源变更填 `init-from-codebase`
+- 按模板章节结构逐项填充：
+  - **架构定位**：该模块在整体架构中的位置、核心职责
+  - **进程与通信**：进程间通信方式（无多进程场景则标注"单进程，无跨进程通信"）
+  - **数据流**：关键数据流路径（可包含 Mermaid 图）
+  - **状态管理**：前端状态与后端状态的关系
+  - **关键设计决策**：从代码中推导的重要架构决策
+- 不确定的部分标注「待确认」，但保留章节标题不删除
+
+---
+
+**ipc.md / api.md 生成规则**：
+- 使用 `references/feature-ipc.md` 模板
+- 此文件是**模块级的完整接口描述**
+- **变更历史表**：来源变更填 `init-from-codebase`
+- **Channel 总览 / Endpoint 总览**：从代码中扫描该模块相关的所有 channel/endpoint，填入总览表
+- **接口详细定义**：对每个 channel/endpoint：
+  - 从代码中提取请求/响应的 TypeScript 类型定义（或等效语言的类型）
+  - 若类型无法从代码精确提取，写出推导结果并标注「待确认」
+  - 错误场景从代码中的 try-catch / error handler 推导
+- Web 项目生成 `api.md`，Electron/Tauri 项目生成 `ipc.md`，按实际技术栈决定
+- 若该模块下扫描不到任何接口信号，跳过生成
+
+---
+
+**data-model.md 生成规则**：
+- 使用 `references/feature-data-model.md` 模板
+- 此文件是**模块级的完整数据模型描述**
+- **变更历史表**：来源变更填 `init-from-codebase`
+- **实体关系**：从代码中推导 ER 关系，用 Mermaid erDiagram 语法（无法精确推导时用文字描述）
+- **实体定义**：对每个实体，从代码中提取字段表：
+
+  | 字段 | 类型 | 约束 | 说明 |
+  |------|------|------|------|
+  | 从模型定义逐字段提取 | | | |
+
+- **枚举定义**：从代码中的 enum/常量定义提取
 - 不确定的部分标注「待确认」
+- 若该模块下扫描不到任何数据层信号，跳过生成
+
+---
 
 **ui-wireframe.md 生成规则**：
-- 初始化阶段无法从代码生成 ASCII 线框图
-- 生成文件但内容标注「待补充：请通过 pmcoder3a 生成页面实现规范后同步」
+- 使用 `references/ui-wireframe.md` 模板
+- **变更历史表**：来源变更填 `init-from-codebase`
+- **概述**：从路由定义和组件结构推导该模块的 UI 整体布局说明（页面间导航关系、全局布局约束）
+- **页面章节**：为该模块下每个 view 类型实现单元对应的页面/弹窗创建 `## {page-name} ({page-id})` 章节
+  - 从路由/组件代码中推导页面名称和路径
+  - `来源` 行标注「代码逆向推导」
+  - **生成 ASCII 线框图**：从组件代码中识别页面的主要区域组成（header、sidebar、table、form、modal、list、card 等），按代码中的布局结构（flex/grid/嵌套关系）推导空间位置，生成 ASCII 线框图
+  - 线框图精度要求：反映主要区域的相对位置和嵌套关系即可，不需要精确到像素级交互细节
+  - 在线框图下方标注布局说明（从代码中的 CSS/样式类推导尺寸、间距、响应式断点等，无法推导的标注「待确认」）
+  - 多种页面状态（常规、空状态、加载中等）：如代码中有明确的条件渲染分支，为每种状态生成独立的 `###` 子章节线框图；无法识别的状态不强制生成
+- 若该模块下无 view 类型实现单元，跳过生成
 
 ### Step 7: 更新功能索引
 
 - 创建或更新 `openspec/specs/features/feature-index.md`
-- 必须先读取 `openspec-sync-specs/references/feature-index.md` 模板
+- 必须先读取 `references/feature-index.md` 模板
 - 按功能模块分组，每个模块一个 `## {module}` 章节
-- 每行记录：实现单元 ID、类型（view/service）、说明、来源（`init-from-codebase`）、状态（`逆向推导`）
+- 每个模块章节包含：模块简介 + 功能实现单元索引表
+- 索引表列定义必须与模板一致：
+
+  | 实现单元 ID | 类型 | 说明 | 来源变更 | 状态 | 链接 |
+  |-------------|------|------|----------|------|------|
+  | `{{unit-id}}` | view/service | {{one-line}} | `init-from-codebase` | active | [requirement.md#{{unit-id}}](./{{module}}/requirement.md#{{unit-id}}) |
+
+- **链接规则**：链接指向 `requirement.md` 中对应的 `## {unit-id}` 锚点
+- **去重逻辑**：如果重复运行，已存在的实现单元行更新说明，不重复追加
+- 此索引供后续新变更创建功能实现单元时查阅，用于判断是否需要新建或复用已有单元
 
 ### Step 8: 生成初始化变更日志
 
 **8a. 创建变更记录文件**
 - 路径：`openspec/specs/changelog/PR-change/yyyy-mm-dd-init-from-codebase.md`
-- 必须先读取 `openspec-sync-specs/references/changelog-entry.md` 模板
-- 记录：初始化来源（代码逆向）、生成的文件清单、推导依据
+- 必须先读取 `references/changelog-entry.md` 模板
+- 变更记录不仅列出文件清单，还要说明每个文件的具体变动内容（如「新增 3 个功能实现单元」「推导了 5 个 IPC channel」「识别了 4 个数据实体」）
+- 来源标注为「代码逆向推导」
 
 **8b. 更新变更索引**
 - 创建或更新 `openspec/specs/changelog/PR-change-index.md`
-- 必须先读取 `openspec-sync-specs/references/changelog-index.md` 模板
+- 必须先读取 `references/changelog-index.md` 模板
 
 ### Step 9: 显示总结
 
@@ -210,7 +295,7 @@ metadata:
   - `specs/architecture/system/system-arch-spec.md`
 
 已生成功能模块：
-  - `specs/features/{module}/` — requirement.md、feature-arch.md（共 N 个模块，M 个功能实现单元）
+  - `specs/features/{module}/` — requirement.md、feature-arch.md、ipc.md、data-model.md（共 N 个模块，M 个功能实现单元）
 
 功能索引：
   - `specs/features/feature-index.md`
@@ -222,9 +307,11 @@ metadata:
 
 **后续建议**：
 1. 检查并补充架构文档中标注「待确认」的内容
-2. 使用 pmcoder3a/3b 为各功能实现单元生成完整的实现规范
-3. 使用 pmcoder5 补充接口规约（api.md/ipc.md）
-4. 使用 pmcoder4 补充数据模型文档（data-model.md）
+2. 检查 ipc.md / api.md 中的接口类型推导是否准确
+3. 检查 data-model.md 中的实体字段和关系是否完整
+4. 使用 pmcoder3a/3b 为各功能实现单元生成完整的实现规范
+5. 使用 pmcoder5 补充/完善接口规约
+6. 使用 pmcoder4 补充/完善数据模型文档
 ```
 
 ---
@@ -233,11 +320,26 @@ metadata:
 
 步骤 5-8 中创建的每个文件，**必须**先用 Read 工具读取对应的模板文件，然后严格按照模板的章节结构生成内容。**禁止**凭记忆或自行发挥文件结构。
 
+| 目标文件 | 必须读取的模板 | 对应步骤 |
+|----------|---------------|----------|
+| `architecture/project/project-arch-spec.md` | 无模板，按 Step 5a 章节结构 | 5a |
+| `architecture/system/system-arch-spec.md` | 无模板，按 Step 5b 章节结构 | 5b |
+| `{module}/requirement.md` | `references/requirement.md` | 6 |
+| `{module}/feature-arch.md` | `references/feature-arch.md` | 6 |
+| `{module}/ipc.md` 或 `api.md` | `references/feature-ipc.md` | 6 |
+| `{module}/data-model.md` | `references/feature-data-model.md` | 6 |
+| `{module}/ui-wireframe.md` | `references/ui-wireframe.md` | 6 |
+| `feature-index.md` | `references/feature-index.md` | 7 |
+| `PR-change/yyyy-mm-dd-*.md` | `references/changelog-entry.md` | 8a |
+| `PR-change-index.md` | `references/changelog-index.md` | 8b |
+
 **执行流程**：对每个要创建的文件：
 1. `Read` 对应的模板文件
 2. 将模板中的 `{{占位符}}` 替换为实际值
-3. 按模板结构填入具体内容
+3. 按模板结构填入具体内容（保留所有章节标题，即使某章节内容为空也保留标题并标注"待补充"）
 4. 用 `Write` 写入目标路径
+
+**违反此规则的常见错误**：自行编造文件结构、遗漏模板中的章节、改变表格列定义。如果发现自己没有先读取模板就开始写文件，立即停下来先读取模板。
 
 ---
 
@@ -246,8 +348,6 @@ metadata:
 - **推导优先，确认关键节点**：尽量从代码中自动推导，仅在 Domain 分组和架构准确性上与用户确认，避免过多打断
 - **标注来源**：所有逆向推导的内容都标注「来源：代码逆向推导」，让后续维护者知道哪些内容需要人工核实
 - **不完整优于不准确**：宁可标注「待补充」，也不要填写不确定的内容
-- **复用模板**：与 `openspec-sync-specs` 共用同一套 references/ 模板，保证文档格式一致性
-- **幂等性**：重复运行应产生相同结果（已存在的文件询问用户后再决定是否覆盖）
 
 ---
 

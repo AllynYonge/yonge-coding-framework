@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="{{lang|default:zh}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{project}} 设计系统</title>
+<!-- {{css_import}} — 从 MASTER.md §3 Typography Rules → CSS Import 获取 -->
+<style>
+:root {
+  /* 从 MASTER.md §2 Color Palette & Roles → Token Export 获取 */
+  --color-primary: {{color_primary}};
+  --color-on-primary: {{color_on_primary}};
+  --color-secondary: {{color_secondary}};
+  --color-accent: {{color_accent}};
+  --color-on-accent: {{color_on_accent}};
+  --color-background: {{color_background}};
+  --color-foreground: {{color_foreground}};
+  --color-card: {{color_card}};
+  --color-card-foreground: {{color_card_foreground}};
+  --color-muted: {{color_muted}};
+  --color-muted-foreground: {{color_muted_foreground}};
+  --color-border: {{color_border}};
+  --color-destructive: {{color_destructive}};
+  --color-ring: {{color_ring}};
+  --color-success: {{color_success|default:#16A34A}};
+  --color-warning: {{color_warning|default:#D97706}};
+
+  /* 从 MASTER.md §3 Typography Rules → Font Family 获取 */
+  --font-heading: "{{font_heading}}", system-ui, sans-serif;
+  --font-body: "{{font_body}}", system-ui, sans-serif;
+
+  /* 从 MASTER.md §5 Layout Principles → Spacing System 获取 */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+
+  /* 从 MASTER.md §5 → Border Radius Scale 获取 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* 从 MASTER.md §6 Depth & Elevation 获取 */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 12px 36px rgba(0,0,0,0.12);
+  --shadow-focus: 0 0 0 3px var(--color-ring);
+}
+</style>
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-body);
+  line-height: 1.55;
+}
+a { color: inherit; text-decoration: none; }
+
+/* 导航 */
+.nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px clamp(18px, 4vw, 48px); background: color-mix(in srgb, var(--color-background) 88%, transparent); backdrop-filter: blur(16px); border-bottom: 1px solid var(--color-border); }
+.nav-brand { font-family: var(--font-heading); font-weight: 700; letter-spacing: -0.03em; }
+.nav-links { display: flex; gap: 18px; list-style: none; margin: 0; padding: 0; color: var(--color-muted-foreground); font-size: 14px; }
+.nav-links a:hover { color: var(--color-foreground); }
+.nav-badge { display: inline-flex; align-items: center; border: 1px solid var(--color-border); border-radius: var(--radius-full); padding: 6px 12px; font-size: 12px; color: var(--color-muted-foreground); }
+
+/* 通用 section */
+.section { padding: 68px clamp(18px, 4vw, 48px); max-width: 1180px; margin: 0 auto; border-top: 1px solid var(--color-border); }
+.section-label { color: var(--color-primary); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 800; }
+.section h2 { font-family: var(--font-heading); font-size: clamp(30px, 4vw, 46px); line-height: 1.05; letter-spacing: -0.04em; margin: 8px 0 28px; }
+
+/* Hero */
+.hero { padding: clamp(72px, 10vw, 132px) clamp(18px, 4vw, 48px) 72px; max-width: 1180px; margin: 0 auto; }
+.hero .eyebrow { color: var(--color-primary); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; }
+.hero h1 { font-family: var(--font-heading); font-size: clamp(42px, 7vw, 72px); line-height: 0.96; letter-spacing: -0.05em; margin: 14px 0 22px; }
+.hero .lede { font-size: clamp(17px, 2vw, 21px); color: var(--color-muted-foreground); max-width: 62ch; }
+
+/* 按钮 */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: var(--radius-md); font-weight: 600; font-size: 14px; cursor: pointer; border: none; transition: transform 150ms ease, box-shadow 150ms ease; }
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); box-shadow: 0 8px 24px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+.btn-secondary { background: transparent; color: var(--color-foreground); border: 1px solid var(--color-border); }
+.btn-ghost { background: transparent; color: var(--color-muted-foreground); }
+.btn-destructive { background: var(--color-destructive); color: white; }
+.btn-disabled { background: var(--color-muted); color: var(--color-muted-foreground); cursor: not-allowed; opacity: 0.6; pointer-events: none; }
+.btn-loading { position: relative; color: transparent; }
+.btn-loading::after { content: ""; position: absolute; width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+
+/* 颜色色板 */
+.swatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.swatch { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-card); }
+.swatch-chip { width: 64px; height: 64px; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
+.swatch strong { display: block; font-size: 14px; }
+.swatch code { display: block; color: var(--color-muted-foreground); font-size: 12px; margin-top: 2px; }
+.swatch .role { font-size: 12px; color: var(--color-primary); margin-top: 2px; }
+
+/* 排版 */
+.type-grid { display: grid; gap: 18px; }
+.type-sample { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 24px; }
+.type-sample .preview { margin-bottom: 8px; }
+.type-sample .meta { color: var(--color-muted-foreground); font-size: 12px; font-family: monospace; }
+
+/* 卡片 */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.card { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 24px; }
+.card-elevated { box-shadow: var(--shadow-md); }
+.card-glass { background: color-mix(in srgb, var(--color-card) 80%, transparent); backdrop-filter: blur(8px); }
+.card h3 { font-family: var(--font-heading); margin: 0 0 8px; }
+.card p { color: var(--color-muted-foreground); margin: 0; font-size: 14px; }
+
+/* 表单 */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 14px; font-weight: 500; }
+.form-input { min-height: 44px; border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-card); color: var(--color-foreground); padding: 0 12px; font: inherit; font-size: 14px; }
+.form-input:focus { outline: none; border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
+.form-input--error { border-color: var(--color-destructive); }
+.form-input--disabled { background: var(--color-muted); color: var(--color-muted-foreground); cursor: not-allowed; }
+.form-error { color: var(--color-destructive); font-size: 12px; }
+.form-helper { color: var(--color-muted-foreground); font-size: 12px; }
+
+/* 间距 */
+.spacing-list { display: grid; gap: 10px; }
+.spacing-row { display: grid; grid-template-columns: 80px 1fr 60px; align-items: center; gap: 14px; }
+.spacing-bar { height: 16px; border-radius: var(--radius-full); background: linear-gradient(90deg, var(--color-primary), var(--color-accent)); }
+
+/* 圆角 */
+.radius-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 18px; text-align: center; }
+.radius-item { padding: 18px; }
+.radius-box { width: 72px; height: 72px; margin: 0 auto 8px; background: var(--color-primary); }
+.radius-item code { font-size: 12px; color: var(--color-muted-foreground); }
+.radius-item .label { font-size: 13px; font-weight: 500; margin-top: 4px; }
+
+/* 阴影/层级 */
+.elevation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+.elevation-card { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 24px; text-align: center; min-height: 120px; display: flex; flex-direction: column; justify-content: center; }
+.elevation-card .level { font-weight: 600; margin-bottom: 4px; }
+.elevation-card code { font-size: 11px; color: var(--color-muted-foreground); word-break: break-all; }
+
+/* Footer */
+.footer { padding: 34px; text-align: center; color: var(--color-muted-foreground); border-top: 1px solid var(--color-border); font-size: 13px; }
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .swatch-grid { grid-template-columns: 1fr; }
+  .card-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .spacing-row { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════
+     00 · 导航
+     ═══════════════════════════════════════════════════════════ -->
+<nav class="nav">
+  <div class="nav-brand">{{project}}</div>
+  <ul class="nav-links">
+    <li><a href="#colors">色彩</a></li>
+    <li><a href="#typography">排版</a></li>
+    <li><a href="#buttons">按钮</a></li>
+    <li><a href="#cards">卡片</a></li>
+    <li><a href="#forms">表单</a></li>
+    <li><a href="#spacing">间距</a></li>
+    <li><a href="#radius">圆角</a></li>
+    <li><a href="#elevation">层级</a></li>
+  </ul>
+  <span class="nav-badge">明亮模式</span>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════
+     01 · Hero
+     ═══════════════════════════════════════════════════════════ -->
+<section class="hero">
+  <div class="eyebrow">{{category}} · {{style_name}}</div>
+  <h1>{{project}} 设计系统</h1>
+  <p class="lede">{{style_best_for — 从 MASTER.md §1 Visual Theme 获取}}</p>
+  <div class="actions">
+    <button class="btn btn-primary">开始使用</button>
+    <button class="btn btn-secondary">查看规范</button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     02 · 色彩
+     数据来源: MASTER.md §2 Color Palette & Roles
+     ═══════════════════════════════════════════════════════════ -->
+<section class="section" id="colors">
+  <div class="section-label">01 / 色彩</div>
+  <h2>调色板与角色</h2>
+  <div class="swatch-grid">
+    <!-- 遍历 MASTER.md §2 中的所有颜色 token，每个生成一个 swatch -->
+    <article class="swatch">
+      <div class="swatch-chip" style="background: {{color_value}}"></div>
+      <div>
+        <strong>{{color_label}}</strong>
+        <code>{{color_hex}}</code>
+        <span class="role">{{color_role}}</span>
+      </div>
+    </article>
+    <!-- 重复以上结构，直到所有颜色 token 展示完毕 -->
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     03 · 排版
+     数据来源: MASTER.md §3 Typography Rules → Hierarchy 表格
+     至少 8 种样式，每种含 size/weight/line-height/letter-spacing
+     ═══════════════════════════════════════════════════════════ -->
+<section class="section" id="typography">
+  <div class="section-label">02 / 排版</div>
+  <h2>字体层级</h2>
+  <div class="type-grid">
+    <!-- 示例：Display Hero -->
+    <div class="type-sample">
+      <div class="preview" style="font-family: var(--font-heading); font-size: 56px; font-weight: 700; line-height: 1.0; letter-spacing: -0.04em;">
+        展示标题文字
+      </div>
+      <div class="meta">Display Hero · {{font_heading}} · 48-64px / 700 / 1.0 / -0.04em</div>
+    </div>
+    <!-- 示例：Page H1 -->
+    <div class="type-sample">
+      <div class="preview" style="font-family: var(--font-heading); font-size: 42px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em;">
+        页面主标题
+      </div>
+      <div class="meta">Page H1 · {{font_heading}} · 36-48px / 600 / 1.1 / -0.03em</div>
+    </div>
+    <!-- 示例：Section H2 -->
+    <div class="type-sample">
+      <div class="preview" style="font-family: var(--font-heading); font-size: 32px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em;">
+        章节标题
+      </div>
+      <div class="meta">Section H2 · {{font_heading}} · 28-36px / 600 / 1.15 / -0.02em</div>
+    </div>
+    <!-- 示例：Card Title -->
+    <div class="type-sample">
+      <div class="preview" style="font-family: var(--font-heading); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em;">
+        卡片标题
+      </div>
+      <div class="meta">Card Title · {{font_heading}} · 18-22px / 600 / 1.25 / -0.01em</div>
+    </div>
+    <!-- 示例：Body Large -->
+    <div class="type-sample">
+      <div class="preview" style="font-family: var(--font-body); font-size: 18px; font-weight: 400; line-height: 1.55;">
+        大号正文用于重要段落和引导说明，保持舒适的阅读节奏。
+      </div>
+      <div class="meta">Body Large · {{font_body}} · 18px / 400 / 1.55 / normal</div>
+    </div>
+    <!-- 示例：Body -->
+    <div class="type-sample">
+      <div class="preview" style="font-family: var(--font-body); font-size: 16px; font-weight: 400; line-height: 1.55;">
+        默认正文字体，适用于大部分内容区域，确保可读性和一致性。
+      </div>
+      <div class="meta">Body · {{font_body}} · 16px / 400 / 1.55 / normal</div>
+    </div>
+    <!-- 示例：Caption -->
+    <div class="type-sample">
+      <div class="preview" style="font-family: var(--font-body); font-size: 13px; font-weight: 500; line-height: 1.4; letter-spacing: 0.01em;">
+        辅助说明 · 元数据 · 标签文字
+      </div>
+      <div class="meta">Caption · {{font_body}} · 12-14px / 500 / 1.4 / 0.01em</div>
+    </div>
+    <!-- 示例：Button -->
+    <div class="type-sample">
+      <div class="preview" style="font-family: var(--font-body); font-size: 14px; font-weight: 600; line-height: 1.0;">
+        按钮文字
+      </div>
+      <div class="meta">Button · {{font_body}} · 14-16px / 600 / 1.0 / normal</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     04 · 按钮
+     数据来源: MASTER.md §4 Component Stylings → Buttons
+     至少 4 个变体 + disabled + loading
+     ═══════════════════════════════════════════════════════════ -->
+<section class="section" id="buttons">
+  <div class="section-label">03 / 按钮</div>
+  <h2>按钮变体</h2>
+  <div class="actions" style="flex-wrap: wrap; gap: 16px;">
+    <button class="btn btn-primary">主要操作</button>
+    <button class="btn btn-secondary">次要操作</button>
+    <button class="btn btn-ghost">文字按钮</button>
+    <button class="btn btn-destructive">危险操作</button>
+    <button class="btn btn-disabled" disabled>禁用状态</button>
+    <button class="btn btn-primary btn-loading" disabled>加载中</button>
+  </div>
+  <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
+    <span style="font-size: 12px; color: var(--color-muted-foreground);">Primary</span>
+    <span style="font-size: 12px; color: var(--color-muted-foreground);">Secondary</span>
+    <span style="font-size: 12px; color: var(--color-muted-foreground);">Ghost</span>
+    <span style="font-size: 12px; color: var(--color-muted-foreground);">Destructive</span>
+    <span style="font-size: 12px; color: var(--color-muted-foreground);">Disabled</span>
+    <span style="font-size: 12px; color: var(--color-muted-foreground);">Loading</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     05 · 卡片
+     数据来源: MASTER.md §4 → Cards & Containers
+     展示 3-4 种卡片变体
+     ═══════════════════════════════════════════════════════════ -->
+<section class="section" id="cards">
+  <div class="section-label">04 / 卡片</div>
+  <h2>卡片与容器</h2>
+  <div class="card-grid">
+    <div class="card">
+      <h3>标准卡片</h3>
+      <p>使用统一的边框和圆角，无阴影。适用于列表项和基础内容展示。</p>
+    </div>
+    <div class="card card-elevated">
+      <h3>浮起卡片</h3>
+      <p>带有阴影层级，用于需要视觉突出的内容区域和交互面板。</p>
+    </div>
+    <div class="card card-glass">
+      <h3>毛玻璃卡片</h3>
+      <p>半透明背景配合模糊效果，适用于覆盖层和特色展示区域。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     06 · 表单
+     数据来源: MASTER.md §4 → Inputs & Forms
+     展示 default / focus / error / disabled 四种状态
+     ═══════════════════════════════════════════════════════════ -->
+<section class="section" id="forms">
+  <div class="section-label">05 / 表单</div>
+  <h2>输入与表单</h2>
+  <div class="form-grid">
+    <div class="form-group">
+      <label class="form-label">默认状态</label>
+      <input class="form-input" placeholder="请输入内容..." aria-label="默认输入">
+      <span class="form-helper">辅助说明文字</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">聚焦状态</label>
+      <input class="form-input" value="已聚焦的输入框" style="border-color: var(--color-primary); box-shadow: var(--shadow-focus);" aria-label="聚焦输入">
+    </div>
+    <div class="form-group">
+      <label class="form-label">错误状态</label>
+      <input class="form-input form-input--error" value="无效输入" aria-label="错误输入" aria-invalid="true">
+      <span class="form-error">请输入有效的邮箱地址</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">禁用状态</label>
+      <input class="form-input form-input--disabled" value="不可编辑" disabled aria-label="禁用输入">
+    </div>
+    <div class="form-group" style="grid-column: 1 / -1; max-width: 560px;">
+      <label class="form-label">多行文本</label>
+      <textarea class="form-input" rows="3" placeholder="请输入详细描述..." aria-label="文本域" style="padding: 12px; resize: vertical;"></textarea>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     07 · 间距
+     数据来源: MASTER.md §5 Layout Principles → Spacing System
+     至少 8 个值
+     ═══════════════════════════════════════════════════════════ -->
+<section class="section" id="spacing">
+  <div class="section-label">06 / 间距</div>
+  <h2>间距系统</h2>
+  <div class="spacing-list">
+    <div class="spacing-row"><code>4px</code><div class="spacing-bar" style="width: 4px;"></div><span>xs</span></div>
+    <div class="spacing-row"><code>8px</code><div class="spacing-bar" style="width: 8px;"></div><span>sm</span></div>
+    <div class="spacing-row"><code>12px</code><div class="spacing-bar" style="width: 12px;"></div><span>sm+</span></div>
+    <div class="spacing-row"><code>16px</code><div class="spacing-bar" style="width: 16px;"></div><span>md</span></div>
+    <div class="spacing-row"><code>24px</code><div class="spacing-bar" style="width: 24px;"></div><span>lg</span></div>
+    <div class="spacing-row"><code>32px</code><div class="spacing-bar" style="width: 32px;"></div><span>xl</span></div>
+    <div class="spacing-row"><code>48px</code><div class="spacing-bar" style="width: 48px;"></div><span>2xl</span></div>
+    <div class="spacing-row"><code>64px</code><div class="spacing-bar" style="width: 64px;"></div><span>3xl</span></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     08 · 圆角
+     数据来源: MASTER.md §5 → Border Radius Scale
+     至少 4 个值
+     ═══════════════════════════════════════════════════════════ -->
+<section class="section" id="radius">
+  <div class="section-label">07 / 圆角</div>
+  <h2>圆角系统</h2>
+  <div class="radius-grid">
+    <div class="radius-item">
+      <div class="radius-box" style="border-radius: 6px;"></div>
+      <code>6px</code>
+      <div class="label">标签/小控件</div>
+    </div>
+    <div class="radius-item">
+      <div class="radius-box" style="border-radius: 8px;"></div>
+      <code>8px</code>
+      <div class="label">按钮/输入框</div>
+    </div>
+    <div class="radius-item">
+      <div class="radius-box" style="border-radius: 12px;"></div>
+      <code>12px</code>
+      <div class="label">卡片/面板</div>
+    </div>
+    <div class="radius-item">
+      <div class="radius-box" style="border-radius: 16px;"></div>
+      <code>16px</code>
+      <div class="label">大面板/弹窗</div>
+    </div>
+    <div class="radius-item">
+      <div class="radius-box" style="border-radius: 9999px;"></div>
+      <code>9999px</code>
+      <div class="label">药丸/头像</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     09 · 层级与阴影
+     数据来源: MASTER.md §6 Depth & Elevation
+     至少 4 个层级
+     ═══════════════════════════════════════════════════════════ -->
+<section class="section" id="elevation">
+  <div class="section-label">08 / 层级</div>
+  <h2>深度与阴影</h2>
+  <div class="elevation-grid">
+    <div class="elevation-card" style="box-shadow: none;">
+      <div class="level">平面</div>
+      <code>无阴影</code>
+    </div>
+    <div class="elevation-card" style="box-shadow: var(--shadow-sm);">
+      <div class="level">微弱</div>
+      <code>var(--shadow-sm)</code>
+    </div>
+    <div class="elevation-card" style="box-shadow: var(--shadow-md);">
+      <div class="level">标准</div>
+      <code>var(--shadow-md)</code>
+    </div>
+    <div class="elevation-card" style="box-shadow: var(--shadow-lg);">
+      <div class="level">浮起</div>
+      <code>var(--shadow-lg)</code>
+    </div>
+    <div class="elevation-card" style="box-shadow: var(--shadow-focus);">
+      <div class="level">聚焦</div>
+      <code>var(--shadow-focus)</code>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     OPTIONAL SECTIONS — 根据产品 category 选择性包含
+     ═══════════════════════════════════════════════════════════ -->
+
+<!-- {{#if category_matches "dashboard,analytics,data,monitoring,adops"}}
+═══════════════════════════════════════════════════════════
+13 · 数据可视化（可选）
+LLM 根据 color tokens 推导 chart 配色
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="section" id="charts">
+  <div class="section-label">数据可视化</div>
+  <h2>图表配色</h2>
+  展示: 分类色板(5-8色)、迷你折线图、迷你柱状图、迷你环形图
+  注意: 不能仅靠颜色传达信息
+</section>
+-->
+
+<!-- {{#if category_matches "saas,admin,dashboard,platform,management"}}
+═══════════════════════════════════════════════════════════
+14 · 导航模式（可选）
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="section" id="navigation">
+  <div class="section-label">导航模式</div>
+  <h2>导航组件</h2>
+  展示: 侧边栏(active/hover)、标签栏、面包屑
+</section>
+-->
+
+<!-- {{#if category_matches "saas,e-commerce,admin,project,crm"}}
+═══════════════════════════════════════════════════════════
+15 · 徽章与标签（可选）
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="section" id="badges">
+  <div class="section-label">徽章与标签</div>
+  <h2>状态指示</h2>
+  展示: 成功/警告/错误/信息/中性 徽章、分类标签、计数气泡
+</section>
+-->
+
+<!-- {{#if category_matches "dashboard,admin,analytics,data,crm,adops"}}
+═══════════════════════════════════════════════════════════
+16 · 表格（可选）
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="section" id="tables">
+  <div class="section-label">表格</div>
+  <h2>数据表格</h2>
+  展示: 表头行、3-4行数据、排序指示器、行悬停状态
+</section>
+-->
+
+<!-- {{#if category_matches "developer,api,devtool,documentation,tool"}}
+═══════════════════════════════════════════════════════════
+17 · 代码块（可选）
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="section" id="code-blocks">
+  <div class="section-label">代码块</div>
+  <h2>代码展示</h2>
+  展示: 行内代码、多行代码块(含语法高亮配色)、复制按钮
+</section>
+-->
+
+<!-- {{#if category_matches "saas,admin,e-commerce,platform"}}
+═══════════════════════════════════════════════════════════
+18 · 弹窗（可选）
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="section" id="modals">
+  <div class="section-label">弹窗</div>
+  <h2>模态框与覆盖层</h2>
+  展示: 弹窗容器(标题/内容/操作栏)、遮罩层颜色、关闭按钮
+</section>
+-->
+
+<!-- ═══════════════════════════════════════════════════════════
+     10 · Footer
+     ═══════════════════════════════════════════════════════════ -->
+<footer class="footer">
+  {{project}} 设计系统 · 由 UI/UX Pro Max 生成 · {{generated_date}}
+</footer>
+
+</body>
+</html>

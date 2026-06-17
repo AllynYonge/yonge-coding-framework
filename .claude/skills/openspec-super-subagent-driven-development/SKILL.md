@@ -179,6 +179,8 @@ When in doubt, default to Tier 2 (light review). Announce the tier when starting
 
 ## Step 3: Per-Task Execution Loop
 
+**Knowledge injection (before dispatch):** For each task, extract key terms (component names, library names, file paths) and use `knowledge-query` 技能搜索 `openspec/specs/knowledge/`（including ERRORS.md and formal docs）for matching pitfall/trick entries. If found, append a `## Known Pitfalls & Tricks` section to the implementer prompt's Context block with up to 3 most relevant entries. No matches = no section.
+
 **Parallel dispatch:** When multiple pending tasks modify entirely different files (no shared write targets), dispatch their implementer subagents in parallel to save time. Check the file paths listed in each task description — if they don't overlap, parallel is safe. After all parallel implementers complete, run their reviews sequentially. If unsure about overlap, fall back to sequential.
 
 For each task (or batch of parallel tasks), apply the review tier assigned above:
@@ -235,6 +237,28 @@ Use the least powerful model that can handle each role to conserve cost and incr
 
 **Never** ignore an escalation or force the same model to retry without changes.
 
+## Knowledge Capture
+
+During execution, append entries to `openspec/changes/{name}/learnings-draft.md` when any of these signals appear:
+
+| Signal | What to capture |
+|--------|-----------------|
+| Implementer reports DONE_WITH_CONCERNS | The concern text + task context |
+| Same task re-dispatched (2nd+ attempt) | Why first attempt failed + what changed |
+| Reviewer rejects implementation ≥2 times | The pattern of misunderstanding |
+
+Format: append a section per event (don't overwrite previous entries):
+
+```
+## [Task N.M] - [one-line summary]
+- **Signal**: DONE_WITH_CONCERNS | re-dispatch | review-loop
+- **What went wrong**: [brief]
+- **What worked**: [brief]
+- **Suggested tags**: pitfall | best-practice | pattern | library | technique
+```
+
+This is fire-and-forget — don't ask the user, don't block the loop. The draft will be consumed by `openspec-archive-change` later.
+
 ## Prompt Templates
 
 - `./implementer-prompt.md` - Dispatch implementer subagent
@@ -280,4 +304,4 @@ Use the least powerful model that can handle each role to conserve cost and incr
 - **superpower-cleanup-development-branch** - Complete development after all tasks
 
 **Post-completion:**
-- Suggest `openspec archive` 
+- Suggest `openspec archive`

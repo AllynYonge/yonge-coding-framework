@@ -22,5 +22,5 @@
 ### 上下游环节的技能关联
 
 - **上游**：pmcoder2-requirement-impl-arch（输入：需求文档（BRD）；输出：功能架构规范文档，含 `view` 类型实现单元）
-- **协同下游**：pmcoder3a-backend-impl-spec（可选；当服务逻辑依赖页面交互流程时，读取页面实现规范文档作为补充上下文）
+- **协同下游**：pmcoder3b-backend-impl-spec（可选；当服务逻辑依赖页面交互流程时，读取页面实现规范文档作为补充上下文）
 - **下游**：pmcoder4-data-model（输入：页面实现规范文档；输出：项目数据模型规范）

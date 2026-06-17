@@ -30,7 +30,7 @@
 ### 上下游技能关联
 
 - **上游**：pmcoder2-requirement-impl-arch（输入：需求文档（BRD）；输出：功能架构规范，提供技术决策和模块划分）
-- **上游**：pmcoder3a-frontend-impl-spec / pmcoder3a-backend-impl-spec（输入：实现规范文档；提供组件、端点、页面的详细设计）
+- **上游**：pmcoder3a-frontend-impl-spec / pmcoder3b-backend-impl-spec（输入：实现规范文档；提供组件、端点、页面的详细设计）
 - **上游**：pmcoder4-data-model（输入：数据模型规范；提供实体定义、关系和约束）
 - **上游**：pmcoder5-api-design / pmcoder5-ipc-design（输入：接口规约；提供端点定义和请求响应格式）
 - **上游**：pmcoder7-test-spec（输入：测试用例规约；提供测试场景和验收标准作为高优先级输入）

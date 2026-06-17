@@ -22,7 +22,7 @@
 ### 上下游环节的技能关联
 
 - **上游**：pmcoder3a-frontend-impl-spec（输入：页面实现规范文档；提供页面规范和组件状态规则，→ ST 来源）
-- **上游**：pmcoder3a-backend-impl-spec（输入：服务实现规范文档；提供服务设计和业务逻辑，→ IT 来源）
+- **上游**：pmcoder3b-backend-impl-spec（输入：服务实现规范文档；提供服务设计和业务逻辑，→ IT 来源）
 - **上游**：pmcoder4-data-model（输入：数据模型规范；提供字段约束和实体关系，→ BT 来源）
 - **上游**：pmcoder5-interface-design（输入：接口规约；提供接口定义和业务规则，→ IT 来源）
 - **上游**：pmcoder6-user-flow（输入：用户操作流规约；提供操作流步骤和异常处理，→ FT/ET 来源）

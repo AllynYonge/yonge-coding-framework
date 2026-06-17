@@ -23,4 +23,4 @@
 
 - **上游**：pmcoder1-requirement-proposal（输入：用户需求；输出：业务需求文档，含业务能力全景、核心业务状态模型、交互意图摘要）
 - **下游**：pmcoder3a-frontend-impl-spec（输入：功能架构规范文档中的 `view` 类型实现单元；输出：页面实现规范文档）
-- **下游**：pmcoder3a-backend-impl-spec（输入：功能架构规范文档中的 `service` 类型实现单元；输出：服务实现规范文档）
+- **下游**：pmcoder3b-backend-impl-spec（输入：功能架构规范文档中的 `service` 类型实现单元；输出：服务实现规范文档）

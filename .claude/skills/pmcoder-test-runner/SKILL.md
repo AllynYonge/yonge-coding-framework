@@ -169,6 +169,21 @@ description: |
 | :--- | :--- | :--- |
 | 单条测试最大迭代 | 5 轮 | 标记为失败，记录结果，跳过该条，继续下一条 |
 
+#### Knowledge 查询（第 3 轮开始前触发）
+
+当某条测试进入第 3 轮迭代时，在执行修复之前：
+1. 提取失败涉及的组件/库/模式关键词
+2. 使用 `knowledge-query` 技能搜索 `openspec/specs/knowledge/` 中的相关文档
+3. 命中 → 直接应用已知解法，跳过盲目重试
+4. 未命中 → 正常进入修复流程
+
+#### 迭代经验捕获
+
+全部测试完成后，对迭代 ≥3 轮才通过的测试：
+- 检查是否处于 OpenSpec 变更工作流中（存在 `openspec/changes/{name}/`）
+- 是 → 将失败原因和解法 append 到 `openspec/changes/{name}/learnings-draft.md`（归档时由 `knowledge-deposit` 技能正式沉淀）
+- 否 → 使用 `knowledge-deposit` 技能将失败原因和解法沉淀为正式知识文档（tags 含 pitfall）
+
 ---
 
 ## 规范与约束

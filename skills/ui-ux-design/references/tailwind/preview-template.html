@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="{{lang|default:zh}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{project}} 设计系统</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- {{css_import}} — 从 MASTER.md §3 Typography Rules → CSS Import 获取 -->
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      /* 从 MASTER.md §2 Color Palette & Roles → Token Export 获取 */
+      colors: {
+        primary: '{{color_primary}}',
+        'on-primary': '{{color_on_primary}}',
+        secondary: '{{color_secondary}}',
+        accent: '{{color_accent}}',
+        'on-accent': '{{color_on_accent}}',
+        background: '{{color_background}}',
+        foreground: '{{color_foreground}}',
+        card: '{{color_card}}',
+        'card-foreground': '{{color_card_foreground}}',
+        muted: '{{color_muted}}',
+        'muted-foreground': '{{color_muted_foreground}}',
+        border: '{{color_border}}',
+        destructive: '{{color_destructive}}',
+        ring: '{{color_ring}}',
+        success: '{{color_success|default:#16A34A}}',
+        warning: '{{color_warning|default:#D97706}}',
+      },
+      /* 从 MASTER.md §3 Typography Rules → Font Family 获取 */
+      fontFamily: {
+        heading: ['"{{font_heading}}"', 'system-ui', 'sans-serif'],
+        body: ['"{{font_body}}"', 'system-ui', 'sans-serif'],
+      },
+      borderRadius: {
+        sm: '6px',
+        md: '8px',
+        lg: '12px',
+        xl: '16px',
+      },
+      boxShadow: {
+        sm: '0 1px 3px rgba(0,0,0,0.06)',
+        md: '0 4px 12px rgba(0,0,0,0.08)',
+        lg: '0 12px 36px rgba(0,0,0,0.12)',
+        focus: '0 0 0 3px var(--color-ring, rgba(59,130,246,0.5))',
+      },
+    }
+  }
+}
+</script>
+<style>
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body class="bg-background text-foreground font-body leading-relaxed">
+
+<!-- ═══════════════════════════════════════════════════════════
+     00 · 导航
+     ═══════════════════════════════════════════════════════════ -->
+<nav class="sticky top-0 z-10 flex items-center justify-between gap-6 px-[clamp(18px,4vw,48px)] py-3.5 bg-background/88 backdrop-blur-md border-b border-border">
+  <div class="font-heading font-bold tracking-tight">{{project}}</div>
+  <ul class="hidden md:flex gap-4.5 list-none text-muted-foreground text-sm">
+    <li><a href="#colors" class="hover:text-foreground transition-colors">色彩</a></li>
+    <li><a href="#typography" class="hover:text-foreground transition-colors">排版</a></li>
+    <li><a href="#buttons" class="hover:text-foreground transition-colors">按钮</a></li>
+    <li><a href="#cards" class="hover:text-foreground transition-colors">卡片</a></li>
+    <li><a href="#forms" class="hover:text-foreground transition-colors">表单</a></li>
+    <li><a href="#spacing" class="hover:text-foreground transition-colors">间距</a></li>
+    <li><a href="#radius" class="hover:text-foreground transition-colors">圆角</a></li>
+    <li><a href="#elevation" class="hover:text-foreground transition-colors">层级</a></li>
+  </ul>
+  <span class="inline-flex items-center border border-border rounded-full px-3 py-1.5 text-xs text-muted-foreground">明亮模式</span>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════
+     01 · Hero
+     ═══════════════════════════════════════════════════════════ -->
+<section class="pt-[clamp(72px,10vw,132px)] pb-[72px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto">
+  <div class="text-primary font-bold tracking-widest uppercase text-xs">{{category}} · {{style_name}}</div>
+  <h1 class="font-heading text-[clamp(42px,7vw,72px)] leading-none tracking-tighter mt-3.5 mb-5">{{project}} 设计系统</h1>
+  <p class="text-[clamp(17px,2vw,21px)] text-muted-foreground max-w-[62ch]">{{style_best_for — 从 MASTER.md §1 Visual Theme 获取}}</p>
+  <div class="flex flex-wrap gap-3 mt-8">
+    <button class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-md font-semibold text-sm bg-accent text-on-accent shadow-[0_8px_24px_color-mix(in_srgb,var(--color-accent,#6366f1)_25%,transparent)] hover:-translate-y-px transition-transform cursor-pointer border-none">开始使用</button>
+    <button class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-md font-semibold text-sm bg-transparent text-foreground border border-border hover:-translate-y-px transition-transform cursor-pointer">查看规范</button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     02 · 色彩
+     数据来源: MASTER.md §2 Color Palette & Roles
+     ═══════════════════════════════════════════════════════════ -->
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="colors">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">01 / 色彩</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">调色板与角色</h2>
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5">
+    <!-- 遍历 MASTER.md §2 中的所有颜色 token，每个生成一个 swatch -->
+    <article class="grid grid-cols-[64px_1fr] gap-3 items-center p-3 border border-border rounded-lg bg-card">
+      <div class="w-16 h-16 rounded-md shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]" style="background: {{color_value}}"></div>
+      <div>
+        <strong class="block text-sm">{{color_label}}</strong>
+        <code class="block text-muted-foreground text-xs mt-0.5">{{color_hex}}</code>
+        <span class="text-xs text-primary mt-0.5">{{color_role}}</span>
+      </div>
+    </article>
+    <!-- 重复以上结构，直到所有颜色 token 展示完毕 -->
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     03 · 排版
+     数据来源: MASTER.md §3 Typography Rules → Hierarchy 表格
+     至少 8 种样式，每种含 size/weight/line-height/letter-spacing
+     ═══════════════════════════════════════════════════════════ -->
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="typography">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">02 / 排版</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">字体层级</h2>
+  <div class="grid gap-4.5">
+    <!-- 示例：Display Hero -->
+    <div class="bg-card border border-border rounded-lg p-6">
+      <div class="font-heading text-[56px] font-bold leading-none tracking-tighter mb-2">展示标题文字</div>
+      <div class="text-muted-foreground text-xs font-mono">Display Hero · {{font_heading}} · 48-64px / 700 / 1.0 / -0.04em</div>
+    </div>
+    <!-- 示例：Page H1 -->
+    <div class="bg-card border border-border rounded-lg p-6">
+      <div class="font-heading text-[42px] font-semibold leading-tight tracking-tight mb-2">页面主标题</div>
+      <div class="text-muted-foreground text-xs font-mono">Page H1 · {{font_heading}} · 36-48px / 600 / 1.1 / -0.03em</div>
+    </div>
+    <!-- 示例：Section H2 -->
+    <div class="bg-card border border-border rounded-lg p-6">
+      <div class="font-heading text-[32px] font-semibold leading-snug tracking-tight mb-2">章节标题</div>
+      <div class="text-muted-foreground text-xs font-mono">Section H2 · {{font_heading}} · 28-36px / 600 / 1.15 / -0.02em</div>
+    </div>
+    <!-- 示例：Card Title -->
+    <div class="bg-card border border-border rounded-lg p-6">
+      <div class="font-heading text-xl font-semibold leading-snug tracking-tight mb-2">卡片标题</div>
+      <div class="text-muted-foreground text-xs font-mono">Card Title · {{font_heading}} · 18-22px / 600 / 1.25 / -0.01em</div>
+    </div>
+    <!-- 示例：Body Large -->
+    <div class="bg-card border border-border rounded-lg p-6">
+      <div class="font-body text-lg leading-relaxed mb-2">大号正文用于重要段落和引导说明，保持舒适的阅读节奏。</div>
+      <div class="text-muted-foreground text-xs font-mono">Body Large · {{font_body}} · 18px / 400 / 1.55 / normal</div>
+    </div>
+    <!-- 示例：Body -->
+    <div class="bg-card border border-border rounded-lg p-6">
+      <div class="font-body text-base leading-relaxed mb-2">默认正文字体，适用于大部分内容区域，确保可读性和一致性。</div>
+      <div class="text-muted-foreground text-xs font-mono">Body · {{font_body}} · 16px / 400 / 1.55 / normal</div>
+    </div>
+    <!-- 示例：Caption -->
+    <div class="bg-card border border-border rounded-lg p-6">
+      <div class="font-body text-[13px] font-medium leading-snug tracking-wide mb-2">辅助说明 · 元数据 · 标签文字</div>
+      <div class="text-muted-foreground text-xs font-mono">Caption · {{font_body}} · 12-14px / 500 / 1.4 / 0.01em</div>
+    </div>
+    <!-- 示例：Button -->
+    <div class="bg-card border border-border rounded-lg p-6">
+      <div class="font-body text-sm font-semibold leading-none mb-2">按钮文字</div>
+      <div class="text-muted-foreground text-xs font-mono">Button · {{font_body}} · 14-16px / 600 / 1.0 / normal</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     04 · 按钮
+     数据来源: MASTER.md §4 Component Stylings → Buttons
+     至少 4 个变体 + disabled + loading
+     ═══════════════════════════════════════════════════════════ -->
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="buttons">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">03 / 按钮</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">按钮变体</h2>
+  <div class="flex flex-wrap gap-4">
+    <button class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-md font-semibold text-sm bg-accent text-on-accent shadow-[0_8px_24px_color-mix(in_srgb,var(--color-accent,#6366f1)_25%,transparent)] hover:-translate-y-px transition-transform cursor-pointer border-none">主要操作</button>
+    <button class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-md font-semibold text-sm bg-transparent text-foreground border border-border hover:-translate-y-px transition-transform cursor-pointer">次要操作</button>
+    <button class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-md font-semibold text-sm bg-transparent text-muted-foreground border-none cursor-pointer hover:-translate-y-px transition-transform">文字按钮</button>
+    <button class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-md font-semibold text-sm bg-destructive text-white border-none hover:-translate-y-px transition-transform cursor-pointer">危险操作</button>
+    <button class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-md font-semibold text-sm bg-muted text-muted-foreground border-none cursor-not-allowed opacity-60 pointer-events-none" disabled>禁用状态</button>
+    <button class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-md font-semibold text-sm bg-accent text-transparent border-none cursor-not-allowed relative" disabled>
+      加载中
+      <span class="absolute w-4 h-4 border-2 border-on-accent border-t-transparent rounded-full animate-spin"></span>
+    </button>
+  </div>
+  <div class="mt-6 flex gap-3 flex-wrap">
+    <span class="text-xs text-muted-foreground">Primary</span>
+    <span class="text-xs text-muted-foreground">Secondary</span>
+    <span class="text-xs text-muted-foreground">Ghost</span>
+    <span class="text-xs text-muted-foreground">Destructive</span>
+    <span class="text-xs text-muted-foreground">Disabled</span>
+    <span class="text-xs text-muted-foreground">Loading</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     05 · 卡片
+     数据来源: MASTER.md §4 → Cards & Containers
+     展示 3-4 种卡片变体
+     ═══════════════════════════════════════════════════════════ -->
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="cards">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">04 / 卡片</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">卡片与容器</h2>
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4.5">
+    <div class="bg-card border border-border rounded-lg p-6">
+      <h3 class="font-heading font-semibold mb-2">标准卡片</h3>
+      <p class="text-muted-foreground text-sm m-0">使用统一的边框和圆角，无阴影。适用于列表项和基础内容展示。</p>
+    </div>
+    <div class="bg-card border border-border rounded-lg p-6 shadow-md">
+      <h3 class="font-heading font-semibold mb-2">浮起卡片</h3>
+      <p class="text-muted-foreground text-sm m-0">带有阴影层级，用于需要视觉突出的内容区域和交互面板。</p>
+    </div>
+    <div class="bg-card/80 backdrop-blur-sm border border-border rounded-lg p-6">
+      <h3 class="font-heading font-semibold mb-2">毛玻璃卡片</h3>
+      <p class="text-muted-foreground text-sm m-0">半透明背景配合模糊效果，适用于覆盖层和特色展示区域。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     06 · 表单
+     数据来源: MASTER.md §4 → Inputs & Forms
+     展示 default / focus / error / disabled 四种状态
+     ═══════════════════════════════════════════════════════════ -->
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="forms">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">05 / 表单</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">输入与表单</h2>
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4.5">
+    <div class="flex flex-col gap-1.5">
+      <label class="text-sm font-medium">默认状态</label>
+      <input class="min-h-[44px] rounded-md border border-border bg-card text-foreground px-3 text-sm font-[inherit] focus:outline-none focus:border-primary focus:shadow-focus" placeholder="请输入内容..." aria-label="默认输入">
+      <span class="text-muted-foreground text-xs">辅助说明文字</span>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label class="text-sm font-medium">聚焦状态</label>
+      <input class="min-h-[44px] rounded-md border border-primary bg-card text-foreground px-3 text-sm font-[inherit] shadow-focus" value="已聚焦的输入框" aria-label="聚焦输入">
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label class="text-sm font-medium">错误状态</label>
+      <input class="min-h-[44px] rounded-md border border-destructive bg-card text-foreground px-3 text-sm font-[inherit]" value="无效输入" aria-label="错误输入" aria-invalid="true">
+      <span class="text-destructive text-xs">请输入有效的邮箱地址</span>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label class="text-sm font-medium">禁用状态</label>
+      <input class="min-h-[44px] rounded-md border border-border bg-muted text-muted-foreground px-3 text-sm font-[inherit] cursor-not-allowed" value="不可编辑" disabled aria-label="禁用输入">
+    </div>
+    <div class="flex flex-col gap-1.5 col-span-full max-w-[560px]">
+      <label class="text-sm font-medium">多行文本</label>
+      <textarea class="min-h-[44px] rounded-md border border-border bg-card text-foreground p-3 text-sm font-[inherit] resize-y focus:outline-none focus:border-primary focus:shadow-focus" rows="3" placeholder="请输入详细描述..." aria-label="文本域"></textarea>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     07 · 间距
+     数据来源: MASTER.md §5 Layout Principles → Spacing System
+     至少 8 个值
+     ═══════════════════════════════════════════════════════════ -->
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="spacing">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">06 / 间距</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">间距系统</h2>
+  <div class="grid gap-2.5">
+    <div class="grid grid-cols-[80px_1fr_60px] items-center gap-3.5 max-sm:grid-cols-1"><code class="text-sm">4px</code><div class="h-4 rounded-full bg-gradient-to-r from-primary to-accent" style="width: 4px;"></div><span class="text-sm">xs</span></div>
+    <div class="grid grid-cols-[80px_1fr_60px] items-center gap-3.5 max-sm:grid-cols-1"><code class="text-sm">8px</code><div class="h-4 rounded-full bg-gradient-to-r from-primary to-accent" style="width: 8px;"></div><span class="text-sm">sm</span></div>
+    <div class="grid grid-cols-[80px_1fr_60px] items-center gap-3.5 max-sm:grid-cols-1"><code class="text-sm">12px</code><div class="h-4 rounded-full bg-gradient-to-r from-primary to-accent" style="width: 12px;"></div><span class="text-sm">sm+</span></div>
+    <div class="grid grid-cols-[80px_1fr_60px] items-center gap-3.5 max-sm:grid-cols-1"><code class="text-sm">16px</code><div class="h-4 rounded-full bg-gradient-to-r from-primary to-accent" style="width: 16px;"></div><span class="text-sm">md</span></div>
+    <div class="grid grid-cols-[80px_1fr_60px] items-center gap-3.5 max-sm:grid-cols-1"><code class="text-sm">24px</code><div class="h-4 rounded-full bg-gradient-to-r from-primary to-accent" style="width: 24px;"></div><span class="text-sm">lg</span></div>
+    <div class="grid grid-cols-[80px_1fr_60px] items-center gap-3.5 max-sm:grid-cols-1"><code class="text-sm">32px</code><div class="h-4 rounded-full bg-gradient-to-r from-primary to-accent" style="width: 32px;"></div><span class="text-sm">xl</span></div>
+    <div class="grid grid-cols-[80px_1fr_60px] items-center gap-3.5 max-sm:grid-cols-1"><code class="text-sm">48px</code><div class="h-4 rounded-full bg-gradient-to-r from-primary to-accent" style="width: 48px;"></div><span class="text-sm">2xl</span></div>
+    <div class="grid grid-cols-[80px_1fr_60px] items-center gap-3.5 max-sm:grid-cols-1"><code class="text-sm">64px</code><div class="h-4 rounded-full bg-gradient-to-r from-primary to-accent" style="width: 64px;"></div><span class="text-sm">3xl</span></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     08 · 圆角
+     数据来源: MASTER.md §5 → Border Radius Scale
+     至少 4 个值
+     ═══════════════════════════════════════════════════════════ -->
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="radius">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">07 / 圆角</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">圆角系统</h2>
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-4.5 text-center">
+    <div class="p-4.5">
+      <div class="w-[72px] h-[72px] mx-auto mb-2 bg-primary rounded-sm"></div>
+      <code class="text-xs text-muted-foreground">6px</code>
+      <div class="text-[13px] font-medium mt-1">标签/小控件</div>
+    </div>
+    <div class="p-4.5">
+      <div class="w-[72px] h-[72px] mx-auto mb-2 bg-primary rounded-md"></div>
+      <code class="text-xs text-muted-foreground">8px</code>
+      <div class="text-[13px] font-medium mt-1">按钮/输入框</div>
+    </div>
+    <div class="p-4.5">
+      <div class="w-[72px] h-[72px] mx-auto mb-2 bg-primary rounded-lg"></div>
+      <code class="text-xs text-muted-foreground">12px</code>
+      <div class="text-[13px] font-medium mt-1">卡片/面板</div>
+    </div>
+    <div class="p-4.5">
+      <div class="w-[72px] h-[72px] mx-auto mb-2 bg-primary rounded-xl"></div>
+      <code class="text-xs text-muted-foreground">16px</code>
+      <div class="text-[13px] font-medium mt-1">大面板/弹窗</div>
+    </div>
+    <div class="p-4.5">
+      <div class="w-[72px] h-[72px] mx-auto mb-2 bg-primary rounded-full"></div>
+      <code class="text-xs text-muted-foreground">9999px</code>
+      <div class="text-[13px] font-medium mt-1">药丸/头像</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     09 · 层级与阴影
+     数据来源: MASTER.md §6 Depth & Elevation
+     至少 4 个层级
+     ═══════════════════════════════════════════════════════════ -->
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="elevation">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">08 / 层级</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">深度与阴影</h2>
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4.5">
+    <div class="bg-card border border-border rounded-lg p-6 text-center min-h-[120px] flex flex-col justify-center shadow-none">
+      <div class="font-semibold mb-1">平面</div>
+      <code class="text-[11px] text-muted-foreground break-all">无阴影</code>
+    </div>
+    <div class="bg-card border border-border rounded-lg p-6 text-center min-h-[120px] flex flex-col justify-center shadow-sm">
+      <div class="font-semibold mb-1">微弱</div>
+      <code class="text-[11px] text-muted-foreground break-all">shadow-sm</code>
+    </div>
+    <div class="bg-card border border-border rounded-lg p-6 text-center min-h-[120px] flex flex-col justify-center shadow-md">
+      <div class="font-semibold mb-1">标准</div>
+      <code class="text-[11px] text-muted-foreground break-all">shadow-md</code>
+    </div>
+    <div class="bg-card border border-border rounded-lg p-6 text-center min-h-[120px] flex flex-col justify-center shadow-lg">
+      <div class="font-semibold mb-1">浮起</div>
+      <code class="text-[11px] text-muted-foreground break-all">shadow-lg</code>
+    </div>
+    <div class="bg-card border border-border rounded-lg p-6 text-center min-h-[120px] flex flex-col justify-center shadow-focus">
+      <div class="font-semibold mb-1">聚焦</div>
+      <code class="text-[11px] text-muted-foreground break-all">shadow-focus</code>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     OPTIONAL SECTIONS — 根据产品 category 选择性包含
+     ═══════════════════════════════════════════════════════════ -->
+
+<!-- {{#if category_matches "dashboard,analytics,data,monitoring,adops"}}
+═══════════════════════════════════════════════════════════
+13 · 数据可视化（可选）
+LLM 根据 color tokens 推导 chart 配色
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="charts">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">数据可视化</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">图表配色</h2>
+  展示: 分类色板(5-8色)、迷你折线图、迷你柱状图、迷你环形图
+  注意: 不能仅靠颜色传达信息
+</section>
+-->
+
+<!-- {{#if category_matches "saas,admin,dashboard,platform,management"}}
+═══════════════════════════════════════════════════════════
+14 · 导航模式（可选）
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="navigation">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">导航模式</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">导航组件</h2>
+  展示: 侧边栏(active/hover)、标签栏、面包屑
+</section>
+-->
+
+<!-- {{#if category_matches "saas,e-commerce,admin,project,crm"}}
+═══════════════════════════════════════════════════════════
+15 · 徽章与标签（可选）
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="badges">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">徽章与标签</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">状态指示</h2>
+  展示: 成功/警告/错误/信息/中性 徽章、分类标签、计数气泡
+</section>
+-->
+
+<!-- {{#if category_matches "dashboard,admin,analytics,data,crm,adops"}}
+═══════════════════════════════════════════════════════════
+16 · 表格（可选）
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="tables">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">表格</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">数据表格</h2>
+  展示: 表头行、3-4行数据、排序指示器、行悬停状态
+</section>
+-->
+
+<!-- {{#if category_matches "developer,api,devtool,documentation,tool"}}
+═══════════════════════════════════════════════════════════
+17 · 代码块（可选）
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="code-blocks">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">代码块</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">代码展示</h2>
+  展示: 行内代码、多行代码块(含语法高亮配色)、复制按钮
+</section>
+-->
+
+<!-- {{#if category_matches "saas,admin,e-commerce,platform"}}
+═══════════════════════════════════════════════════════════
+18 · 弹窗（可选）
+═══════════════════════════════════════════════════════════ -->
+<!--
+<section class="py-[68px] px-[clamp(18px,4vw,48px)] max-w-[1180px] mx-auto border-t border-border" id="modals">
+  <div class="text-primary text-xs uppercase tracking-widest font-extrabold">弹窗</div>
+  <h2 class="font-heading text-[clamp(30px,4vw,46px)] leading-tight tracking-tighter mt-2 mb-7">模态框与覆盖层</h2>
+  展示: 弹窗容器(标题/内容/操作栏)、遮罩层颜色、关闭按钮
+</section>
+-->
+
+<!-- ═══════════════════════════════════════════════════════════
+     10 · Footer
+     ═══════════════════════════════════════════════════════════ -->
+<footer class="py-8 text-center text-muted-foreground border-t border-border text-[13px]">
+  {{project}} 设计系统 · 由 UI/UX Pro Max 生成 · {{generated_date}}
+</footer>
+
+</body>
+</html>

@@ -89,7 +89,20 @@ metadata:
    mv openspec/changes/<name> openspec/changes/archive/YYYY-MM-DD-<name>
    ```
 
-6. **显示总结**
+6. **知识沉淀提示**
+
+   检查 `openspec/changes/{name}/learnings-draft.md` 是否存在。
+
+   **如果存在且非空：**
+   - 读取草稿内容
+   - 对每条条目，用一句话向用户展示摘要
+   - 问："要把这些正式沉淀为 knowledge 文档吗？"
+     - 是 → 对每条调用 `knowledge-deposit` 技能（根据 suggested tags 如 pitfall/best-practice/pattern/library/technique 归类）
+     - 跳过 → 草稿随变更目录一起进入 archive，不丢失
+
+   **如果不存在：** 静默跳过，不提示。
+
+7. **显示总结**
 
    显示归档完成摘要，包括：
    - 更改名称

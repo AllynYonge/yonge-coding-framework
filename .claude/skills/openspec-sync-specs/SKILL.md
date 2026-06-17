@@ -1,6 +1,6 @@
 ---
 name: openspec-sync-specs
-description: Sync delta specs from a change to main specs. Use when the user wants to update main specs with changes from a delta spec, without archiving the change.
+description: Sync delta specs from a change to main specs. Use when the user wants to update, merge, or integrate changes into the main specs — including syncing architecture, creating/updating feature modules, and generating changelogs. Trigger on phrases like "同步变更", "合入 specs", "更新功能模块", "sync changes", or any request to propagate a change into the main specification files.
 license: MIT
 compatibility: Requires openspec CLI.
 metadata:
@@ -16,9 +16,18 @@ metadata:
 **术语约定**：
 - **功能实现单元（Feature-Impl-Unit）**：从业务能力映射而来的最小架构实现边界，ID 格式为 `{domain}-{dev-type}-{feature}`
 - **功能模块（Feature Module）**：按 Domain 分组的目录，包含该域下所有功能实现单元的需求、架构、接口、数据模型文件
-- **功能模块目录命名**：使用实现单元 ID 中的 Domain 部分，但应使用有意义的多词命名（kebab-case），如 `project-management`、`video-export`、`user-auth`，而非单个单词 `project`、`export`
+- **功能模块目录命名**：使用实现单元 ID 中的 Domain 部分，采用 kebab-case 多段命名，最多支持 4 段（如 `smart-monitor-strategy-config`、`smart-monitor-alert-rule`），以充分表达模块的业务层级和所属关系。避免过于笼统的单词命名（如 `monitor`、`config`），也避免超过 4 段导致路径过长
 
 **输入**：在 `/opsx:sync` 之后可选指定更改名称（例如 `/opsx:sync add-auth`）。如果省略，则检查是否可以从对话上下文中推断。如果模糊或不明确，您必须提示可用的更改。
+
+**核心原则**
+
+- 操作幂等——运行两次产生相同结果
+- 所有文件**必须**先 Read 对应 `references/` 模板再生成，禁止凭记忆编造结构
+- `feature-arch.md`、`ipc.md`/`api.md`、`data-model.md` 是**模块级**完整描述，每次同步将变更内容整合进去，保证反映模块当前全貌
+- 仅 `requirement.md` 采用「概要 + 引用」模式，其余文件保留详细信息
+- 所有模块文件底部使用「变更历史」章节追踪多次变更来源
+- 使用您的判断力明智地合并更改
 
 **步骤**
 
@@ -50,10 +59,10 @@ metadata:
    - 按表格中的 "操作" 列描述，智能更新对应章节
    - 如果表格为空或无系统架构影响，跳过
 
-   **3c. 功能模块架构同步**
+   **3c. 功能模块架构同步（延迟到步骤 4b 执行）**
    - 从 arch.md §2 "架构概要" 中提取与各功能模块相关的架构信息
-   - 写入 `openspec/specs/features/{domain}/feature-arch.md`
-   - 此步骤与步骤 4 联动（先由步骤 4 创建模块目录）
+   - 写入 `openspec/specs/features/{module}/feature-arch.md`
+   - **执行时机**：此步骤依赖步骤 4a 确定模块目录，实际在步骤 4b 生成 feature-arch.md 时一并完成
 
 4. **功能模块创建/更新**
 
@@ -85,6 +94,7 @@ metadata:
    - 每个章节从对应的 `specs/{unit-id}/spec.md` 中精简提取：
      - 功能概述（1-2 句）
      - 核心功能清单（表格，含「关键业务规则」和「来源」列）
+     - 「变更类型」列固定使用：`新增` / `增强` / `修改`
      - 「来源」列链接到对应的 spec.md，支持同一功能跨多次变更追踪
    - 章节 ID 使用功能实现单元 ID 作为锚点（如 `## mixer-view-project-list`），供 feature-index.md 链接
 
@@ -102,7 +112,8 @@ metadata:
    - 这三个文件是**模块级**的完整描述，不是某次变更的快照
    - 将变更目录下的源文件**整合**到模块文件中：补充缺失内容、更新变更部分、保留已有未变内容
    - 目标：每次同步后，模块文件始终反映该模块的**当前全貌**，而非某次变更的复制
-   - 仅 requirement.md 采用「概要 + 引用」模式，其余文件保留详细信息
+
+   > 所有文件的模板映射和生成流程见下方「文件模板（强制）」章节。
 
    **合并规则**：
    - 文件已存在时，智能合并（保留已有内容，追加/更新变更部分）
@@ -166,14 +177,6 @@ metadata:
 
 **违反此规则的常见错误**：自行编造文件结构、遗漏模板中的章节、改变表格列定义。如果发现自己没有先读取模板就开始写文件，立即停下来先读取模板。
 
-**核心原则**
-
-- 变更 spec 是完整的实现规范文档，精简后合并到 requirement.md 的各功能实现单元章节中
-- `feature-arch.md`、`ipc.md`/`api.md`、`data-model.md` 是**模块级**的完整描述，每次同步时将变更内容整合进去，保证文件反映模块当前全貌
-- 仅 `requirement.md` 采用「概要 + 引用」模式
-- 所有模块文件底部使用「变更历史」章节追踪多次变更来源，而非单一的 `> 源文件` 引用
-- 使用您的判断力明智地合并更改
-
 **成功时的输出**
 
 ```
@@ -198,6 +201,7 @@ metadata:
 - 如果有任何不清楚的地方，请请求澄清
 - 边做边显示您正在更改的内容
 - 操作应该是幂等的 - 运行两次应产生相同的结果
+- 如果中途失败，已完成的步骤无需回滚，从失败步骤继续即可（幂等性保证重跑安全）
 - arch.md 不存在时，跳过步骤 3 和步骤 4 中的 feature-arch.md 生成
 - proposal.md / ipc.md / data-model.md 不存在时，跳过对应模块文件的生成
 - 目录不存在时自动创建（`specs/features/`、`specs/changelog/PR-change/`）

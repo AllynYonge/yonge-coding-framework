@@ -23,6 +23,6 @@
 
 - **上游**：pmcoder1-requirement-proposal（输入：业务需求文档（BRD）；提供业务流程和用户角色背景）
 - **上游**：pmcoder3a-frontend-impl-spec（路径 A；输入：页面实现规范文档；提供页面清单、组件交互和状态规则）
-- **上游**：pmcoder3a-backend-impl-spec（路径 B；输入：服务实现规范文档；提供外部触发点和业务逻辑）
+- **上游**：pmcoder3b-backend-impl-spec（路径 B；输入：服务实现规范文档；提供外部触发点和业务逻辑）
 - **下游**：pmcoder7-writing-testcase（输入：用户操作流规约；输出：基于场景步骤和异常处理的测试用例）
 - **下游**：pmcoder8-writing-plans（输入：用户操作流规约；输出：以操作流作为验收标准参考的任务清单）

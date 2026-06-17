@@ -22,7 +22,7 @@
 ### 上下游技能关联
 
 - **上游**：pmcoder3a-frontend-impl-spec（页面实现规范）
-- **上游**：pmcoder3a-backend-impl-spec（服务实现规范）
+- **上游**：pmcoder3b-backend-impl-spec（服务实现规范）
 - **上游**：pmcoder4-data-model（数据模型规范）
 - **下游**：pmcoder7-writing-testcase（输入：接口规约；输出：接口契约测试用例）
 - **下游**：pmcoder8-writing-plans（输入：接口规约；输出：实现任务清单）
