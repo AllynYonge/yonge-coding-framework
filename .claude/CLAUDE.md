@@ -89,6 +89,22 @@ Code will be invoked by agents that retry, skip, or escalate based solely on you
 
 Litmus test: an automated caller that sees only your exit code + stdout can answer two questions without reading source — (1) what went wrong? (2) what should I try differently?
 
+## Rule 15 — Consult the knowledge base before retrying blind
+
+The project maintains a knowledge base at `openspec/specs/knowledge/` containing documented pitfalls, tricks, and solutions. Use the `knowledge-query` skill to search it.
+
+**When to query:**
+- Before implementing a task: extract key terms (component names, libraries, patterns involved) and search for known pitfalls. If matches exist, apply them proactively.
+- On repeated failure (2nd+ retry): before attempting another fix, search the knowledge base with failure-related keywords. A documented solution beats another guess.
+
+**How to use results:**
+- Hit → apply the documented solution or constraint directly. Cite the source entry.
+- No hit → proceed normally. If you eventually solve a non-obvious problem, consider surfacing it as a candidate for knowledge deposit.
+
+**What NOT to do:**
+- Don't query for trivial or well-known patterns — this is for non-obvious, project-specific knowledge.
+- Don't skip the query and retry blindly when a third attempt fails on the same root cause.
+
 # 互联网产品设计准则
 
 **降低认知负担，让用户专注于核心任务。**

@@ -179,8 +179,6 @@ When in doubt, default to Tier 2 (light review). Announce the tier when starting
 
 ## Step 3: Per-Task Execution Loop
 
-**Knowledge injection (before dispatch):** For each task, extract key terms (component names, library names, file paths) and use `knowledge-query` 技能搜索 `openspec/specs/knowledge/`（including ERRORS.md and formal docs）for matching pitfall/trick entries. If found, append a `## Known Pitfalls & Tricks` section to the implementer prompt's Context block with up to 3 most relevant entries. No matches = no section.
-
 **Parallel dispatch:** When multiple pending tasks modify entirely different files (no shared write targets), dispatch their implementer subagents in parallel to save time. Check the file paths listed in each task description — if they don't overlap, parallel is safe. After all parallel implementers complete, run their reviews sequentially. If unsure about overlap, fall back to sequential.
 
 For each task (or batch of parallel tasks), apply the review tier assigned above:
