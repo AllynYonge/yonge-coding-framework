@@ -25,6 +25,6 @@
 |------|------|-----------|
 | **本技能产出** | `pmcoder-biz-design` | 输出：业务与方案设计文档（含实现单元拆解） |
 | **下游** | `pmcoder-tech-spec` | 输入：业务与方案设计文档；输出：技术实现规范文档（view / service） |
-| **下游** | `pmcoder4-data-model` | 输入：技术实现规范文档；输出：数据模型规约 |
-| **下游** | `pmcoder5-interface-design` | 输入：技术实现规范 + 数据模型；输出：接口规约 |
-| **下游** | `pmcoder8-writing-plans` | 输入：规范文档集；输出：实现计划/任务清单 |
+| **下游** | `pmcoder-data-model` | 输入：技术实现规范文档；输出：数据模型规约 |
+| **下游** | `pmcoder-interface-design` | 输入：技术实现规范 + 数据模型；输出：接口规约 |
+| **下游** | `pmcoder-writing-plans` | 输入：规范文档集；输出：实现计划/任务清单 |

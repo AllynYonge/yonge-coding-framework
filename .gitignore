@@ -1,6 +1,4 @@
 .DS_Store
-mixcut
-
 # qa-browser skill - generated files
 .claude/skills/qa-browser/scripts/qa-browser/dist/
 .claude/skills/qa-browser/scripts/qa-browser/node_modules/

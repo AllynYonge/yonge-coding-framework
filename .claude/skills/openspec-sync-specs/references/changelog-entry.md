@@ -19,13 +19,13 @@
 
 | 章节/位置 | 操作 | 变动说明 | 变更参考 |
 |-----------|------|----------|----------|
-| {{§N section-name}} | {{新增/更新/删除}} | {{具体变动说明，如：技术栈新增 electron-store 依赖}} | [changes/{{change-name}}/arch.md#§N](../../../changes/{{change-name}}/arch.md#§N) |
+| {{§N section-name}} | {{新增/更新/删除}} | {{具体变动说明，如：技术栈新增 electron-store 依赖}} | [changes/{{change-name}}/proposal.md#5.6 架构影响分析](../../../changes/{{change-name}}/proposal.md#56-架构影响分析) |
 
 ### 系统架构
 
 | 章节/位置 | 操作 | 变动说明 | 变更参考 |
 |-----------|------|----------|----------|
-| {{§N section-name}} | {{新增/更新/删除}} | {{具体变动说明，如：数据存储补充 SQLite 三张核心表字段定义}} | [changes/{{change-name}}/arch.md#§N](../../../changes/{{change-name}}/arch.md#§N) |
+| {{§N section-name}} | {{新增/更新/删除}} | {{具体变动说明，如：数据存储补充 SQLite 三张核心表字段定义}} | [changes/{{change-name}}/proposal.md#5.6 架构影响分析](../../../changes/{{change-name}}/proposal.md#56-架构影响分析) |
 
 ## 功能模块变更说明
 

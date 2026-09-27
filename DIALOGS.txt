@@ -193,3 +193,9 @@ openspec/
   │   │   │   ├── data-model.md                                       # 此模块的涉及到的 数据模型 文档
   │   │   ├── feature-index.md                                        # 整个项目的功能介绍，并有各个模块的索引
   │   ├── design-system/                                              # 项目的UI/UX设计规范
+
+
+============
+
+1. 调整 `pmcoder-writing-plans` 只能在指定的技能
+   按步骤 4 的分组设计创建任务组。编写任务时遵循本文件"任务编写规则"章节的格式规范、动词表、引用规则和技能委派规则，参考 `references/output-format.md` 获取任务组格式模板。

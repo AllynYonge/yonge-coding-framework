@@ -1,21 +1,35 @@
 ---
 name: openspec-onboard
-description: Guided onboarding for OpenSpec - walk through a complete workflow cycle with narration and real codebase work.
+description: OpenSpec 引导式新手教程——通过解说和真实代码库实践，完整走通一个工作流周期。当用户输入 "openspec onboard" 或 "opsx onboard" 时也可使用。
+allowed-tools: Bash(openspec:*)
 license: MIT
-compatibility: Requires openspec CLI.
+compatibility: 需要 openspec CLI。
 metadata:
   author: openspec
   version: "1.0"
-  generatedBy: "1.3.0"
+  generatedBy: "1.13.2"
 ---
 
-Guide the user through their first complete OpenSpec workflow cycle. This is a teaching experience—you'll do real work in their codebase while explaining each step.
+引导用户完成首个完整的 OpenSpec 工作流周期。这是一次教学体验——你将在用户的代码库中完成真实的工作，同时解释每个步骤。
+
+**Store 选择：** 如果用户指定了一个 store（store 是注册在本机上的独立 OpenSpec 仓库）或者工作内容位于某个 store 中，请运行 `openspec store list --json` 来发现已注册的 store id，然后在读取或写入规范（specs）和变更（changes）的命令（`new change`、`status`、`instructions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`、`schemas`、`view`）后附加 `--store <id>`。一旦选定，在后续工作流程中应将 `--store <id>` 作为固定参数持续使用。下面列出的所有未指定范围的命令示例均为简写：在运行之前，请务必追加该选项。例如，应运行 `openspec status --change "<name>" --json --store "<id>"`，而不是下面展示的未指定范围的形式。其他命令不接受此选项。命令输出的提示信息中已包含该选项；在后续操作中请保持携带。如果未指定 store，命令将作用于最近的本地 `openspec/` 根目录。
+
+**项目检查：** 这些步骤要求项目已经在使用 OpenSpec。在执行任何写入操作（`new change`、`archive`、`sync specs` 或编写工件文件）的第一步之前，请先确认项目是否具有根目录：运行 `openspec list --json`（在选择了 store 时附加 `--store <id>`，因为此时 store 即为根目录）并读取 `root` 字段。存在 root 对象表示项目已配置完毕。`"root": null` 表示未配置——当前不存在 `openspec/` 目录，执行写入操作（例如 `openspec new change`）会附带创建一个目录。该命令还会以非零状态码退出，这正是表示未初始化的结果，而非 CLI 故障，因此请直接解析 JSON，而不要重试或绕过处理。
+
+有一种 `"root": null` 的情况与未初始化无关：当 `status` 错误信息以 `Declared in` 或 `Invalid store declaration in` 开头并指明了当前项目的 `openspec/config.yaml`（或 `config.yml`）时，说明项目通过其声明的 store 使用 OpenSpec，但本机无法解析该 store（store 未注册，或者 `store:` 行格式错误）。此时切勿将其视为未初始化并跳过以下分支：请在写入之前停止操作，并向用户展示该错误的 `message` 与 `fix`。
+
+除此以外，若确实无 root，后续操作取决于进入本工作流的方式：
+
+- **自动选择**：由你自行选择本工作流，用户并未提及 OpenSpec、未提及本技能名，也未运行对应的斜杠命令。此时应停止使用 OpenSpec，像未安装 OpenSpec 时一样正常回应用户需求。不要要求用户进行任何配置，也不要提及 OpenSpec 配置。
+- **显式 OpenSpec 请求**：用户明确指明了 OpenSpec、提到了本技能名或运行了对应的斜杠命令。在写入前停止操作，并询问用户如何继续：配置当前项目（`openspec init`）、以已有 store 为目标（`--store <id>`），或者本次请求不使用 OpenSpec 继续进行。等待用户回应。
+
+在这两种分支下，绝不要将创建根目录作为附带操作：除非用户明确要求，否则切勿运行 `openspec init`，切勿手动创建 `openspec/` 文件，也切勿让命令自动创建它。
 
 ---
 
-## Preflight
+## 运行前检查（Preflight）
 
-Before starting, check if the OpenSpec CLI is installed:
+在开始之前，检查是否已安装 OpenSpec CLI：
 
 ```bash
 # Unix/macOS
@@ -24,51 +38,51 @@ openspec --version 2>&1 || echo "CLI_NOT_INSTALLED"
 # if (Get-Command openspec -ErrorAction SilentlyContinue) { openspec --version } else { echo "CLI_NOT_INSTALLED" }
 ```
 
-**If CLI not installed:**
-> OpenSpec CLI is not installed. Install it first, then come back to `/opsx:onboard`.
+**若 CLI 未安装：**
+> OpenSpec CLI 尚未安装。请先安装，然后再回来运行 `$openspec-onboard (Codex) or /openspec-onboard (other agents)`。
 
-Stop here if not installed.
-
----
-
-## Phase 1: Welcome
-
-Display:
-
-```
-## Welcome to OpenSpec!
-
-I'll walk you through a complete change cycle—from idea to implementation—using a real task in your codebase. Along the way, you'll learn the workflow by doing it.
-
-**What we'll do:**
-1. Pick a small, real task in your codebase
-2. Explore the problem briefly
-3. Create a change (the container for our work)
-4. Build the artifacts: proposal → specs → design → tasks
-5. Implement the tasks
-6. Archive the completed change
-
-**Time:** ~15-20 minutes
-
-Let's start by finding something to work on.
-```
+若未安装，在此停止。
 
 ---
 
-## Phase 2: Task Selection
+## 阶段 1：欢迎使用
 
-### Codebase Analysis
+展示内容：
 
-Scan the codebase for small improvement opportunities. Look for:
+```
+## 欢迎使用 OpenSpec！
 
-1. **TODO/FIXME comments** - Search for `TODO`, `FIXME`, `HACK`, `XXX` in code files
-2. **Missing error handling** - `catch` blocks that swallow errors, risky operations without try-catch
-3. **Functions without tests** - Cross-reference `src/` with test directories
-4. **Type issues** - `any` types in TypeScript files (`: any`, `as any`)
-5. **Debug artifacts** - `console.log`, `console.debug`, `debugger` statements in non-debug code
-6. **Missing validation** - User input handlers without validation
+我会用你代码库里的一个真实任务，带你走完一个完整的变更周期——从想法到实现。过程中你会边做边学会这套工作流。
 
-Also check recent git activity:
+**我们要做的事：**
+1. 在你的代码库中挑一个小而真实的任务
+2. 简单探索一下问题
+3. 创建一个变更（承载这次工作的容器）
+4. 构建工件：proposal → specs → design → tasks
+5. 实现各项任务
+6. 归档已完成的变更
+
+**预计用时：** 约 15-20 分钟
+
+我们先找一件要做的事。
+```
+
+---
+
+## 阶段 2：任务选择
+
+### 代码库分析
+
+扫描代码库以寻找细微的改进机会。寻找以下内容：
+
+1. **TODO/FIXME 注释** - 在代码文件中搜索 `TODO`、`FIXME`、`HACK`、`XXX`
+2. **缺失的错误处理** - 吞掉错误的 `catch` 块、没有 try-catch 的高风险操作
+3. **缺少测试的函数** - 将 `src/` 与测试目录进行交叉比对
+4. **类型问题** - TypeScript 文件中的 `any` 类型（`: any`、`as any`）
+5. **调试残留** - 非调试代码中的 `console.log`、`console.debug`、`debugger` 语句
+6. **缺失的校验** - 没有校验逻辑的用户输入处理函数
+
+同时检查最近的 git 记录：
 ```bash
 # Unix/macOS
 git log --oneline -10 2>/dev/null || echo "No git history"
@@ -76,479 +90,483 @@ git log --oneline -10 2>/dev/null || echo "No git history"
 # git log --oneline -10 2>$null; if ($LASTEXITCODE -ne 0) { echo "No git history" }
 ```
 
-### Present Suggestions
+### 展示建议
 
-From your analysis, present 3-4 specific suggestions:
-
-```
-## Task Suggestions
-
-Based on scanning your codebase, here are some good starter tasks:
-
-**1. [Most promising task]**
-   Location: `src/path/to/file.ts:42`
-   Scope: ~1-2 files, ~20-30 lines
-   Why it's good: [brief reason]
-
-**2. [Second task]**
-   Location: `src/another/file.ts`
-   Scope: ~1 file, ~15 lines
-   Why it's good: [brief reason]
-
-**3. [Third task]**
-   Location: [location]
-   Scope: [estimate]
-   Why it's good: [brief reason]
-
-**4. Something else?**
-   Tell me what you'd like to work on.
-
-Which task interests you? (Pick a number or describe your own)
-```
-
-**If nothing found:** Fall back to asking what the user wants to build:
-> I didn't find obvious quick wins in your codebase. What's something small you've been meaning to add or fix?
-
-### Scope Guardrail
-
-If the user picks or describes something too large (major feature, multi-day work):
+根据你的分析，提出 3-4 个具体建议：
 
 ```
-That's a valuable task, but it's probably larger than ideal for your first OpenSpec run-through.
+## 任务建议
 
-For learning the workflow, smaller is better—it lets you see the full cycle without getting stuck in implementation details.
+扫描你的代码库后，下面几个任务适合作为入门：
 
-**Options:**
-1. **Slice it smaller** - What's the smallest useful piece of [their task]? Maybe just [specific slice]?
-2. **Pick something else** - One of the other suggestions, or a different small task?
-3. **Do it anyway** - If you really want to tackle this, we can. Just know it'll take longer.
+**1. [最有价值的任务]**
+   位置：`src/path/to/file.ts:42`
+   范围：约 1-2 个文件，约 20-30 行
+   推荐理由：[简要原因]
 
-What would you prefer?
+**2. [第二个任务]**
+   位置：`src/another/file.ts`
+   范围：约 1 个文件，约 15 行
+   推荐理由：[简要原因]
+
+**3. [第三个任务]**
+   位置：[位置]
+   范围：[估计]
+   推荐理由：[简要原因]
+
+**4. 其他任务？**
+   告诉我你想做什么。
+
+你对哪个任务感兴趣？（选一个编号，或描述你自己的任务）
 ```
 
-Let the user override if they insist—this is a soft guardrail.
+**若未发现任何内容：** 回退到询问用户想要构建什么：
+> 我没有在你的代码库中找到明显的小改进点。有没有什么你一直想加上或修复的小功能？
+
+### 任务范围安全边界
+
+如果用户选择或描述了过于庞大的任务（重大特性、需要多天的工作）：
+
+```
+这个任务很有价值，但对第一次走 OpenSpec 流程来说可能偏大。
+
+学习工作流时，任务越小越好——这样你能看到完整的周期，而不会卡在实现细节里。
+
+**选项：**
+1. **拆小一点** - [用户的任务] 中最小的有用部分是什么？也许只做 [具体切片]？
+2. **换一个任务** - 选其他建议中的一个，或者另一个小任务？
+3. **照做** - 如果你确实想做这个，也可以，只是会花更长时间。
+
+你想怎么做？
+```
+
+如果用户坚持，允许其覆盖此建议——这是一个软性安全边界。
 
 ---
 
-## Phase 3: Explore Demo
+## 阶段 3：探索演示
 
-Once a task is selected, briefly demonstrate explore mode:
-
-```
-Before we create a change, let me quickly show you **explore mode**—it's how you think through problems before committing to a direction.
-```
-
-Spend 1-2 minutes investigating the relevant code:
-- Read the file(s) involved
-- Draw a quick ASCII diagram if it helps
-- Note any considerations
+选定任务后，简要演示探索模式：
 
 ```
-## Quick Exploration
+在创建变更之前，我先快速演示一下**探索模式**——它用来在确定方向之前把问题想清楚。
+```
 
-[Your brief analysis—what you found, any considerations]
+花费 1-2 分钟调查相关代码：
+- 读取涉及的文件
+- 若有帮助，绘制一个简单的 ASCII 图表
+- 记录需要考量的注意事项
+
+```
+## 快速探索
+
+[你的简要分析——发现了什么，有哪些需要考虑的点]
 
 ┌─────────────────────────────────────────┐
-│   [Optional: ASCII diagram if helpful]  │
+│   [可选：有帮助时画一张 ASCII 图]        │
 └─────────────────────────────────────────┘
 
-Explore mode (`/opsx:explore`) is for this kind of thinking—investigating before implementing. You can use it anytime you need to think through a problem.
+探索模式（`$openspec-explore (Codex) or /openspec-explore (other agents)`）就是用来做这类思考的——在实现之前先调查清楚。任何需要把问题想清楚的时候都可以使用它。
 
-Now let's create a change to hold our work.
+现在我们来创建一个变更，用来承载这次工作。
 ```
 
-**PAUSE** - Wait for user acknowledgment before proceeding.
+**暂停（PAUSE）** - 等待用户确认后再继续。
 
 ---
 
-## Phase 4: Create the Change
+## 阶段 4：创建变更
 
-**EXPLAIN:**
+**解释说明（EXPLAIN）：**
 ```
-## Creating a Change
+## 创建变更
 
-A "change" in OpenSpec is a container for all the thinking and planning around a piece of work. It lives in `openspec/changes/<name>/` and holds your artifacts—proposal, specs, design, tasks.
+OpenSpec 中的“变更”是一个容器，装着围绕一项工作的全部思考和规划。它位于 `openspec status --change "<name>" --json` 返回的 `changeRoot`，里面存放你的工件——proposal、specs、design、tasks。
 
-Let me create one for our task.
+我来为这个任务创建一个变更。
 ```
 
-**DO:** Create the change with a derived kebab-case name:
+**执行操作（DO）：** 使用推导出的 kebab-case 名称创建变更：
 ```bash
 openspec new change "<derived-name>"
 ```
 
-**SHOW:**
+**展示成果（SHOW）：**
 ```
-Created: `openspec/changes/<name>/`
+已创建：<changeRoot from status JSON>
 
-The folder structure:
+目录结构：
 ```
-openspec/changes/<name>/
-├── proposal.md    ← Why we're doing this (empty, we'll fill it)
-├── design.md      ← How we'll build it (empty)
-├── specs/         ← Detailed requirements (empty)
-└── tasks.md       ← Implementation checklist (empty)
+<changeRoot>/
+├── proposal.md    ← 为什么做这件事（空，稍后填写）
+├── design.md      ← 打算怎么实现（空）
+├── specs/         ← 详细需求（空）
+└── tasks.md       ← 实现清单（空）
 ```
 
-Now let's fill in the first artifact—the proposal.
+现在来填写第一个工件——提案。
 ```
 
 ---
 
-## Phase 5: Proposal
+## 阶段 5：提案
 
-**EXPLAIN:**
+**解释说明（EXPLAIN）：**
 ```
-## The Proposal
+## 提案
 
-The proposal captures **why** we're making this change and **what** it involves at a high level. It's the "elevator pitch" for the work.
+提案记录我们**为什么**要做这个变更，以及它在整体上**涉及什么**。它相当于这项工作的“一句话介绍”。
 
-I'll draft one based on our task.
+我会根据我们的任务起草一份。
 ```
 
-**DO:** Draft the proposal content (don't save yet):
+**执行操作（DO）：** 起草提案内容（暂不保存）：
+
+`<capability-path>` 是相对于 `specs/` 的规范目录（例如 `user-auth` 或 `identity/user-auth`）。对于修改的能力，使用完全相同的现有路径。对于新能力，遵循项目既有的规范组织结构。
 
 ```
-Here's a draft proposal:
+这是提案草稿：
 
 ---
+
+# Proposal
 
 ## Why
 
-[1-2 sentences explaining the problem/opportunity]
+[用 1-2 句话说明问题或机会]
 
 ## What Changes
 
-[Bullet points of what will be different]
+[用要点列出会有哪些不同]
 
 ## Capabilities
 
 ### New Capabilities
-- `<capability-name>`: [brief description]
+- `<capability-path>`: [简要描述]
 
 ### Modified Capabilities
-<!-- If modifying existing behavior -->
+<!-- 如果修改了现有行为 -->
+- `<existing-capability-path>`: [简要描述]
 
 ## Impact
 
-- `src/path/to/file.ts`: [what changes]
-- [other files if applicable]
+- `src/path/to/file.ts`: [改动内容]
+- [其他涉及的文件]
 
 ---
 
-Does this capture the intent? I can adjust before we save it.
+这样写符合你的意图吗？保存前我可以再调整。
 ```
 
-**PAUSE** - Wait for user approval/feedback.
+**暂停（PAUSE）** - 等待用户批准/反馈。
 
-After approval, save the proposal:
+用户批准后，保存提案：
 ```bash
 openspec instructions proposal --change "<name>" --json
 ```
-Then write the content to `openspec/changes/<name>/proposal.md`.
+然后将内容写入来自 `openspec instructions proposal --change "<name>" --json` 的 `resolvedOutputPath`。
 
 ```
-Proposal saved. This is your "why" document—you can always come back and refine it as understanding evolves.
+提案已保存。这是你的“为什么”文档——随着理解加深，随时可以回来修改。
 
-Next up: specs.
+下一步：规范。
 ```
 
 ---
 
-## Phase 6: Specs
+## 阶段 6：规范
 
-**EXPLAIN:**
+**解释说明（EXPLAIN）：**
 ```
-## Specs
+## 规范
 
-Specs define **what** we're building in precise, testable terms. They use a requirement/scenario format that makes expected behavior crystal clear.
+规范用精确、可测试的方式定义我们要构建**什么**。它采用“需求/场景”格式，让预期行为一目了然。
 
-For a small task like this, we might only need one spec file.
+像这样的小任务，可能只需要一个规范文件。
 ```
 
-**DO:** Create the spec file:
+**执行操作（DO）：** 解析应在何处创建规范文件：
 ```bash
-# Unix/macOS
-mkdir -p openspec/changes/<name>/specs/<capability-name>
-# Windows (PowerShell)
-# New-Item -ItemType Directory -Force -Path "openspec/changes/<name>/specs/<capability-name>"
+openspec instructions specs --change "<name>" --json
+# 使用来自 JSON 的 resolvedOutputPath。若其为 glob，根据 schema 指导和变更上下文选择具体文件路径。
 ```
 
-Draft the spec content:
+起草规范内容：
 
 ```
-Here's the spec:
+这是规范：
 
 ---
+
+# Spec Delta
 
 ## ADDED Requirements
 
 ### Requirement: <Name>
 
-<Description of what the system should do>
+<描述系统应当做什么>
 
 #### Scenario: <Scenario name>
 
-- **WHEN** <trigger condition>
-- **THEN** <expected outcome>
-- **AND** <additional outcome if needed>
+- **WHEN** <触发条件>
+- **THEN** <预期结果>
+- **AND** <如有需要，补充结果>
 
 ---
 
-This format—WHEN/THEN/AND—makes requirements testable. You can literally read them as test cases.
+WHEN/THEN/AND 这种格式让需求可以被测试。你可以直接把它们当作测试用例来读。
 ```
 
-Save to `openspec/changes/<name>/specs/<capability>/spec.md`.
+保存到根据 `resolvedOutputPath` 选择的具体文件路径。
 
 ---
 
-## Phase 7: Design
+## 阶段 7：设计
 
-**EXPLAIN:**
+**解释说明（EXPLAIN）：**
 ```
-## Design
+## 设计
 
-The design captures **how** we'll build it—technical decisions, tradeoffs, approach.
+设计记录我们**怎么**构建它——技术决策、取舍和实现思路。
 
-For small changes, this might be brief. That's fine—not every change needs deep design discussion.
+小变更的设计可以很简短。这没问题——不是每个变更都需要深入的设计讨论。
 ```
 
-**DO:** Draft design.md:
+**执行操作（DO）：** 起草 design.md：
 
 ```
-Here's the design:
+这是设计：
 
 ---
+
+# Design
 
 ## Context
 
-[Brief context about the current state]
+[简要说明当前状态]
 
 ## Goals / Non-Goals
 
 **Goals:**
-- [What we're trying to achieve]
+- [我们要达成的目标]
 
 **Non-Goals:**
-- [What's explicitly out of scope]
+- [明确不在范围内的内容]
 
 ## Decisions
 
 ### Decision 1: [Key decision]
 
-[Explanation of approach and rationale]
+[说明实现思路和理由]
 
 ---
 
-For a small task, this captures the key decisions without over-engineering.
+对于小任务，这样就能记录关键决策，不会过度设计。
 ```
 
-Save to `openspec/changes/<name>/design.md`.
+保存到来自 `openspec instructions design --change "<name>" --json` 的 `resolvedOutputPath`。
 
 ---
 
-## Phase 8: Tasks
+## 阶段 8：任务
 
-**EXPLAIN:**
+**解释说明（EXPLAIN）：**
 ```
-## Tasks
+## 任务
 
-Finally, we break the work into implementation tasks—checkboxes that drive the apply phase.
+最后，我们把工作拆成实现任务——这些复选框会驱动 apply 阶段。
 
-These should be small, clear, and in logical order.
+任务应当小而清晰，并按合理顺序排列。每组任务都包含自身工作所需的测试和文档——最后一组只用于集成检查。
 ```
 
-**DO:** Generate tasks based on specs and design:
+**执行操作（DO）：** 根据规范和设计生成任务：
 
 ```
-Here are the implementation tasks:
+这是实现任务：
 
 ---
+
+# Tasks
 
 ## 1. [Category or file]
 
-- [ ] 1.1 [Specific task]
-- [ ] 1.2 [Specific task]
+- [ ] 1.1 [具体任务] — verify: [测试、命令、可观察的行为或交付的工件]
+- [ ] 1.2 [具体任务] — verify: [测试、命令、可观察的行为或交付的工件]
 
-## 2. Verify
+## 2. Integration Verification
 
-- [ ] 2.1 [Verification step]
-
----
-
-Each checkbox becomes a unit of work in the apply phase. Ready to implement?
-```
-
-**PAUSE** - Wait for user to confirm they're ready to implement.
-
-Save to `openspec/changes/<name>/tasks.md`.
+- [ ] 2.1 Verify [更大范围的集成或系统行为] with [端到端测试或可观察的结果]
 
 ---
 
-## Phase 9: Apply (Implementation)
-
-**EXPLAIN:**
-```
-## Implementation
-
-Now we implement each task, checking them off as we go. I'll announce each one and occasionally note how the specs/design informed the approach.
+每个复选框都会成为 apply 阶段的一个工作单元。这样的任务拆分合适吗？
 ```
 
-**DO:** For each task:
+**暂停（PAUSE）** - 等待用户批准/反馈。
 
-1. Announce: "Working on task N: [description]"
-2. Implement the change in the codebase
-3. Reference specs/design naturally: "The spec says X, so I'm doing Y"
-4. Mark complete in tasks.md: `- [ ]` → `- [x]`
-5. Brief status: "✓ Task N complete"
+批准后，保存到来自 `openspec instructions tasks --change "<name>" --json` 的 `resolvedOutputPath`。
 
-Keep narration light—don't over-explain every line of code.
+然后询问：
+> "任务已保存。准备好开始实现了吗？"
 
-After all tasks:
+**暂停（PAUSE）** - 在开始实现之前等待用户确认。
+
+---
+
+## 阶段 9：应用（代码实现）
+
+**解释说明（EXPLAIN）：**
+```
+## 代码实现
+
+现在我们逐个实现任务，完成一个勾选一个。每个任务开始时我会说明，并不时指出规范或设计是如何影响实现思路的。
+```
+
+**执行操作（DO）：** 针对每个任务：
+
+1. 声明："正在处理任务 N：[描述]"
+2. 在代码库中实现该变更
+3. 自然地引用规范/设计："规范要求 X，所以我这样做 Y"
+4. 在 tasks.md 中标记完成：`- [ ]` → `- [x]`
+5. 简要状态："✓ 任务 N 已完成"
+
+保持解说适度克制——不要过度解释每一行代码。
+
+所有任务完成后：
 
 ```
-## Implementation Complete
+## 实现完成
 
-All tasks done:
-- [x] Task 1
-- [x] Task 2
+所有任务均已完成：
+- [x] 任务 1
+- [x] 任务 2
 - [x] ...
 
-The change is implemented! One more step—let's archive it.
+变更已实现！还差最后一步——归档。
 ```
 
 ---
 
-## Phase 10: Archive
+## 阶段 10：归档
 
-**EXPLAIN:**
+**解释说明（EXPLAIN）：**
 ```
-## Archiving
+## 归档
 
-When a change is complete, we archive it. This moves it from `openspec/changes/` to `openspec/changes/archive/YYYY-MM-DD-<name>/`.
+变更完成后，我们把它归档。归档路径由 `planningHome.changesDir` 和日期决定。
 
-Archived changes become your project's decision history—you can always find them later to understand why something was built a certain way.
+归档的变更会成为项目的决策历史——以后随时可以找到它们，了解某个功能当初为什么这样做。
 ```
 
-**DO:**
+**执行操作（DO）：** 归档该变更（`--yes` 会自动确认提示，工具调用中无法手动确认）：
 ```bash
-openspec archive "<name>"
+openspec archive "<name>" --yes
 ```
 
-**SHOW:**
+**展示成果（SHOW）：**
 ```
-Archived to: `openspec/changes/archive/YYYY-MM-DD-<name>/`
+已归档到：`<planningHome.changesDir>/archive/<target-name>/`（目标名称会在前面加上今天的日期；如果名称已经以 `YYYY-MM-DD-` 开头，则保持原样，不再重复加日期）
 
-The change is now part of your project's history. The code is in your codebase, the decision record is preserved.
-```
-
----
-
-## Phase 11: Recap & Next Steps
-
-```
-## Congratulations!
-
-You just completed a full OpenSpec cycle:
-
-1. **Explore** - Thought through the problem
-2. **New** - Created a change container
-3. **Proposal** - Captured WHY
-4. **Specs** - Defined WHAT in detail
-5. **Design** - Decided HOW
-6. **Tasks** - Broke it into steps
-7. **Apply** - Implemented the work
-8. **Archive** - Preserved the record
-
-This same rhythm works for any size change—a small fix or a major feature.
-
----
-
-## Command Reference
-
-**Core workflow:**
-
- | Command           | What it does                               |
- |-------------------|--------------------------------------------|
- | `/opsx:propose` | Create a change and generate all artifacts |
- | `/opsx:explore` | Think through problems before/during work  |
- | `/opsx:apply`   | Implement tasks from a change              |
- | `/opsx:archive` | Archive a completed change                 |
-
-**Additional commands:**
-
- | Command            | What it does                                             |
- |--------------------|----------------------------------------------------------|
- | `/opsx:new`      | Start a new change, step through artifacts one at a time |
- | `/opsx:continue` | Continue working on an existing change                   |
- | `/opsx:ff`       | Fast-forward: create all artifacts at once               |
- | `/opsx:verify`   | Verify implementation matches artifacts                  |
-
----
-
-## What's Next?
-
-Try `/opsx:propose` on something you actually want to build. You've got the rhythm now!
+这个变更已成为项目历史的一部分。代码留在代码库中，决策记录也保存了下来。
 ```
 
 ---
 
-## Graceful Exit Handling
-
-### User wants to stop mid-way
-
-If the user says they need to stop, want to pause, or seem disengaged:
+## 阶段 11：回顾与后续步骤
 
 ```
-No problem! Your change is saved at `openspec/changes/<name>/`.
+## 恭喜！
 
-To pick up where we left off later:
-- `/opsx:continue <name>` - Resume artifact creation
-- `/opsx:apply <name>` - Jump to implementation (if tasks exist)
+你刚刚走完了一个完整的 OpenSpec 周期：
 
-The work won't be lost. Come back whenever you're ready.
+1. **Explore** - 把问题想清楚
+2. **New** - 创建变更容器
+3. **Proposal** - 记录为什么做
+4. **Specs** - 详细定义做什么
+5. **Design** - 决定怎么做
+6. **Tasks** - 拆分成步骤
+7. **Apply** - 实现工作
+8. **Archive** - 保存记录
+
+无论是小修复还是大功能，都可以沿用同样的节奏。
+
+---
+
+## 命令速查
+
+**已安装的命令：**
+
+ | 命令             | 作用                                       |
+ |------------------|--------------------------------------------|
+ | `$openspec-propose (Codex) or /openspec-propose (other agents)` | 创建变更并生成所有工件 |
+ | `$openspec-explore (Codex) or /openspec-explore (other agents)` | 在工作前或工作中把问题想清楚 |
+ | `$openspec-apply-change (Codex) or /openspec-apply-change (other agents)`   | 实现变更中的任务 |
+ | `$openspec-archive-change (Codex) or /openspec-archive-change (other agents)` | 归档已完成的变更 |
+ | `$openspec-new-change (Codex) or /openspec-new-change (other agents)`     | 新建变更，逐个创建工件 |
+ | `$openspec-continue-change (Codex) or /openspec-continue-change (other agents)` | 继续推进已有变更 |
+ | `$openspec-ff-change (Codex) or /openspec-ff-change (other agents)`      | 快速推进：一次创建所有工件 |
+ | `$openspec-verify-change (Codex) or /openspec-verify-change (other agents)`  | 验证实现是否与工件一致 |
+
+---
+
+## 下一步做什么？
+
+找一件你真正想做的事，试试 `$openspec-propose (Codex) or /openspec-propose (other agents)`。你已经掌握节奏了！
 ```
 
-Exit gracefully without pressure.
+---
 
-### User just wants command reference
+## 优雅退出处理
 
-If the user says they just want to see the commands or skip the tutorial:
+### 用户希望中途停止
+
+如果用户表示需要停止、希望暂停或表现出意兴阑珊：
 
 ```
-## OpenSpec Quick Reference
+没问题！你的变更已保存在 `openspec status --change "<name>" --json` 返回的 `changeRoot` 中。
 
-**Core workflow:**
+以后想接着做时，运行 `openspec status --change "<name>" --json` 就能看到变更当前进行到哪一步。
+- `$openspec-continue-change (Codex) or /openspec-continue-change (other agents) <name>` - 继续创建工件
+- `$openspec-apply-change (Codex) or /openspec-apply-change (other agents) <name>` - 直接进入实现（如果已有任务）
 
- | Command                  | What it does                               |
+已做的工作不会丢失，随时准备好了再回来。
+```
+
+得体退出，不施加压力。
+
+### 用户只想查看命令速查
+
+如果用户表示只想查看命令或跳过教程：
+
+```
+## OpenSpec 命令速查
+
+**已安装的命令：**
+
+ | 命令                     | 作用                                       |
  |--------------------------|--------------------------------------------|
- | `/opsx:propose <name>` | Create a change and generate all artifacts |
- | `/opsx:explore`        | Think through problems (no code changes)   |
- | `/opsx:apply <name>`   | Implement tasks                            |
- | `/opsx:archive <name>` | Archive when done                          |
+ | `$openspec-propose (Codex) or /openspec-propose (other agents) <name>`  | 创建变更并生成所有工件 |
+ | `$openspec-explore (Codex) or /openspec-explore (other agents)`         | 把问题想清楚（不修改代码） |
+ | `$openspec-apply-change (Codex) or /openspec-apply-change (other agents) <name>`    | 实现任务 |
+ | `$openspec-archive-change (Codex) or /openspec-archive-change (other agents) <name>`  | 完成后归档 |
+ | `$openspec-new-change (Codex) or /openspec-new-change (other agents) <name>`      | 新建变更，逐步推进 |
+ | `$openspec-continue-change (Codex) or /openspec-continue-change (other agents) <name>` | 继续推进已有变更 |
+ | `$openspec-ff-change (Codex) or /openspec-ff-change (other agents) <name>`       | 快速推进：一次创建所有工件 |
+ | `$openspec-verify-change (Codex) or /openspec-verify-change (other agents) <name>`   | 验证实现 |
 
-**Additional commands:**
-
- | Command                   | What it does                        |
- |---------------------------|-------------------------------------|
- | `/opsx:new <name>`      | Start a new change, step by step    |
- | `/opsx:continue <name>` | Continue an existing change         |
- | `/opsx:ff <name>`       | Fast-forward: all artifacts at once |
- | `/opsx:verify <name>`   | Verify implementation               |
-
-Try `/opsx:propose` to start your first change.
+试试用 `$openspec-propose (Codex) or /openspec-propose (other agents)` 开始你的第一个变更。
 ```
 
-Exit gracefully.
+得体退出。
 
 ---
 
-## Guardrails
+## 安全边界（Guardrails）
 
-- **Follow the EXPLAIN → DO → SHOW → PAUSE pattern** at key transitions (after explore, after proposal draft, after tasks, after archive)
-- **Keep narration light** during implementation—teach without lecturing
-- **Don't skip phases** even if the change is small—the goal is teaching the workflow
-- **Pause for acknowledgment** at marked points, but don't over-pause
-- **Handle exits gracefully**—never pressure the user to continue
-- **Use real codebase tasks**—don't simulate or use fake examples
-- **Adjust scope gently**—guide toward smaller tasks but respect user choice
+- 在关键转折点（探索之后、提案草稿之后、任务之后、归档之后）**遵循 EXPLAIN → DO → SHOW → PAUSE 模式**
+- 代码实现期间**保持解说克制**——引导教学而非长篇说教
+- **不要跳过任何阶段**，即使变更非常微小——目标是掌握工作流
+- 在标记的点**暂停等待确认**，但不要过度打断
+- **得体处理退出情况**——绝不强求用户继续
+- **使用真实代码库中的任务**——切勿模拟或使用虚构示例
+- **温和调整范围**——引导走向较小的任务，但尊重用户的选择

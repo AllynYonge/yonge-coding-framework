@@ -22,6 +22,6 @@
 
 ### 上下游环节的技能关联
 
-- **上游**：pmcoder1-requirement-proposal（输入：用户需求；输出：业务需求文档）
-- **下游**：pmcoder2-requirement-impl-arch（输入：系统架构规范；提供服务边界和集成模式作为功能架构设计的约束）
-- **下游**：pmcoder3a-frontend-impl-spec / pmcoder3b-backend-impl-spec（输入：系统架构规范；提供跨服务通信和部署约定）
+- **上游**：pmcoder-biz-design（输入：用户需求；输出：业务与方案设计文档，4.1 前置检查缺失系统架构文档时指引到本技能）
+- **下游**：pmcoder-biz-design（输入：系统架构规范；提供服务边界和集成模式作为第五章功能拆解与架构方案的约束）
+- **下游**：pmcoder-tech-spec（输入：系统架构规范；提供跨服务通信和部署约定）

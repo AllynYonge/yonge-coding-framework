@@ -110,8 +110,6 @@ MUST 每条发现带置信度与代码引用，规则见下方「发现契约」
 - MUST 把每条发现落到具体位置：文件与行号、状态名、规则编号、能力编号
 - Never 给「应该改成 X」式的指令。呈现问题与可选方向，决定权在用户
 - Never 重复已知风险清单里已经标注的条目
-- Never 越出本角色管辖范围。越界内容交给对应角色，各角色任务说明的 `Never` 段已互相点名
-- Never 写文件、访问网络、向用户提问、再创建子代理
 
 ---
 
@@ -211,9 +209,9 @@ MUST 每条发现带置信度与代码引用，规则见下方「发现契约」
 
 **选定后 MUST 全程执行到底。** 选了扩张就不要在后续环节又论证该少做；选了缩减就不要把范围偷偷加回来。姿态摇摆会让用户无法判断该采信哪条建议。
 
-### 第三步：准备并派发
+### 第三步：准备并委派子代理
 
-1. 读取 [subagents/protocol.md](references/subagents/protocol.md) 获取委派规范；按当前环境读取 [subagents/adapters/](references/subagents/adapters/) 对应规则，无匹配用 `generic.md`
+1. 读取 [subagents/protocol.md](references/subagents/protocol.md) 获取委派规范；
 2. 按路由表加载需要的任务说明，其中已含该角色的提取模板、结果验收与降级路径
 3. 按各任务说明的提取模板组装 `[REVIEW_TARGET]`，填充其余占位符
 4. 把「发现契约」的四节原文填入 `[FINDING_RULES]`（哪四节见该章开头），Never 改为传 SKILL.md 路径——整份文件含路由表与调度逻辑，下发即破坏视角独立
@@ -259,10 +257,7 @@ MUST 通过 protocol 定义的委派步骤派发，Never 在业务流程中直�
 
 ## 参考文件
 
-> 按需读取，Never 全部预加载 —— 预加载会把用不到的任务说明挤进上下文，压缩真正用于评审推理的空间。
-
 - [subagents/protocol.md](references/subagents/protocol.md) — 子代理委派规范（派发子代理前读取）
-- [subagents/adapters/*.md](references/subagents/adapters/) — 当前 Agent 环境的委派规则（按实际环境选一个）
 - [subagents/template.md](references/subagents/template.md) — 任务说明模板（新增角色时读取）
 - [tasks/reviewer-*.md](references/tasks/) — 各角色任务说明，含该角色的提取模板与验收标准（按路由表加载）
 

@@ -24,25 +24,14 @@
 | **DevType** | 功能类型 | `view`：以页面/视图为入口的端到端功能（含前端组件、后端 API、数据层），强依赖前端展示页面；`service`：不绑定页面的通用业务能力（领域服务、定时任务、消息队列等），为多个视图或外部系统提供底层支持 |
 | **Feature** | 功能标识 | 具体操作、逻辑单元或算法（kebab-case，如 `submit-form`、`jwt-validation`、`tax-calculator`） |
 
-## 目录结构映射
-
-```
-architecture/
-└── {domain}/                     # 对齐 Domain
-    └── {dev-type}-{feature}/     # 对齐 DevType-Feature
-        └── arch.md
-```
-
-> 在 OpenSpec 工作流中，`architecture/` 对应 `openspec/specs/architecture/`。
-
 ## 命名流程
 
 1. **识别**：从需求文档中识别业务能力（若已提供结构化能力清单则直接使用）
-2. **扫描**：扫描现有功能架构目录结构
+2. **扫描**：扫描 `feature-index.md`（OpenSpec 工作流默认路径：`openspec/specs/features/feature-index.md`）中的「实现单元 ID」；文件不存在时，所有实现单元均标记为 **新增**
 3. **匹配**：
    - 匹配成功 → 复用已有命名，标记类型为 **修改**
    - 无匹配 → 按三级结构新建命名，标记类型为 **新增**
-4. **复用优先**：尽可能复用已有的命名方式，若无明确指令不创建新目录
+4. **复用优先**：尽可能复用已有的实现单元 ID 和 Domain 命名，避免同一功能出现多个 ID
 
 ## 拆分粒度
 
@@ -69,8 +58,8 @@ architecture/
 
 ### 类型列
 
-- **新增**：架构规范目录中无匹配目录
-- **修改**：已存在对应 `{domain}/{dev-type}-{feature}/` 目录
+- **新增**：`feature-index.md` 中无匹配的实现单元 ID（或该文件不存在）
+- **修改**：`feature-index.md` 中已存在对应的实现单元 ID
 - **无**：无实现单元变更
 
 ### 变更说明列
@@ -90,4 +79,4 @@ architecture/
 |------|-----------|----------|----------|----------|
 | 新增 | `user-view-detail` | 用户管理 | 用户详情页：<br> 1. 展示用户基本信息和角色 <br> 2. 编辑个人资料 <br> 3. 切换账号状态 <br> 4. 查看关联订单列表 | 页面级粒度：整个详情页为一个实现单元，编辑、状态切换等子功能在实现规范中展开 |
 | 新增 | `auth-service-token-mgmt` | 认证体系 | 令牌管理服务：<br> 1. 签发 access/refresh 双令牌 <br> 2. 令牌刷新 <br> 3. 令牌吊销（多个视图共用） | 服务模块级粒度：签发/刷新/吊销为同一内聚模块，不拆分为独立实现单元；多视图共用故为 service 而非 view |
-| 修改 | `order-service-payment` | 支付能力 | 支付服务新增：<br> 1. 微信支付渠道 <br> 2. 复用已有支付抽象层 | 目录匹配：`order/service-payment/` 已存在，标记为修改；新渠道是已有支付模块的扩展 |
+| 修改 | `order-service-payment` | 支付能力 | 支付服务新增：<br> 1. 微信支付渠道 <br> 2. 复用已有支付抽象层 | 索引匹配：`feature-index.md` 中已存在 `order-service-payment`，标记为修改；新渠道是已有支付模块的扩展 |

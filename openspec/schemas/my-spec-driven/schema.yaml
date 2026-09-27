@@ -1,55 +1,35 @@
 name: my-spec-driven
 version: 1
-description: My OpenSpec workflow - proposal → arch → impl-spec → data-model → api-design → user-flow → test-spec → tasks
+description: My OpenSpec workflow - proposal → impl-spec → data-model → api-design → test-spec → tasks
 artifacts:
   - id: proposal
     generates: proposal.md
     description: Initial proposal document outlining the change
     template: proposal.md
     instruction: |
-      **CRITICAL**: 调用`pmcoder1-requirement-proposal`技能创建业务需求文档
+      **CRITICAL**: 调用`pmcoder-biz-design`技能创建业务与方案设计文档
 
       **执行要点：**
-      - 遵循 pmcoder1 的四阶段协同生成流程（初始分析 → 战略框架 → 模块详细需求 → 总结确认）
+      - 遵循 pmcoder-biz-design 的工作流程（上下文感知 → 输入路由 → 问题分析与方案定向 → 需求收敛与架构设计）
       - 每个确认点都需暂停等待用户反馈
-      - 产出的提案必须包含完整的**功能性需求表格**和**用户故事**
+      - 产出文档必须包含**业务能力清单**、**用户故事**，以及第五章**功能拆解与架构方案**（实现单元拆解、架构影响分析）
     requires: []
-
-  - id: arch
-    generates: arch.md
-    description: Initial architecture document the change
-    template: arch.md
-    instruction: |
-      **CRITICAL**: 调用`pmcoder2-feature-arch --init`技能创建架构设计文档
-
-      **【工作流上下文与路径约束】**
-      - 架构规范总目录：`openspec/specs/architecture/`
-      - 项目/系统架构参考文档请尝试读取：`openspec/specs/architecture/project-arch-spec.md` 及 `system-arch-spec.md`
-      - ADR 决策存放路径：`openspec/specs/architecture/adr/`
-
-      - 新功能：在上述目录下使用提案中确切的 kebab-case 名称建立新规范目录（`openspec/specs/architecture/<capability>/arch.md`）。
-      - 修改的功能：在建立增量规范时，使用来自 `openspec/specs/architecture/` 现有的规范文件夹名称。
-    requires:
-      - proposal
 
   - id: impl-spec
     generates: "specs/**/*.md"
     description: Detailed specifications for the change
     template: impl-spec.md
     instruction: |
-      **CRITICAL**: 请针对架构文件中定义的每一个 **Capability**（能力模块），根据其所属的 **DevType**（开发类型）分别调用技能创建对应的实现规范文件（路径为 `specs/<capability>/impl-spec.md`）。具体执行逻辑如下：
-      *   若 **DevType** 为 `view`：请调用 `pmcoder3a-frontend-impl-spec` 技能进行处理。
-      *   若 **DevType** 为 `service`：请调用 `pmcoder3a-backend-impl-spec` 技能进行处理。
+      **CRITICAL**: 请针对 proposal.md 第五章「5.1 实现单元拆解」中的每一个实现单元，调用 `pmcoder-tech-spec` 技能创建对应的实现规范文件（路径为 `specs/<unit-id>/spec.md`）。技能会按实现单元的 **DevType**（`view` / `service`）自动路由到对应模板。
     requires:
       - proposal
-      - arch
 
   - id: data-model
     generates: data-model.md
     description: 数据模型规约，包含 ER 图和数据字典
     template: data-model.md
     instruction: |
-      **CRITICAL**: 调用 `pmcoder4-data-model` 技能创建数据模型规约。
+      **CRITICAL**: 调用 `pmcoder-data-model` 技能创建数据模型规约。
 
       **【工作流上下文与路径约束】**
       - 数据模型规范目录请强制设为：`openspec/specs/data-model/`
@@ -65,7 +45,7 @@ artifacts:
     description: REST API 接口规约，包含端点定义和请求/响应格式
     template: api-spec.md
     instruction: |
-      **CRITICAL**: 调用 `pmcoder5-api-design` 技能创建 API 接口规约。
+      **CRITICAL**: 调用 `pmcoder-interface-design` 技能创建 API 接口规约。
 
       **【工作流上下文与路径约束】**
       - API 规范目录请强制设为：`openspec/specs/api/`
@@ -77,47 +57,34 @@ artifacts:
       - impl-spec
       - data-model
 
-  - id: user-flow
-    generates: user-flow.md
-    description: 用户场景与操作流规约，包含正常流和异常处理
-    template: user-flow.md
-    instruction: |
-      **CRITICAL**: 调用 `pmcoder6-user-flow` 技能创建用户场景与操作流规约。
-
-      **执行要点：**
-      - 基于 impl-spec 中的页面实现规范（路径 A：页面驱动）或服务实现规范（路径 B：功能驱动）识别用户场景
-      - 产出必须包含 **场景清单**（P0/P1/P2 优先级）和 **详细操作流**（含系统响应、异常处理）
-    requires:
-      - impl-spec
-
   - id: test-spec
     generates: test-spec.md
     description: 测试用例规约，覆盖功能/异常/状态/边界/集成测试
     template: test-spec.md
     instruction: |
-      **CRITICAL**: 调用 `pmcoder7-test-spec` 技能创建测试用例规约。
+      **CRITICAL**: 调用 `pmcoder-writing-testcase` 技能创建测试用例规约。
 
       **执行要点：**
-      - 综合上游所有规范文档（impl-spec、data-model、api-spec、user-flow）提取测试点
+      - 综合上游所有规范文档（impl-spec、data-model、api-spec）提取测试点，直接从 impl-spec 中识别用户场景
       - 产出必须覆盖 **FT（功能）/ ET（异常）/ ST（状态）/ BT（边界）/ IT（集成）** 五类测试
       - 每个用例需关联到具体的场景、组件或接口，确保可追溯性
     requires:
       - data-model
       - api-design
-      - user-flow
+      - impl-spec
 
   - id: tasks
     generates: tasks.md
     description: 包含可跟踪任务的实现清单
     template: tasks.md
     instruction: |
-      **CRITICAL**: 调用 `pmcoder8-task-planning` 技能生成任务清单。
+      **CRITICAL**: 调用 `pmcoder-writing-plans` 技能生成任务清单。
 
       **【工作流上下文与路径约束】**
       - 请读取当前所在的工作流目录 (`openspec/changes/{change-name}/`) 下所有的可用上游文档作为上下文输入。
       - 测试执行报告持久化路径为：`openspec/changes/{change-name}/test-report.md`
 
-      若 pmcoder8-task-planning 技能不可用，遵循以下最小规则：
+      若 pmcoder-writing-plans 技能不可用，遵循以下最小规则：
       - 在 ## 编号标题下对相关任务进行分组
       - 每个任务必须是复选框：`- [ ] X.Y 任务描述`
       - 按依赖关系排序
@@ -147,7 +114,6 @@ artifacts:
       - impl-spec
       - api-design
       - data-model
-      - arch
 
 apply:
   requires: [tasks]
