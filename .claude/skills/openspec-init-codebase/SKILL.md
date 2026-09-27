@@ -112,7 +112,7 @@ metadata:
 
 **4b. 映射功能实现单元并确定模块目录**
 
-读取 `pmcoder-biz-design/references/capability-naming.md`，按命名规范将识别到的功能入口映射为功能实现单元：
+读取 `pmcoder-prd-design/references/capability-naming.md`，按命名规范将识别到的功能入口映射为功能实现单元：
 
 - 格式：`{domain}-{dev-type}-{feature}`
 - `view` 类型：对应页面/组件级功能
@@ -357,4 +357,4 @@ metadata:
 - Domain 分组不明确时，必须使用 AskUserQuestion 询问用户
 - 架构推导结果与用户确认有重大偏差时，重新推导后再生成文档
 - 目录不存在时自动创建（`openspec/specs/architecture/`、`openspec/specs/features/`、`openspec/specs/changelog/PR-change/`）
-- 功能实现单元命名遵循 `{domain}-{dev-type}-{feature}` 规范，详见 `pmcoder-biz-design/references/capability-naming.md`
+- 功能实现单元命名遵循 `{domain}-{dev-type}-{feature}` 规范，详见 `pmcoder-prd-design/references/capability-naming.md`

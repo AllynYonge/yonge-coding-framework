@@ -7,10 +7,10 @@ artifacts:
     description: Initial proposal document outlining the change
     template: proposal.md
     instruction: |
-      **CRITICAL**: 调用`pmcoder-biz-design`技能创建业务与方案设计文档
+      **CRITICAL**: 调用`pmcoder-prd-design`技能创建业务与方案设计文档
 
       **执行要点：**
-      - 遵循 pmcoder-biz-design 的工作流程（上下文感知 → 输入路由 → 问题分析与方案定向 → 需求收敛与架构设计）
+      - 遵循 pmcoder-prd-design 的工作流程（上下文感知 → 输入路由 → 问题分析与方案定向 → 需求收敛与架构设计）
       - 每个确认点都需暂停等待用户反馈
       - 产出文档必须包含**业务能力清单**、**用户故事**，以及第五章**功能拆解与架构方案**（实现单元拆解、架构影响分析）
     requires: []
