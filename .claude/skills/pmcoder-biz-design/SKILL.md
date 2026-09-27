@@ -89,9 +89,8 @@ MUST 只关注业务层面和架构方案层面。Never 混入 UI 细节（布�
 
 - [output-template.md](references/output-template.md) — 文档输出模板（Step 4.3 写入时读取）
 - [capability-naming.md](references/capability-naming.md) — 实现单元命名与拆分规范（拆解时读取）
-- [subagents/protocol.md](references/subagents/protocol.md) — 子代理委派规范（派发子代理前读取）
-- [subagents/adapters/*.md](references/subagents/adapters/) — 当前 Agent 环境的委派规则（按实际环境选一个）
-- [tasks/challenger-*.md](references/tasks/) — 各维度质询任务说明，含该维度的上下文提取模板与多轮节奏（按维度路由表加载）
+- [agents/*.md](agents/) — 各维度质询子代理，含调度规则、该维度的上下文提取模板与多轮节奏（按维度路由表加载）
+- [agents/template.md](agents/template.md) — 子代理说明模板（新增维度时读取）
 - [openspec-workflow-integration.md](references/openspec-workflow-integration.md) — OpenSpec 工作流集成（需要时读取）
 
 ---
@@ -327,13 +326,12 @@ ls openspec/specs/knowledge/ 2>/dev/null
 
 当用户要求挑战时：
 
-1. 读取 [subagents/protocol.md](references/subagents/protocol.md) 获取委派规范；按当前环境读取 [subagents/adapters/](references/subagents/adapters/) 对应规则，无匹配用 `generic.md`
-2. 按下方维度路由表加载任务说明，其中已含该维度的上下文提取模板、结果验收与多轮闭环节奏
-3. 按任务说明填充 `[DOC_CONTENT]`、`[KNOWN_RISKS]`，再按协议派发
+1. 按下方维度路由表加载任务说明，其中已含调度规则、该维度的上下文提取模板、结果验收与多轮闭环节奏
+2. 按任务说明填充 `[DOC_CONTENT]`、`[KNOWN_RISKS]`，再按其「调度规则」派发
 
 挑战采用**质询-反思-裁决闭环**：子代理提出质询 → 主 Agent 反思并自行调整 → 子代理评估是否接受 → 仅无法自行解决的分歧呈交用户裁决。
 
-MUST 通过 protocol 定义的委派步骤派发，Never 在业务流程中直接指定平台工具名或参数。子代理无法派发或平台能力不足时，按任务说明的备用方式与降级路径执行，并在汇总中声明降级。
+MUST 按任务说明的「调度规则」派发，Never 在业务流程中直接指定平台工具名或参数。子代理无法派发或平台能力不足时，按任务说明的备用方式与降级路径执行，并在汇总中声明降级。
 
 挑战对象决定后续走向：挑战已成文档 → 修正后进入质量自检与写入；挑战候选方案（Step 3 阶段 B/C）→ 修正方案后回到方案确认，不触发写入。
 
@@ -341,11 +339,11 @@ MUST 通过 protocol 定义的委派步骤派发，Never 在业务流程中直�
 
 | 维度 | 任务 ID | 任务说明文件 | 触发别名 |
 |------|---------|-------------|---------|
-| 价值与投入 | `challenger-value` | [tasks/challenger-value-cost.md](references/tasks/challenger-value-cost.md) | 价值 / 投入 / 成本 / 精简 / MVP |
-| 方案有效性 | `challenger-solution` | [tasks/challenger-solution-fit.md](references/tasks/challenger-solution-fit.md) | 方案 / 有效性 |
-| 逻辑完备性 | `challenger-logic` | [tasks/challenger-logic.md](references/tasks/challenger-logic.md) | 逻辑 |
+| 价值与投入 | `value-auditor` | [agents/value-auditor.md](agents/value-auditor.md) | 价值 / 投入 / 成本 / 精简 / MVP |
+| 方案有效性 | `solution-prosecutor` | [agents/solution-prosecutor.md](agents/solution-prosecutor.md) | 方案 / 有效性 |
+| 逻辑完备性 | `logic-stress-tester` | [agents/logic-stress-tester.md](agents/logic-stress-tester.md) | 逻辑 |
 
-> **扩展方式**：新增维度时，用 [subagents/template.md](references/subagents/template.md) 在 `references/tasks/` 创建任务说明，在此表添加一行即可。
+> **扩展方式**：新增维度时，用 [agents/template.md](agents/template.md) 在 `agents/` 创建子代理说明，在此表添加一行即可。
 
 **任务关系**：auto 模式下三个维度**并行**（输入独立、全部只读、无文件写入；并发数以当前环境实际上限为准）；指定单维度时为单任务。各维度子代理之间 Never 互相传递质询内容——视角独立是并行的前提。
 
