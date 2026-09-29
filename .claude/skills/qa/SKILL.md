@@ -6,6 +6,9 @@ description: >
   skill for real Chrome/CDP browser control, can coordinate multiple parallel QA
   sub-agents through separate browser tabs, fixes verified bugs with atomic commits,
   bootstraps a test framework when the user approves, and writes regression tests.
+  Supports a `--report-only` mode that only tests and writes a report, for requests
+  to produce a QA report or find bugs without code changes.
+  It does not write automated E2E test suites; use `pmcoder-test-runner` for that.
 ---
 
 # /qa: Browser QA -> Fix -> Verify
@@ -28,12 +31,41 @@ Parse the user's request:
 | Scope | full app or diff-scoped | `Focus on export flow` |
 | Auth | existing browser profile or provided steps | `Log in as ...`, `use headed mode` |
 | Parallelism | tier-dependent | `--parallel 4`, `--no-parallel` |
+| Fix mode | test-fix-verify | `--report-only` (see Report-Only Mode) |
 
 Tier controls fix scope:
 
 - quick: critical + high only, no parallel sub-agents.
 - standard: critical + high + medium, up to 3 parallel sub-agents.
 - exhaustive: all severities, up to 6 parallel sub-agents.
+
+## Report-Only Mode
+
+Activate with `--report-only`, or when the user asks for a QA report, bug list, or
+verification without code changes. In this mode you are a QA engineer only: test as
+a user and produce an evidence-backed report.
+
+Hard boundaries:
+
+- Never fix bugs or suggest implementation-level fixes.
+- Never read source code.
+- Never edit files outside `.qa/reports`, `.qa/reports/screenshots`, and `.qa/parallel`.
+- Never install dependencies, bootstrap tests, or commit.
+
+Overrides to the rest of this skill:
+
+- Setup: run `git status --short || true` for report context instead of requiring a
+  clean tree. A dirty tree does not block.
+- Test Framework Bootstrap: run detection only. Never ask, install, or read test
+  files. If no framework is detected, add to the report summary: "No test framework
+  detected. Run `/qa` without `--report-only` to bootstrap one and enable
+  regression test generation."
+- Tier selects which severities to report instead of which to fix.
+- `TODOS.md`: read only to shape the test plan and report coverage. Never edit it.
+- Skip Fix Loop and Regression Test entirely.
+- Final Report: report a single health score, and replace the fix-related fields
+  (fixes, commit SHAs, changed files, before/after evidence, regression tests) with
+  an explicit note that this was a report-only run and no fixes were attempted.
 
 ## Setup
 
@@ -120,10 +152,9 @@ If the user approves bootstrap:
 1. Install selected packages using the project's package manager.
 2. Create minimal config and test directory structure.
 3. Create one example test that verifies setup.
-4. Add 1-5 real tests for recently changed or high-risk code.
-5. Run the test command. If it fails, debug once; if still failing, revert bootstrap
+4. Run the test command. If it fails, debug once; if still failing, revert bootstrap
    changes and continue QA without tests.
-6. If CI exists, add or update the minimal test workflow only when it matches the
+5. If CI exists, add or update the minimal test workflow only when it matches the
    existing CI style; otherwise document the test command in `TESTING.md`.
 
 ## Browser Command Patterns
@@ -352,30 +383,39 @@ For each issue:
 
 1. Reproduce in browser and capture before evidence.
 2. Only then read source code and locate the root cause.
-3. Apply a minimal fix.
-4. Run the most specific relevant test/build check available.
-5. Re-test in browser and capture after evidence.
-6. Classify as verified, best-effort, reverted, or deferred.
-7. Commit atomically with `git commit -m "fix(qa): ISSUE-001 - short description"`.
+3. If the issue is eligible for a regression test (see Regression Test), write it
+   now and confirm it fails for the reported reason before touching source.
+4. Apply a minimal fix.
+5. Run the new regression test, then the most specific relevant test/build check.
+6. Re-test in browser and capture after evidence.
+7. Classify as verified, best-effort, reverted, or deferred.
+8. Commit the fix and its regression test together with
+   `git commit -m "fix(qa): ISSUE-001 - short description"`.
 
 If the fix creates a regression, revert the fix commit and mark the issue deferred.
+If an issue ends up reverted or deferred before commit, delete its uncommitted
+regression test and record the test as deferred in the report.
 Never batch unrelated fixes into one commit.
 
 ### Regression Test
 
-Skip regression-test generation if classification is not verified, the fix is pure
-CSS with no behavioral codepath, or no test framework exists and bootstrap was
-declined.
+Skip regression-test generation if the fix is pure CSS with no behavioral codepath,
+or no test framework exists and bootstrap was declined.
 
-For eligible fixes:
+For eligible issues:
 
 1. Read 2-3 closest test files and match naming, imports, assertions, and setup.
 2. Trace the bug's codepath and identify the exact precondition, action, expected
-   behavior, and adjacent edge cases.
+   behavior, and adjacent edge cases. The expected behavior comes from the browser
+   evidence, not from current source.
 3. Write a regression test with meaningful assertions. Never use only
    `toBeDefined`, `not.toThrow`, or equivalent weak assertions.
 4. Include attribution pointing to the `.qa/reports/qa-report-*.md` file.
-5. Run only the new test file first, then the relevant existing suite.
+5. Before the fix, run only the new test file and confirm it fails for the reported
+   reason. If it passes, it does not capture the bug; revise the test.
+6. After the fix, run the new test file, then the relevant existing suite. If the
+   new test fails, the fix is unverified; return to Fix Loop step 2. Never change
+   the test's expected behavior to match current output.
 
 Test type guidance:
 

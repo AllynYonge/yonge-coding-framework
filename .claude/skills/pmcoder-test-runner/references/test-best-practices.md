@@ -108,10 +108,7 @@ test('user can search and filter markets', async ({ page }) => {
   // 搜索市场
   await page.fill('input[placeholder="Search markets"]', 'election')
 
-  // 等待防抖和结果
-  await page.waitForTimeout(600)
-
-  // 验证搜索结果已显示
+  // 验证搜索结果已显示（web-first 断言自动重试，无需固定等待防抖）
   const results = page.locator('[data-testid="market-card"]')
   await expect(results).toHaveCount(5, { timeout: 5000 })
 
@@ -143,6 +140,91 @@ test('user can create a new market', async ({ page }) => {
 
   // 验证重定向到市场页面
   await expect(page).toHaveURL(/\/markets\/test-market/)
+})
+```
+
+### E2E 页面对象模型 (POM)
+
+页面的定位器和操作封装在页面对象中，测试只描述用户行为：
+
+```typescript
+import { Page, Locator } from '@playwright/test'
+
+export class ItemsPage {
+  readonly page: Page
+  readonly searchInput: Locator
+  readonly itemCards: Locator
+
+  constructor(page: Page) {
+    this.page = page
+    this.searchInput = page.locator('[data-testid="search-input"]')
+    this.itemCards = page.locator('[data-testid="item-card"]')
+  }
+
+  async goto() {
+    await this.page.goto('/items')
+  }
+
+  async search(query: string) {
+    await this.searchInput.fill(query)
+    await this.page.waitForResponse(resp => resp.url().includes('/api/search'))
+  }
+}
+```
+
+### Playwright 配置
+
+```typescript
+import { defineConfig, devices } from '@playwright/test'
+
+export default defineConfig({
+  testDir: './tests/e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  use: {
+    baseURL: process.env.BASE_URL || 'http://localhost:3000',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+  ],
+  webServer: {
+    command: 'npm run dev',
+    url: 'http://localhost:3000',
+    reuseExistingServer: !process.env.CI,
+  },
+})
+```
+
+### E2E 不稳定测试处理
+
+**识别不稳定性：** 重复运行同一测试，偶发失败即为不稳定。
+
+```bash
+npx playwright test tests/e2e/search.spec.ts --repeat-each=10
+```
+
+**常见原因与修复：** 禁止用 `waitForTimeout` 固定等待，改为等待具体条件。
+
+```typescript
+// ❌ 固定等待
+await page.waitForTimeout(5000)
+
+// ✅ 等待具体网络响应
+await page.waitForResponse(resp => resp.url().includes('/api/data'))
+
+// ✅ 等待元素状态（如动画结束后可见）
+await page.locator('[data-testid="menu-item"]').waitFor({ state: 'visible' })
+```
+
+**隔离：** 暂时无法修复的不稳定测试要标注关联问题编号，并在测试结果的备注列中报告。
+
+```typescript
+test('complex search', async ({ page }) => {
+  test.fixme(true, 'Flaky - Issue #123')
 })
 ```
 

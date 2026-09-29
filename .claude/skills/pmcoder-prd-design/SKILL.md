@@ -263,7 +263,7 @@ ls openspec/specs/knowledge/ 2>/dev/null
 #### 4.1 前置检查
 
 检查`项目架构文档`和`系统架构文档`是否存在（复用 Step 1 已探测的 `openspec/specs/architecture/` 结果，避免重复扫描）。两文档的默认路径见 [openspec-workflow-integration.md](references/openspec-workflow-integration.md)；若项目未集成 OpenSpec，向用户确认其实际位置。若任一文件不存在，使用 `AskUserQuestion` 询问用户：
-- 选项 1：**先初始化缺失的架构文档** — 中止当前流程，先完成前置架构设计。按缺失类型指引到对应上游技能：项目级代码组织（目录/分层/模块划分/框架选型）用 `pmcoder-project-arch`；跨服务/进程结构（服务拆分/集成模式/部署扩容）用 `pmcoder-system-arch`
+- 选项 1：**先初始化缺失的架构文档** — 中止当前流程，先完成前置架构设计。按缺失类型指引到对应上游技能：项目级代码组织（目录/分层/模块划分/框架选型）用 `pmcoder-project-arch`；跨服务/进程结构（服务拆分/集成模式/部署扩容）用 `pmcoder-system-arch`。若方案依赖尚未验证的关键技术（第三方能力、模型效果、平台能力、性能指标），且 `openspec/specs/poc/` 下没有对应的可行性报告，先指引到 `pmcoder-poc` 完成技术可行性验证，再初始化架构文档
 - 选项 2：**跳过，继续当前任务** — 不加载缺失文件，影响分析中对应部分标记「架构文档缺失」
 
 #### 4.2 方案细节澄清

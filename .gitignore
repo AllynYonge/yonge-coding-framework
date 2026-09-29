@@ -1,8 +1,4 @@
 .DS_Store
 # qa-browser skill - generated files
-.claude/skills/qa-browser/scripts/qa-browser/dist/
-.claude/skills/qa-browser/scripts/qa-browser/node_modules/
-.claude/skills/qa-browser/scripts/qa-browser/package-lock.json
-.claude/skills/qa-browser/scripts/qa-browser/.qa/
 pmcoder1-requirement-proposal-workspace
 *.pyc

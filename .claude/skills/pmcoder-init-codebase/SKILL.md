@@ -1,5 +1,5 @@
 ---
-name: openspec-init-codebase
+name: pmcoder-init-codebase
 description: |
   从已有代码库逆向生成 openspec/specs/ 下的完整规范文档体系。
   当用户有一个已存在的项目但没有 openspec 规范文档，需要初始化文档时使用。
@@ -16,7 +16,7 @@ metadata:
 
 **适用场景**：项目已有代码，但 `openspec/specs/` 目录为空或不存在，需要从零建立规范文档体系。
 
-**输入**：在 `/openspec-init-codebase` 之后可选指定目标代码库路径（默认为当前工作目录）。
+**输入**：在 `/pmcoder-init-codebase` 之后可选指定目标代码库路径（默认为当前工作目录）。
 
 **术语约定**：
 - **功能实现单元（Feature-Impl-Unit）**：从业务能力映射而来的最小架构实现边界，ID 格式为 `{domain}-{dev-type}-{feature}`
@@ -158,7 +158,7 @@ metadata:
 # {项目名} {项目/系统}架构规范
 
 > 版本：V1.0 ({今日日期})
-> 来源：由 openspec-init-codebase 从代码库逆向生成
+> 来源：由 pmcoder-init-codebase 从代码库逆向生成
 
 ---
 ```
