@@ -1,0 +1,43 @@
+参数：samples=20 interval_seconds=1.0 top_n=50 probe_open_platform=True user_agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36
+开放平台探测：status=400 elapsed_ms=184.5 body='{"request":"\\/2\\/trends\\/hourly.json","error_code":"10006","error":"source paramter(appkey) is missing"}\n'
+样本 01：status=200 耗时=197.0ms 总条数=52 广告=2 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 02：status=200 耗时=207.6ms 总条数=51 广告=1 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 03：status=200 耗时=167.2ms 总条数=52 广告=2 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 04：status=200 耗时=222.1ms 总条数=52 广告=2 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 05：status=200 耗时=241.1ms 总条数=52 广告=2 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 06：status=200 耗时=214.9ms 总条数=51 广告=1 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 07：status=200 耗时=187.9ms 总条数=51 广告=1 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 08：status=200 耗时=196.6ms 总条数=51 广告=1 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 09：status=200 耗时=205.7ms 总条数=52 广告=2 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 10：status=200 耗时=255.8ms 总条数=52 广告=2 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 11：status=200 耗时=196.5ms 总条数=51 广告=1 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 12：status=200 耗时=226.6ms 总条数=51 广告=1 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 13：status=200 耗时=180.9ms 总条数=51 广告=1 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 14：status=200 耗时=195.8ms 总条数=52 广告=2 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 15：status=200 耗时=1228.8ms 总条数=51 广告=1 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 16：status=200 耗时=224.5ms 总条数=52 广告=2 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 17：status=200 耗时=181.5ms 总条数=52 广告=2 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 18：status=200 耗时=243.1ms 总条数=51 广告=1 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 19：status=200 耗时=238.6ms 总条数=52 广告=2 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+样本 20：status=200 耗时=202.6ms 总条数=51 广告=1 榜单=50 字段完整=True realpos=[1, 50] 达标=True 问题=[]
+=== 汇总 ===
+{
+  "samples": 20,
+  "http_ok": 20,
+  "success_rate": 1.0,
+  "passed_samples": 20,
+  "passed_rate": 1.0,
+  "ad_total": 30,
+  "ad_per_run": 1.5,
+  "entry_count_values": [
+    50
+  ],
+  "elapsed_ms": {
+    "min": 167.2,
+    "p50": 207.6,
+    "p95": 1228.8,
+    "max": 1228.8
+  },
+  "failures": []
+}
+Python 3.13.2

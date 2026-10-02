@@ -148,23 +148,24 @@ async function renderMain() {
     .map(([k, v]) => el("tr", {}, el("th", { scope: "row", style: "width:100px" }, k), el("td", {}, v))))) : null;
 
   const out = el("div", {}, el("p", { class: "muted" }, "运行后在这里显示实时日志。"));
-  const btn = el("button", { class: "primary", type: "submit" }, "运行");
+  const btn = el("button", { class: "primary", type: "submit", disabled: !isOpen }, "运行");
   const trial = el("input", { type: "checkbox", id: "trial", name: "trial", disabled: !isOpen });
-  trial.checked = !isOpen;
   const form = el("form", { on: { submit: async e => {
     e.preventDefault();
     try {
       btn.disabled = true;
-      const info = await api("/api/run", POST({ topic: state.topic, id: state.id, params: readParams(form, card.params), note: form.elements.note.value, trial: trial.checked }));
+      const info = await api("/api/run", POST({ topic: state.topic, id: state.id, params: readParams(form, card.params), note: form.elements.note.value, purpose: form.elements.purpose.value.trim(), trial: trial.checked }));
       announce(`${state.id} 开始运行`);
       watch(out, info.log, info.run_id, info.record);
     } catch (err) { btn.disabled = false; showError(out, err); }
   } } },
     Object.keys(card.params).length ? Object.entries(card.params).map(([k, v]) => paramInput(k, v)) : el("p", { class: "muted" }, "这张卡没有可调参数。"),
+    el("label", { for: "purpose" }, "目的", el("span", { class: "muted" }, "（写进文件名，如 冒烟、修复解析）")),
+    el("input", { id: "purpose", name: "purpose", type: "text", required: true, maxlength: "20" }),
     el("label", { for: "note" }, "本次运行说明", el("span", { class: "muted" }, "（改了什么、为什么）")),
     el("input", { id: "note", name: "note", type: "text" }),
-    el("label", { class: "inline", for: "trial" }, trial, "试跑（不计入任何一轮，也不作为判定依据）"),
-    isOpen ? null : el("p", { class: "muted" }, "没有进行中的轮次，只能试跑。正式运行需要先由 agent 开新一轮。"),
+    el("label", { class: "inline", for: "trial" }, trial, "试跑（记入本轮并标为试跑，不作为判定依据）"),
+    isOpen ? null : el("p", { class: "muted" }, "没有进行中的轮次，不能运行。试跑和正式运行都需要先由 agent 开新一轮。"),
     btn);
 
   const tabs = [["record", "记录"], ["card", "验证卡"]];
@@ -180,15 +181,15 @@ async function renderMain() {
     panel);
   if (state.tab === "card") panel.replaceChildren(doc(card.html));
   else renderRecords(panel, card);
-  if (card.running) { btn.disabled = true; watch(out, `${card.running.files_dir}/${card.running.run_id}.log`, card.running.run_id, card.running.record); }
+  if (card.running) { btn.disabled = true; watch(out, card.running.log, card.running.run_id, card.running.record); }
 }
 
 async function renderRecords(panel, card) {
   if (!card.records.length) { panel.replaceChildren(el("p", { class: "muted" }, "还没有记录。")); return; }
-  const name = card.records.includes(state.record) ? state.record : card.records.filter(n => n !== "trial.md").pop() || card.records[0];
+  const name = card.records.includes(state.record) ? state.record : card.records[card.records.length - 1];
   state.record = name;
   const select = el("select", { id: "record", on: { change: () => { state.record = select.value; renderRecords(panel, card); } } },
-    card.records.map(n => el("option", { value: n, selected: n === name }, n === "trial.md" ? "试跑记录" : `第 ${Number(n.match(/^round-(\d+)\.md$/)[1])} 轮`)));
+    card.records.map(n => el("option", { value: n, selected: n === name }, `第 ${Number(n.match(/^round-(\d+)\.md$/)[1])} 轮`)));
   const body = el("div", {});
   panel.replaceChildren(el("label", { for: "record" }, "查看记录"), select, body);
   try { body.replaceChildren(doc((await api(`/api/record?${q({ topic: state.topic, id: state.id, name })}`)).html)); }

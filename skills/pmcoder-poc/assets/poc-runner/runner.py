@@ -11,11 +11,11 @@ import mimetypes
 import os
 import platform
 import re
-import secrets
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from datetime import datetime
@@ -38,16 +38,29 @@ ID_RE = re.compile(r"^A-\d{2,}$")
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 ROUND_RE = re.compile(r"^round-(\d{2,})\.md$")
 # 记录文件和附件目录：不算实验代码
-RECORD_RE = re.compile(r"^(round-\d{2,}|trial)\.(md|files)$")
+RECORD_RE = re.compile(r"^(round-\d{2,}\.(md|files)|trial\.files)$")
 CARD_KEYS = {"max_rounds", "depends_on", "env", "command", "params"}
 PLAN_KEYS = ("approach", "basis", "expected", "method")
 ROUND_STATUS = {"open": "进行中", "passed": "达标", "failed": "未达标", "insufficient": "证据不足"}
-KIND_LABELS = {"round": "正式运行", "trial": "试跑（不计入轮次）", "manual": "人工证据"}
+KIND_LABELS = {"round": "正式运行", "trial": "试跑（不作为判定依据）", "manual": "人工证据"}
 RUN_LOG = "运行记录"
 VERDICT = "判定"
 LOCK = ".running.json"
+# 运行编号即文件名：round-01-正式-02-修复解析
+KIND_NAMES = {"round": "正式", "trial": "试跑", "manual": "人工"}
+PURPOSE_RE = re.compile(r"^[\w-]{1,20}$")
 MIN_SECRET_LEN = 6
 START_LOCK = threading.Lock()
+# 验证库：跨项目复用的验证存档，位置按 .yonge/.yonge-skills 统一配置约定解析
+SKILL_NAME = "pmcoder-poc"
+LIBRARY_ENV = "PMCODER_POC_LIBRARY_DIR"
+CONFIG_KEYS = {"version", "library_dir"}
+SECRET_KEY_RE = re.compile(r"(api_key|apikey|secret|token|password)$", re.I)
+ARCHIVE = "archive.md"
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
+# 可保存的判定 → 依据轮次必须达到的评审状态、写进存档的判定原文
+SAVE_VERDICTS = {"成立": ("passed", "成立"), "有条件成立": ("passed", "有条件成立"), "已证伪": ("failed", "不成立（已证伪）")}
+PLACEHOLDER_RE = re.compile(r"[：:]\s*<[^>]*>\s*$")
 MD = MarkdownIt("commonmark").enable("table")
 
 
@@ -211,6 +224,13 @@ def rounds_of(card_dir):
     return [{"round": n, "path": p, **load_round(p)} for n, p in found]
 
 
+def prune_states(card_dir, rounds):
+    # 已关闭轮次的代码快照不会再被读取：代码和退出码都已写进记录
+    for r in rounds:
+        if r["status"] != "open":
+            state_path(card_dir, r["path"].stem).unlink(missing_ok=True)
+
+
 def open_round(card_dir):
     rounds = rounds_of(card_dir)
     return rounds[-1] if rounds and rounds[-1]["status"] == "open" else None
@@ -224,6 +244,7 @@ def begin_round(topic, cid, plan):
         raise ValueError(f"计划缺少 {missing}：本轮做法、依据、预期结果、测量方式都要写")
     card_dir = t["dir"] / cid
     rounds = rounds_of(card_dir)
+    prune_states(card_dir, rounds)
     closed = "/".join(s for s in ROUND_STATUS if s != "open")
     if rounds:
         last = rounds[-1]
@@ -260,9 +281,9 @@ def coerce_params(card, raw, from_cli):
             except ValueError as e:
                 raise ValueError(f"参数 {name} 必须是数字，实际为 {value!r}") from e
         if from_cli and kind == "boolean":
-            if value not in ("true", "false"):
+            if str(value).lower() not in ("true", "false"):
                 raise ValueError(f"参数 {name} 只能是 true 或 false")
-            value = value == "true"
+            value = str(value).lower() == "true"
         if kind_of(value) != kind:
             raise ValueError(f"参数 {name} 必须是 {kind} 类型，实际为 {value!r}")
         params[name] = value
@@ -365,10 +386,6 @@ def data_hashes(topic_dir):
     return "；".join(f"`data/{p.relative_to(data_dir).as_posix()}` {sha(p.read_bytes())[:12]}" for p in files)
 
 
-def listing(files_dir):
-    return {p.relative_to(files_dir).as_posix(): [p.stat().st_size, p.stat().st_mtime_ns] for p in files_dir.rglob("*") if p.is_file()}
-
-
 def pid_alive(pid):
     try:
         os.kill(pid, 0)
@@ -421,13 +438,27 @@ def link(files_dir, name):
     return f"[{name}](<{files_dir}/{name}>)"
 
 
-def start_run(topic, cid, raw_params, note, trial, from_cli):
+def check_purpose(purpose):
+    if not isinstance(purpose, str) or not PURPOSE_RE.match(purpose):
+        raise ValueError(f"目的写成 1 至 20 个字的短语，只用文字、数字、下划线和连字符，如 冒烟、修复解析：{purpose!r}")
+
+
+def run_name(files_dir, round_no, kind, purpose):
+    # 同一附件目录内按轮次与类型顺序编号
+    prefix = f"round-{round_no:02d}-{KIND_NAMES[kind]}-"
+    pattern = re.compile(re.escape(prefix) + r"(\d+)-")
+    used = [int(m.group(1)) for p in files_dir.iterdir() if (m := pattern.match(p.name))] if files_dir.is_dir() else []
+    return f"{prefix}{max(used, default=0) + 1:02d}-{purpose}"
+
+
+def start_run(topic, cid, raw_params, note, purpose, trial, from_cli):
     t = load_topic(topic)
     card = get_card(t, cid)
     card_dir = t["dir"] / cid
     params = coerce_params(card, raw_params, from_cli)
     if not isinstance(note, str):
         raise ValueError("note 必须是字符串")
+    check_purpose(purpose)
     env, secret_values = env_and_secrets(t, card)
     missing = [n for n in card["env"] if not env.get(n)]
     if missing:
@@ -437,37 +468,39 @@ def start_run(topic, cid, raw_params, note, trial, from_cli):
         if running:
             raise Refused("busy", f"{cid} 已有运行中的实验 {running['run_id']}，等它结束或终止后再运行")
         notes = []
-        if trial:
-            stem, kind = "trial", "trial"
-            record = card_dir / "trial.md"
-            if not record.exists():
-                record.write_text(f"# {cid} {card['name']} · 试跑记录\n\n试跑不计入任何一轮，也不作为判定依据。\n", encoding="utf-8")
-        else:
-            rnd = open_round(card_dir)
-            if rnd is None:
-                raise Refused("no_open_round", f"{cid} 没有进行中的轮次：先用 begin 开新一轮，或加 --trial 试跑")
-            stem, kind, record = rnd["path"].stem, "round", rnd["path"]
-            if rnd["plan_sha256"] != plan_hash(rnd["plan"]):
-                notes.append("本轮计划在开轮后被修改过")
+        # 试跑与正式运行都记在进行中轮次的记录里，共用一份代码快照；试跑附件单独放在不提交的 trial.files/
+        rnd = open_round(card_dir)
+        if rnd is None:
+            raise Refused("no_open_round", f"{cid} 没有进行中的轮次：先用 begin 开新一轮，试跑也在轮内进行")
+        kind = "trial" if trial else "round"
+        stem, record, round_no = rnd["path"].stem, rnd["path"], rnd["round"]
+        if rnd["plan_sha256"] != plan_hash(rnd["plan"]):
+            notes.append("本轮计划在开轮后被修改过")
         state = load_state(card_dir, stem)
         if state["card_sha256"] and state["card_sha256"] != card["sha256"]:
             notes.append("验证卡在本记录上一次运行后修改过")
         snap = snapshot(card_dir)
-        run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
-        files_dir = card_dir / f"{stem}.files"
-        files_dir.mkdir(exist_ok=True)
-        params_file = files_dir / f"{run_id}.params.json"
+        files_dir = card_dir / ("trial.files" if trial else f"{stem}.files")
+        run_id = run_name(files_dir, round_no, kind, purpose)
+        # 日志写在 {run_id}.log，实验产出放在同名目录；没有产出时结束后删除该目录
+        run_dir = files_dir / run_id
+        run_dir.mkdir(parents=True)
+        files_rel = files_dir.relative_to(card_dir).as_posix()
+        # 参数全文写进记录；参数文件只供本次运行读取，放在临时目录，结束后删除
+        fd, name = tempfile.mkstemp(prefix=f"poc-{run_id}-", suffix=".params.json")
+        os.close(fd)
+        params_file = Path(name)
         write_json(params_file, params)
         fields = [("说明", note.strip() or "（未填写）"), ("开始", now()), ("命令", f"`{' '.join(card['command'])}`"),
                   ("参数", f"`{json.dumps(params, ensure_ascii=False)}`"), ("环境", env_info()), ("数据", data_hashes(t["dir"]))]
         fields += [("提示", n) for n in notes]
-        lock = {"run_id": run_id, "kind": kind, "record": record.name, "files_dir": files_dir.name, "stem": stem, "started_at": now(),
-                "fields": fields, "blocks": [["代码", code_changes(state["code"], snap)]], "before": listing(files_dir), "runner_pid": os.getpid()}
+        lock = {"run_id": run_id, "kind": kind, "record": record.name, "files_dir": files_rel, "log": f"{files_rel}/{run_id}.log", "stem": stem, "started_at": now(),
+                "params_file": str(params_file), "fields": fields, "blocks": [["代码", code_changes(state["code"], snap)]], "runner_pid": os.getpid()}
         state.update(code=snap, card_sha256=card["sha256"])
         write_json(state_path(card_dir, stem), state)
         write_json(card_dir / LOCK, lock)
-    env.update(POC_PARAMS=str(params_file), POC_OUTPUT_DIR=str(files_dir), POC_RUN_ID=run_id, PYTHONUNBUFFERED="1")
-    with open(files_dir / f"{run_id}.log", "wb") as log:
+    env.update(POC_PARAMS=str(params_file), POC_OUTPUT_DIR=str(run_dir), POC_RUN_ID=run_id, PYTHONUNBUFFERED="1")
+    with open(card_dir / lock["log"], "wb") as log:
         try:
             proc = subprocess.Popen(card["command"], cwd=card_dir, env=env, stdout=log, stderr=subprocess.STDOUT)
         except OSError as e:
@@ -485,13 +518,19 @@ def result_text(code):
 def finish_run(t, card, lock, result, exit_code, secret_values):
     card_dir = t["dir"] / card["id"]
     files_dir = card_dir / lock["files_dir"]
-    log = files_dir / f"{lock['run_id']}.log"
-    own = {log.name, f"{lock['run_id']}.params.json"}
-    changed = sorted(n for n, s in listing(files_dir).items() if n not in own and lock["before"].get(n) != s)
-    redact([p for p in [log, *(files_dir / n for n in changed)] if p.is_file()], secret_values)
+    log = card_dir / lock["log"]
+    out_dir = files_dir / lock["run_id"]
+    Path(lock["params_file"]).unlink(missing_ok=True)
+    produced = sorted(p.relative_to(files_dir).as_posix() for p in out_dir.rglob("*") if p.is_file()) if out_dir.is_dir() else []
+    if out_dir.is_dir() and not produced:
+        shutil.rmtree(out_dir)
+    redact([p for p in [log, *(files_dir / n for n in produced)] if p.is_file()], secret_values)
     tail = "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-TAIL_LINES:]) if log.is_file() else ""
-    attachments = [n for n in [log.name, *changed] if (files_dir / n).is_file()]
-    fields = lock["fields"] + [("结束", now()), ("附件", "、".join(link(lock["files_dir"], n) for n in attachments) or "无")]
+    attachments = [n for n in [log.name, *produced] if (files_dir / n).is_file()]
+    links = "、".join(link(lock["files_dir"], n) for n in attachments) or "无"
+    if lock["kind"] == "trial":
+        links += "（试跑附件不提交，只在本机可以打开）"
+    fields = lock["fields"] + [("结束", now()), ("附件", links)]
     blocks = lock["blocks"] + [[f"日志末尾 {TAIL_LINES} 行", fence(tail or "（无输出）", "text")]]
     entry = entry_md(f"{lock['run_id']} · {KIND_LABELS[lock['kind']]} · {result}", fields, blocks)
     with open(card_dir / lock["record"], "a", encoding="utf-8") as f:
@@ -506,7 +545,7 @@ def finish_run(t, card, lock, result, exit_code, secret_values):
 
 def next_step(summary):
     if summary["kind"] == "trial":
-        return "试跑不计入轮次，也不作为判定依据。需要正式测量时先用 begin 开轮"
+        return "试跑不作为判定依据。调用链路跑通后，去掉 --trial 做正式测量"
     if summary["exit_code"] == 0:
         return f"实验正常结束。本轮测量完成后交给评审子代理判定：在 {summary['record']} 开头把 status 改为 passed/failed/insufficient，并在末尾写「## {VERDICT}」"
     if summary["consecutive_errors"] >= 3:
@@ -514,12 +553,13 @@ def next_step(summary):
     return "运行出错。查看日志附件定位原因，修复后重跑"
 
 
-def record_evidence(topic, cid, paths, note):
+def record_evidence(topic, cid, paths, note, purpose):
     t = load_topic(topic)
     card = get_card(t, cid)
     card_dir = t["dir"] / cid
     if not note.strip():
         raise ValueError("说明不能为空：写明这份证据是什么、怎么得到的")
+    check_purpose(purpose)
     rnd = open_round(card_dir)
     if rnd is None:
         raise Refused("no_open_round", f"{cid} 没有进行中的轮次，人工证据只能登记到进行中的轮次")
@@ -527,11 +567,13 @@ def record_evidence(topic, cid, paths, note):
     for src in sources:
         if not src.is_file():
             raise ValueError(f"文件不存在：{src}")
-    run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
-    files_dir_name = f"{rnd['path'].stem}.files"
+    names = [src.name for src in sources]
+    if len(set(names)) != len(names):
+        raise ValueError(f"文件名重复：{names}，同一次登记的证据文件名不能相同")
+    run_id = run_name(card_dir / f"{rnd['path'].stem}.files", rnd["round"], "manual", purpose)
+    files_dir_name = f"{rnd['path'].stem}.files/{run_id}"
     files_dir = card_dir / files_dir_name
-    files_dir.mkdir(exist_ok=True)
-    names = [f"{run_id}-{src.name}" for src in sources]
+    files_dir.mkdir(parents=True)
     for src, name in zip(sources, names):
         shutil.copy2(src, files_dir / name)
     secret_values = env_and_secrets(t, card)[1]
@@ -548,17 +590,236 @@ def card_status(t, cid):
     card_dir = t["dir"] / cid
     lock = read_lock(t, card)
     rounds = rounds_of(card_dir)
+    prune_states(card_dir, rounds)
     cur = rounds[-1] if rounds else None
     latest = None
     if cur:
         latest = {"round": cur["round"], "status": cur["status"], "plan": cur["plan"], "record": cur["path"].name, "has_verdict": bool(cur["verdict"]),
                   "consecutive_errors": consecutive_errors(load_state(card_dir, cur["path"].stem))}
     return {"id": cid, "name": card["name"], "max_rounds": card["max_rounds"], "rounds_used": len(rounds), "depends_on": card["depends_on"],
-            "latest_round": latest, "running": lock and {k: lock[k] for k in ("run_id", "kind", "record", "files_dir", "started_at")}}
+            "latest_round": latest, "running": lock and {k: lock[k] for k in ("run_id", "kind", "record", "files_dir", "log", "started_at")}}
 
 
 def topic_dirs():
     return sorted(p.parent for p in POC_ROOT.glob(f"*/{CARDS}"))
+
+
+# ---- 验证库
+
+
+def config_roots():
+    # 查找顺序：项目 → 用户，命中第一个 EXTEND.md 就停，不合并。项目目录是启动执行器时的当前目录
+    return [Path.cwd() / ".yonge" / ".yonge-skills", Path.home() / ".yonge" / ".yonge-skills"]
+
+
+def load_preferences():
+    for root in config_roots():
+        path = root / SKILL_NAME / "EXTEND.md"
+        if not path.is_file():
+            continue
+        meta = load_markdown(path).metadata
+        version = meta.get("version")
+        if not isinstance(version, int) or isinstance(version, bool) or version != 1:
+            fail(path, "开头的 YAML 第一个字段应为 version: 1")
+        warnings = []
+        for key, value in meta.items():
+            if SECRET_KEY_RE.search(str(key)):
+                fail(path, f"{key} 是密钥类字段，密钥只能写在 .yonge/.yonge-skills/.env")
+            if isinstance(value, (list, dict)):
+                fail(path, f"{key} 不支持数组或嵌套对象")
+            if key not in CONFIG_KEYS:
+                warnings.append(f"{path}：未知字段 {key}，已忽略")
+        return meta, path, warnings
+    return {}, None, []
+
+
+def default_library():
+    return Path.home() / ".yonge" / ".yonge-skills" / SKILL_NAME / "library"
+
+
+def resolve_library(cli_value=None):
+    # 优先级：CLI 参数 > EXTEND.md > 进程环境变量 > 项目 .env > 用户 .env > 内置默认值
+    prefs, pref_path, warnings = load_preferences()
+    dotenv = {}
+    for root in reversed(config_roots()):
+        env_file = root / ".env"
+        if env_file.is_file():
+            dotenv.update({k: v for k, v in dotenv_values(env_file).items() if v})
+    candidates = [
+        (cli_value, "命令行参数 --library"),
+        (prefs.get("library_dir"), str(pref_path)),
+        (os.environ.get(LIBRARY_ENV), f"环境变量 {LIBRARY_ENV}"),
+        (dotenv.get(LIBRARY_ENV), f".yonge/.yonge-skills/.env 中的 {LIBRARY_ENV}"),
+        (str(default_library()), "内置默认值"),
+    ]
+    for value, source in candidates:
+        if value in (None, ""):
+            continue
+        if not isinstance(value, str):
+            raise ValueError(f"验证库路径必须是字符串（来源：{source}）")
+        path = Path(value).expanduser()
+        if not path.is_absolute():
+            raise ValueError(f"验证库路径必须是绝对路径或以 ~ 开头：{value}（来源：{source}）")
+        return {"path": path, "source": source, "config": str(pref_path) if pref_path else None, "warnings": warnings}
+
+
+def library_echo(lib):
+    return {"library": str(lib["path"]), "library_source": lib["source"], "warnings": lib["warnings"]}
+
+
+def section_filled(text):
+    # README 模板里的小节只有说明和 <占位> 时视为未填写
+    bullets = [ln.strip() for ln in (text or "").splitlines() if ln.strip().startswith(("- ", "* "))]
+    return any(not PLACEHOLDER_RE.search(b) for b in bullets)
+
+
+def last_match(pattern, text):
+    found = [x.strip() for x in re.findall(pattern, text, re.M)]
+    return found[-1] if found and not found[-1].startswith("<") else None
+
+
+def archive_source(t, cid):
+    return {"project": POC_ROOT.parent.name, "project_path": str(POC_ROOT.parent), "topic": t["topic"], "card": cid}
+
+
+def save_card(topic, cid, verdict, summary, conditions, tags, round_no, slug, replace, with_files, library):
+    t = load_topic(topic)
+    card = get_card(t, cid)
+    card_dir = t["dir"] / cid
+    if verdict not in SAVE_VERDICTS:
+        raise ValueError(f"只能保存 {sorted(SAVE_VERDICTS)} 的判定；“未能证实”和“不再适用”依赖原项目条件，不保存")
+    if not summary.strip():
+        raise ValueError("--summary 不能为空：用一句话写清结论和关键指标")
+    if verdict == "有条件成立" and not conditions.strip():
+        raise ValueError("有条件成立必须用 --conditions 写明条件")
+    if read_lock(t, card):
+        raise Refused("busy", f"{cid} 有运行中的实验，结束后再保存")
+    closed = [r for r in rounds_of(card_dir) if r["status"] != "open"]
+    if round_no is None:
+        basis = closed[-1] if closed else None
+    else:
+        basis = next((r for r in closed if r["round"] == round_no), None)
+    if basis is None:
+        raise Refused("no_closed_round", f"{cid} 没有{'第 ' + str(round_no) + ' 轮' if round_no else ''}已关闭的轮次，判定之后才能保存")
+    if not basis["verdict"]:
+        raise Refused("verdict_missing", f"{basis['path'].name} 缺少「## {VERDICT}」内容")
+    need, verdict_text = SAVE_VERDICTS[verdict]
+    if basis["status"] != need:
+        raise Refused("verdict_mismatch", f"判定为{verdict}时，依据轮次的评审状态应为 {need}，{basis['path'].name} 是 {basis['status']}；用 --round 指定依据轮次")
+    readme = card_dir / "README.md"
+    sections = dict(headings(readme.read_text(encoding="utf-8"), 2)) if readme.is_file() else {}
+    required = ["结论的适用条件"] + ([] if verdict == "已证伪" else ["正式开发参考"])
+    missing = [s for s in required if not section_filled(sections.get(s))]
+    if missing:
+        raise Refused("readme_incomplete", f"{readme} 的 {missing} 还没有填写，换个项目时靠它们判断结论是否适用")
+    slug = slug or f"{topic}-{cid.lower()}"
+    if not SLUG_RE.match(slug):
+        raise ValueError(f"存档名只用小写字母、数字和连字符：{slug}")
+    lib = resolve_library(library)
+    root = lib["path"]
+    dest = root / slug
+    source = archive_source(t, cid)
+    if dest.exists():
+        old = load_markdown(dest / ARCHIVE).metadata.get("source", {}) if (dest / ARCHIVE).is_file() else {}
+        same = all(old.get(k) == source[k] for k in ("project_path", "topic", "card"))
+        if not same:
+            raise Refused("archive_exists", f"验证库中已有其他来源的存档 {slug}，用 --slug 换一个名字")
+        if not replace:
+            raise Refused("archive_exists", f"验证库中已有本卡的存档 {slug}，确认要覆盖时加 --replace")
+    root.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix=f".{slug}-", dir=root))
+    try:
+        code = code_files(card_dir)
+        for rel in code:
+            target = tmp / "code" / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(card_dir / rel, target)
+        shutil.copy2(readme, tmp / "README.md")
+        record = basis["path"]
+        shutil.copy2(record, tmp / record.name)
+        files_dir = card_dir / f"{record.stem}.files"
+        if with_files and files_dir.is_dir():
+            shutil.copytree(files_dir, tmp / files_dir.name)
+        config = {k: card[k] for k in ("max_rounds", "command", "env", "params", "depends_on") if k in card}
+        meta = {
+            "id": slug, "name": card["name"], "verdict": verdict_text, "summary": summary.strip(),
+            "conditions": conditions.strip() or None, "tags": [x.strip() for x in tags.split(",") if x.strip()] if tags else [],
+            "basis_round": basis["round"], "rounds_used": len(rounds_of(card_dir)), "max_rounds": card["max_rounds"],
+            "environment": last_match(r"^- 环境：(.+)$", basis["content"]),
+            "versions": last_match(r"\*\*需要固定的版本\*\*[：:](.+)$", readme.read_text(encoding="utf-8")),
+            "saved_at": now(), "source": source,
+        }
+        files = ["README.md", record.name] + ([f"{files_dir.name}/"] if with_files and files_dir.is_dir() else []) + [f"code/{rel}" for rel in code]
+        body = "\n".join([
+            f"# {card['name']}", "", f"> 判定：{verdict_text}" + (f"（条件：{meta['conditions']}）" if meta["conditions"] else ""), f"> 结论：{meta['summary']}", "",
+            "## 验证卡", "", card["text"], "", "执行器配置：", "", fence(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), "yaml"), "",
+            f"## 第 {basis['round']} 轮判定", "", basis["verdict"], "",
+            "## 文件", "", *[f"- `{f}`" for f in files], "",
+        ])
+        (tmp / ARCHIVE).write_text(frontmatter.dumps(frontmatter.Post(body, **meta), sort_keys=False) + "\n", encoding="utf-8")
+        redact([p for p in tmp.rglob("*") if p.is_file()], env_and_secrets(t, card)[1])
+        if dest.exists():
+            shutil.rmtree(dest)
+        os.replace(tmp, dest)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    return {"event": "saved", "topic": topic, "id": cid, "archive": str(dest), "verdict": verdict_text, "basis_round": basis["round"], "files": files, **library_echo(lib)}
+
+
+def library_archives(root):
+    # 跳过保存过程中的临时目录（以 . 开头）
+    return sorted(p.parent for p in root.glob(f"*/{ARCHIVE}") if not p.parent.name.startswith(".")) if root.is_dir() else []
+
+
+def library_info(library):
+    lib = resolve_library(library)
+    return {"event": "library", "exists": lib["path"].is_dir(), "archives": len(library_archives(lib["path"])), "config": lib["config"], **library_echo(lib)}
+
+
+def search_library(terms, library):
+    lib = resolve_library(library)
+    warnings = list(lib["warnings"])
+    terms = [x.lower() for x in terms if x.strip()]
+    results = []
+    for d in library_archives(lib["path"]):
+        path = d / ARCHIVE
+        try:
+            meta = load_markdown(path).metadata
+        except ValueError as e:
+            warnings.append(str(e))
+            continue
+        hay = path.read_text(encoding="utf-8").lower()
+        matched = [x for x in terms if x in hay]
+        if terms and not matched:
+            continue
+        results.append({"id": d.name, "name": meta.get("name"), "verdict": meta.get("verdict"), "conditions": meta.get("conditions"), "summary": meta.get("summary"),
+                        "tags": meta.get("tags", []), "saved_at": meta.get("saved_at"), "source": meta.get("source"), "archive": str(path), "matched": matched})
+    results.sort(key=lambda r: -len(r["matched"]))
+    return {"event": "library_search", "terms": terms, "exists": lib["path"].is_dir(), "results": results, **library_echo(lib), "warnings": warnings}
+
+
+def migrate_library(to, library):
+    lib = resolve_library(library)
+    src = lib["path"].resolve()
+    dst = Path(to).expanduser()
+    if not dst.is_absolute():
+        raise ValueError(f"新位置必须是绝对路径或以 ~ 开头：{to}")
+    dst = dst.resolve()
+    if dst == src or dst.is_relative_to(src) or src.is_relative_to(dst):
+        raise ValueError(f"新位置不能与当前验证库 {src} 相同或互相包含")
+    archives = library_archives(src)
+    conflicts = [a.name for a in archives if (dst / a.name).exists()]
+    if conflicts:
+        raise Refused("archive_exists", f"新位置已有同名存档 {conflicts}，处理后再迁移")
+    dst.mkdir(parents=True, exist_ok=True)
+    for a in archives:
+        shutil.move(str(a), str(dst / a.name))
+    left = sorted(p.name for p in src.iterdir()) if src.is_dir() else []
+    if src.is_dir() and not left:
+        src.rmdir()
+    return {"event": "library_migrated", "from": str(src), "from_source": lib["source"], "to": str(dst), "moved": [a.name for a in archives], "left_in_old": left,
+            "next_step": f"把 EXTEND.md 的 library_dir 改为 {dst}；不改的话后续命令仍按「{lib['source']}」读取旧位置", "warnings": lib["warnings"]}
 
 
 def attachment(card_dir, rel):
@@ -628,18 +889,15 @@ class Handler(BaseHTTPRequestHandler):
                 t = load_topic(q["topic"])
                 card = get_card(t, q["id"])
                 records = [p.name for p in sorted((t["dir"] / card["id"]).glob("round-*.md")) if ROUND_RE.match(p.name)]
-                if (t["dir"] / card["id"] / "trial.md").is_file():
-                    records.append("trial.md")
                 self.send_json(200, {**card_status(t, card["id"]), "html": render(card["text"]), "params": card["params"], "command": card["command"], "records": records})
             elif url.path == "/api/record":
                 t = load_topic(q["topic"])
                 card = get_card(t, q["id"])
                 name = q["name"]
                 path = t["dir"] / card["id"] / name
-                if not (ROUND_RE.match(name) or name == "trial.md") or not path.is_file():
+                if not ROUND_RE.match(name) or not path.is_file():
                     raise ValueError(f"记录不存在：{name}")
-                content = load_round(path)["content"] if ROUND_RE.match(name) else path.read_text(encoding="utf-8")
-                self.send_json(200, {"name": name, "html": render(content)})
+                self.send_json(200, {"name": name, "html": render(load_round(path)["content"])})
             elif url.path == "/api/log":
                 t = load_topic(q["topic"])
                 log = attachment(t["dir"] / get_card(t, q["id"])["id"], q["file"])
@@ -688,9 +946,9 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 raise ValueError("请求体必须是对象")
             if path == "/api/run":
-                t, card, lock, proc, secret_values = start_run(body["topic"], body["id"], body.get("params", {}), body.get("note", ""), bool(body.get("trial")), from_cli=False)
+                t, card, lock, proc, secret_values = start_run(body["topic"], body["id"], body.get("params", {}), body.get("note", ""), body.get("purpose", ""), bool(body.get("trial")), from_cli=False)
                 threading.Thread(target=wait_and_finish, args=(t, card, lock, proc, secret_values), daemon=True).start()
-                self.send_json(200, {"run_id": lock["run_id"], "kind": lock["kind"], "record": lock["record"], "log": f"{lock['files_dir']}/{lock['run_id']}.log"})
+                self.send_json(200, {"run_id": lock["run_id"], "kind": lock["kind"], "record": lock["record"], "log": lock["log"]})
             else:
                 t = load_topic(body["topic"])
                 lock = read_lock(t, get_card(t, body["id"]))
@@ -725,8 +983,8 @@ def cmd_run(args):
             raise ValueError(f"参数格式应为 名称=值：{item}")
         k, v = item.split("=", 1)
         raw[k] = v
-    t, card, lock, proc, secret_values = start_run(args.topic, args.id, raw, args.note, args.trial, from_cli=True)
-    log_path = t["dir"] / card["id"] / lock["files_dir"] / f"{lock['run_id']}.log"
+    t, card, lock, proc, secret_values = start_run(args.topic, args.id, raw, args.note, args.purpose, args.trial, from_cli=True)
+    log_path = t["dir"] / card["id"] / lock["log"]
     # 实时把实验日志转到 stderr，stdout 只输出最终结果 JSON
     with open(log_path, "rb") as log:
         try:
@@ -745,7 +1003,20 @@ def cmd_run(args):
 
 
 def cmd_record(args):
-    emit(record_evidence(args.topic, args.id, args.files, args.note))
+    emit(record_evidence(args.topic, args.id, args.files, args.note, args.purpose))
+
+
+def cmd_save(args):
+    emit(save_card(args.topic, args.id, args.verdict, args.summary, args.conditions, args.tags, args.round, args.slug, args.replace, args.with_files, args.library))
+
+
+def cmd_library(args):
+    if args.action == "info":
+        emit(library_info(args.library))
+    elif args.action == "search":
+        emit(search_library(args.terms, args.library))
+    else:
+        emit(migrate_library(args.to, args.library))
 
 
 def cmd_status(args):
@@ -771,17 +1042,41 @@ def main():
     run.add_argument("id")
     run.add_argument("-p", "--param", action="append", default=[], help="覆盖参数，格式 名称=值，可重复")
     run.add_argument("-n", "--note", default="", help="本次运行说明：改了什么、为什么")
-    run.add_argument("--trial", action="store_true", help="试跑：记入 trial.md，不计入任何一轮，也不作为判定依据")
+    run.add_argument("--purpose", required=True, help="本次运行的目的，写进文件名，如 冒烟、全量测量、修复解析")
+    run.add_argument("--trial", action="store_true", help="试跑：记入进行中轮次的记录并标为试跑，附件放在不提交的 trial.files/，不作为判定依据")
     record = sub.add_parser("record", help="把人工证据（评分表、截图等）登记到本轮")
     record.add_argument("topic")
     record.add_argument("id")
     record.add_argument("files", nargs="+")
     record.add_argument("-n", "--note", required=True, help="这份证据是什么、怎么得到的")
+    record.add_argument("--purpose", required=True, help="这份证据的用途，写进目录名，如 用户评分、授权截图")
     status = sub.add_parser("status", help="输出各验证卡的轮次与运行状态")
     status.add_argument("topic")
     status.add_argument("id", nargs="?")
+    save = sub.add_parser("save", help="把已判定的验证卡保存到验证库，供其他项目复用")
+    save.add_argument("topic")
+    save.add_argument("id")
+    save.add_argument("--verdict", required=True, help=f"本卡的最终判定：{' / '.join(SAVE_VERDICTS)}")
+    save.add_argument("--summary", required=True, help="一句话结论，写明关键指标")
+    save.add_argument("--conditions", default="", help="成立的条件，有条件成立时必填")
+    save.add_argument("--tags", default="", help="检索关键词，逗号分隔，如 依赖名、能力词")
+    save.add_argument("--round", type=int, help="判定依据的轮次，默认最近关闭的一轮")
+    save.add_argument("--slug", help="存档名，默认 {主题}-{编号}")
+    save.add_argument("--replace", action="store_true", help="覆盖本卡已有的存档")
+    save.add_argument("--with-files", action="store_true", help="同时复制依据轮次的附件目录")
+    save.add_argument("--library", help="验证库路径，覆盖配置")
+    library = sub.add_parser("library", help="查看、搜索、迁移验证库")
+    lsub = library.add_subparsers(dest="action", required=True)
+    info = lsub.add_parser("info", help="输出验证库位置、来源和存档数量")
+    info.add_argument("--library", help="验证库路径，覆盖配置")
+    search = lsub.add_parser("search", help="按关键词搜索存档，不给关键词时列出全部")
+    search.add_argument("terms", nargs="*")
+    search.add_argument("--library", help="验证库路径，覆盖配置")
+    migrate = lsub.add_parser("migrate", help="把全部存档移动到新位置")
+    migrate.add_argument("--to", required=True, help="新位置，绝对路径或以 ~ 开头")
+    migrate.add_argument("--library", help="当前验证库路径，覆盖配置")
     args = parser.parse_args()
-    handlers = {"serve": cmd_serve, "begin": cmd_begin, "run": cmd_run, "record": cmd_record, "status": cmd_status}
+    handlers = {"serve": cmd_serve, "begin": cmd_begin, "run": cmd_run, "record": cmd_record, "status": cmd_status, "save": cmd_save, "library": cmd_library}
     try:
         handlers[args.cmd](args)
     except Refused as e:

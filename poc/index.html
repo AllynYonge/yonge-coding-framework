@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POC 实验台</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --fg:#1f2328; --muted:#656d76; --line:#d0d7de; --bg:#f6f8fa; --accent:#0969da;
+          --passed:#1a7f37; --failed:#cf222e; --insufficient:#9a6700; --open:#0969da; --none:#656d76; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--fg); display:flex; height:100vh; }
+  nav { width:280px; border-right:1px solid var(--line); background:var(--bg); overflow:auto; padding:12px; flex-shrink:0; }
+  main { flex:1; overflow:auto; padding:20px 28px; }
+  h1 { font-size:16px; margin:0 0 12px; }
+  h2 { font-size:18px; margin:0 0 4px; }
+  h3 { font-size:14px; margin:20px 0 8px; }
+  nav h2 { font-size:13px; margin:14px 0 4px; color:var(--muted); }
+  nav button { display:flex; gap:8px; align-items:center; width:100%; text-align:left; border:0; background:none; padding:6px 8px; border-radius:6px; cursor:pointer; font:inherit; color:inherit; }
+  nav button:hover, nav button[aria-current="true"] { background:#e7ecf0; }
+  .badge { display:inline-block; padding:0 8px; border-radius:10px; font-size:12px; color:#fff; white-space:nowrap; }
+  .muted { color:var(--muted); }
+  .error-box { border:1px solid var(--failed); background:#ffebe9; padding:8px 12px; border-radius:6px; margin:8px 0; white-space:pre-wrap; }
+  table { border-collapse:collapse; width:100%; margin:4px 0; }
+  th, td { border:1px solid var(--line); padding:4px 8px; text-align:left; vertical-align:top; }
+  th { background:var(--bg); font-weight:600; }
+  [role="tablist"] { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-top:24px; }
+  [role="tab"] { border:0; background:none; padding:8px 14px; cursor:pointer; font:inherit; border-bottom:2px solid transparent; }
+  [role="tab"][aria-selected="true"] { border-bottom-color:var(--accent); font-weight:600; }
+  .cols { display:grid; grid-template-columns:minmax(260px,1fr) 2fr; gap:20px; margin-top:16px; }
+  label { display:block; margin:10px 0 2px; font-weight:600; }
+  label.inline { display:flex; gap:6px; align-items:center; font-weight:normal; }
+  input[type=text], input[type=number], textarea, select { width:100%; padding:5px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  textarea { min-height:80px; font-family:ui-monospace,Menlo,monospace; }
+  .primary { margin-top:14px; background:var(--accent); color:#fff; border:0; padding:7px 18px; border-radius:6px; font:inherit; cursor:pointer; }
+  .primary:disabled { opacity:.5; cursor:default; }
+  .link { border:0; background:none; color:var(--accent); cursor:pointer; padding:0; font:inherit; }
+  pre { background:#0d1117; color:#e6edf3; padding:12px; border-radius:6px; overflow:auto; font:12px/1.5 ui-monospace,Menlo,monospace; max-height:60vh; margin:0; white-space:pre-wrap; word-break:break-all; }
+  .doc pre { max-height:40vh; }
+  .doc h1 { font-size:18px; } .doc h2 { font-size:16px; margin-top:20px; } .doc h3 { font-size:14px; margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+</style>
+</head>
+<body>
+<nav aria-label="验证卡列表"><h1>POC 实验台</h1><div id="nav"></div></nav>
+<main id="main"><p class="muted">从左侧选择一张验证卡。</p></main>
+<div id="announce" aria-live="polite" style="position:absolute;left:-9999px"></div>
+<script>
+const state = { topics: [], statusLabels: {}, topic: null, id: null, tab: "record", record: null, gen: 0, timer: null };
+
+// 页面文字只用 textContent 写入；Markdown 由服务端渲染（禁用原始 HTML）后插入
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "on") for (const [ev, fn] of Object.entries(v)) node.addEventListener(ev, fn);
+    else if (v !== false && v != null) node.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat(Infinity)) if (c != null) node.append(c instanceof Node ? c : String(c));
+  return node;
+}
+function badge(status) {
+  return status ? el("span", { class: "badge", style: `background:var(--${status})` }, state.statusLabels[status] || status)
+                : el("span", { class: "badge", style: "background:var(--none)" }, "未开轮");
+}
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+const POST = body => ({ method: "POST", headers: { "Content-Type": "application/json", "X-POC-Runner": "1" }, body: JSON.stringify(body) });
+function q(obj) { return new URLSearchParams(obj).toString(); }
+function showError(target, err) { target.replaceChildren(el("div", { class: "error-box", role: "alert" }, String(err.message || err))); }
+function announce(text) { document.getElementById("announce").textContent = text; }
+// 每次停止轮询都更换编号，请求返回后发现编号已变的旧轮询会自行退出
+function stopPoll() { state.gen++; clearTimeout(state.timer); }
+
+function doc(html) {
+  const node = el("div", { class: "doc" });
+  node.innerHTML = html;
+  // 记录里的附件是相对路径，改为经实验台打开
+  for (const a of node.querySelectorAll("a[href]")) {
+    const href = a.getAttribute("href");
+    if (!/^([a-z]+:|#|\/)/i.test(href)) a.href = `/files/${encodeURIComponent(state.topic)}/${encodeURIComponent(state.id)}/${href}`;
+    a.target = "_blank"; a.rel = "noopener";
+  }
+  return node;
+}
+
+async function loadTopics() {
+  const data = await api("/api/topics");
+  state.topics = data.topics; state.statusLabels = data.round_status;
+  renderNav();
+}
+
+function renderNav() {
+  const nav = document.getElementById("nav");
+  if (!state.topics.length) { nav.replaceChildren(el("p", { class: "muted" }, "poc/ 下还没有带 cards.md 的主题。")); return; }
+  nav.replaceChildren(...state.topics.map(t => el("section", {},
+    el("h2", {}, t.error ? t.topic : `${t.title}（${t.topic}）`),
+    t.error ? el("div", { class: "error-box" }, t.error) : t.cards.map(c => el("button", {
+      "aria-current": String(t.topic === state.topic && c.id === state.id),
+      on: { click: () => { location.hash = `${t.topic}/${c.id}`; } } },
+      el("strong", {}, c.id), el("span", { style: "flex:1" }, c.name),
+      el("span", { class: "muted", title: "已用轮次 / 尝试上限" }, `${c.rounds_used}/${c.max_rounds}`),
+      c.running ? el("span", { class: "badge", style: "background:var(--open)" }, "运行中") : badge(c.latest_round && c.latest_round.status))))));
+}
+
+function route() {
+  stopPoll();
+  const [topic, id] = location.hash.slice(1).split("/").map(decodeURIComponent);
+  Object.assign(state, { topic, id, tab: "record", record: null });
+  renderNav();
+  renderMain();
+}
+
+function paramInput(name, value) {
+  const id = `param-${name}`;
+  let input;
+  if (typeof value === "boolean") { input = el("input", { id, name, type: "checkbox" }); input.checked = value; }
+  else if (typeof value === "number") { input = el("input", { id, name, type: "number", step: "any" }); input.value = value; }
+  else { input = /\n/.test(value) || value.length > 60 ? el("textarea", { id, name }) : el("input", { id, name, type: "text" }); input.value = value; }
+  return [el("label", { for: id }, name), input];
+}
+
+function readParams(form, defaults) {
+  const params = {};
+  for (const [name, def] of Object.entries(defaults)) {
+    const input = form.elements[name];
+    if (typeof def === "boolean") params[name] = input.checked;
+    else if (typeof def === "number") {
+      if (input.value.trim() === "") throw new Error(`参数 ${name} 不能为空`);
+      params[name] = Number(input.value);
+    } else params[name] = input.value;
+  }
+  return params;
+}
+
+async function renderMain() {
+  const main = document.getElementById("main");
+  if (!state.topic || !state.id) { main.replaceChildren(el("p", { class: "muted" }, "从左侧选择一张验证卡。")); return; }
+  let card;
+  try { card = await api(`/api/card?${q({ topic: state.topic, id: state.id })}`); }
+  catch (err) { showError(main, err); return; }
+  const r = card.latest_round;
+  const isOpen = r && r.status === "open";
+  const plan = isOpen ? el("table", {}, el("tbody", {}, [["做法", r.plan.approach], ["依据", r.plan.basis], ["预期", r.plan.expected], ["测量方式", r.plan.method]]
+    .map(([k, v]) => el("tr", {}, el("th", { scope: "row", style: "width:100px" }, k), el("td", {}, v))))) : null;
+
+  const out = el("div", {}, el("p", { class: "muted" }, "运行后在这里显示实时日志。"));
+  const btn = el("button", { class: "primary", type: "submit", disabled: !isOpen }, "运行");
+  const trial = el("input", { type: "checkbox", id: "trial", name: "trial", disabled: !isOpen });
+  const form = el("form", { on: { submit: async e => {
+    e.preventDefault();
+    try {
+      btn.disabled = true;
+      const info = await api("/api/run", POST({ topic: state.topic, id: state.id, params: readParams(form, card.params), note: form.elements.note.value, purpose: form.elements.purpose.value.trim(), trial: trial.checked }));
+      announce(`${state.id} 开始运行`);
+      watch(out, info.log, info.run_id, info.record);
+    } catch (err) { btn.disabled = false; showError(out, err); }
+  } } },
+    Object.keys(card.params).length ? Object.entries(card.params).map(([k, v]) => paramInput(k, v)) : el("p", { class: "muted" }, "这张卡没有可调参数。"),
+    el("label", { for: "purpose" }, "目的", el("span", { class: "muted" }, "（写进文件名，如 冒烟、修复解析）")),
+    el("input", { id: "purpose", name: "purpose", type: "text", required: true, maxlength: "20" }),
+    el("label", { for: "note" }, "本次运行说明", el("span", { class: "muted" }, "（改了什么、为什么）")),
+    el("input", { id: "note", name: "note", type: "text" }),
+    el("label", { class: "inline", for: "trial" }, trial, "试跑（记入本轮并标为试跑，不作为判定依据）"),
+    isOpen ? null : el("p", { class: "muted" }, "没有进行中的轮次，不能运行。试跑和正式运行都需要先由 agent 开新一轮。"),
+    btn);
+
+  const tabs = [["record", "记录"], ["card", "验证卡"]];
+  const panel = el("div", { role: "tabpanel", id: "panel", "aria-labelledby": `tab-${state.tab}` });
+  main.replaceChildren(
+    el("h2", {}, `${card.id} ${card.name}`),
+    el("p", {}, badge(r && r.status), el("span", { class: "muted" }, `　已用 ${card.rounds_used} / ${card.max_rounds} 轮　命令 ${card.command.join(" ")}`)),
+    plan,
+    el("div", { class: "cols" }, el("div", {}, form), out),
+    el("div", { role: "tablist", "aria-label": "验证卡详情" }, tabs.map(([key, label]) =>
+      el("button", { role: "tab", id: `tab-${key}`, "aria-selected": String(state.tab === key), "aria-controls": "panel",
+        on: { click: () => { state.tab = key; renderMain(); } } }, label))),
+    panel);
+  if (state.tab === "card") panel.replaceChildren(doc(card.html));
+  else renderRecords(panel, card);
+  if (card.running) { btn.disabled = true; watch(out, card.running.log, card.running.run_id, card.running.record); }
+}
+
+async function renderRecords(panel, card) {
+  if (!card.records.length) { panel.replaceChildren(el("p", { class: "muted" }, "还没有记录。")); return; }
+  const name = card.records.includes(state.record) ? state.record : card.records[card.records.length - 1];
+  state.record = name;
+  const select = el("select", { id: "record", on: { change: () => { state.record = select.value; renderRecords(panel, card); } } },
+    card.records.map(n => el("option", { value: n, selected: n === name }, `第 ${Number(n.match(/^round-(\d+)\.md$/)[1])} 轮`)));
+  const body = el("div", {});
+  panel.replaceChildren(el("label", { for: "record" }, "查看记录"), select, body);
+  try { body.replaceChildren(doc((await api(`/api/record?${q({ topic: state.topic, id: state.id, name })}`)).html)); }
+  catch (err) { showError(body, err); }
+}
+
+// 日志按字节偏移增量读取；运行结束后刷新整页，显示新写入的记录
+function watch(out, logFile, runId, record) {
+  stopPoll();
+  const gen = state.gen;
+  const pre = el("pre", { "aria-label": "运行日志" });
+  const cancel = el("button", { class: "link", on: { click: async () => {
+    try { await api("/api/cancel", POST({ topic: state.topic, id: state.id })); } catch (err) { showError(head, err); }
+  } } }, "终止运行");
+  const head = el("p", {}, el("span", { class: "badge", style: "background:var(--open)" }, "运行中"), ` ${runId}　`, cancel);
+  out.replaceChildren(head, pre);
+  let offset = 0;
+  const base = { topic: state.topic, id: state.id, file: logFile };
+  const tick = async () => {
+    try {
+      const log = await api(`/api/log?${q({ ...base, offset })}`);
+      if (gen !== state.gen) return;
+      pre.append(log.text); offset = log.offset; pre.scrollTop = pre.scrollHeight;
+      const card = await api(`/api/card?${q({ topic: state.topic, id: state.id })}`);
+      if (gen !== state.gen) return;
+      if (card.running && card.running.run_id === runId) { state.timer = setTimeout(tick, 1000); return; }
+      announce(`${state.id} 运行结束`);
+      state.record = record;
+      await loadTopics();
+      await renderMain();
+    } catch (err) { if (gen === state.gen) showError(head, err); }
+  };
+  tick();
+}
+
+window.addEventListener("hashchange", route);
+loadTopics().then(route).catch(err => showError(document.getElementById("main"), err));
+</script>
+</body>
+</html>
