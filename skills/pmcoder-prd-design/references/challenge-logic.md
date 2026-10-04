@@ -2,7 +2,7 @@
 
 任务 ID：`logic-stress-tester`。走查状态流转、规则冲突与异常路径，找出文档没写到的隐含决策点。
 
-共用规则见 [challenge-protocol.md](challenge-protocol.md)，本文件只写差异部分。
+共用规则见 [challenge-protocol.md](references/challenge-protocol.md)，本文件只写差异部分。
 
 ## 输入侧重
 

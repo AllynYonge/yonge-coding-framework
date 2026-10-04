@@ -2,7 +2,7 @@
 
 任务 ID：`solution-prosecutor`。质询方案与问题之间的因果关系是否成立。
 
-共用规则见 [challenge-protocol.md](challenge-protocol.md)，本文件只写差异部分。
+共用规则见 [challenge-protocol.md](references/challenge-protocol.md)，本文件只写差异部分。
 
 ## 输入侧重
 

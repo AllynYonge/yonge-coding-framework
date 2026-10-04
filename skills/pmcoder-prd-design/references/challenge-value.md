@@ -2,7 +2,7 @@
 
 任务 ID：`value-auditor`。质询需求的价值主张与投入是否合理。精简触发（"砍到 MVP""资源有限"）时只派发本维度。
 
-共用规则见 [challenge-protocol.md](challenge-protocol.md)，本文件只写差异部分。
+共用规则见 [challenge-protocol.md](references/challenge-protocol.md)，本文件只写差异部分。
 
 ## 输入侧重
 
