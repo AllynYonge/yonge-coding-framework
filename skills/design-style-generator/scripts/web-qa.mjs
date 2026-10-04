@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// web-qa.mjs — 用本机 Chrome 自检 design-styles/web/showcase.html。
+// web-qa.mjs — 用本机 Chrome 自检 design-styles/<slug>/web/showcase.html。
 // 用法：node web-qa.mjs <风格目录> [--flows <流程文件>] [--page <相对风格目录的 html 路径>] [--direction <方向名>]
 //   默认页面 web/showcase.html；默认流程文件 web/qa-flows.mjs（存在时自动运行）。
 //   --direction：检查展示页里的某个衍生方向，用 ?direction=<方向名> 打开页面，产出写在 build/qa/<方向名>/。

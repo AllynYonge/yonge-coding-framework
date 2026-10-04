@@ -289,17 +289,17 @@
 涉及文件：`src/components/LoginForm.tsx`, `src/components/FormInput.tsx`
 完成标志：表单组件可独立渲染，输入验证反馈正常
 
-- [ ] 2.1 实现表单输入组件（标签、输入框、错误提示、Tailwind 样式） → specs/login/spec.md :: "LoginForm"
-- [ ] 2.2 实现登录表单组件（邮箱/密码输入、客户端验证、提交按钮、Loading 状态） → specs/login/spec.md :: "登录表单"
+- [ ] 2.1 实现表单输入组件（标签、输入框、错误提示、Tailwind 样式） → specs/login/spec.md :: "LoginForm.email"
+- [ ] 2.2 实现登录表单组件（邮箱/密码输入、客户端验证、提交按钮、Loading 状态） → specs/login/spec.md :: "LoginForm.submit", specs/login/prototype.html :: "PAGE-001@submitting"
 
 ## 3. 登录页面与状态管理
 
 涉及文件：`src/pages/Login.tsx`, `src/store/auth.ts`, `src/router/index.tsx`
 完成标志：登录页面可渲染，Mock 登录流程可走通（输入→提交→跳转）
 
-- [ ] 3.1 实现认证状态管理（Token 存储、登录/登出 action、认证状态查询），使用 Mock Token → specs/login/spec.md :: "认证状态"
-- [ ] 3.2 实现登录页面（组合表单组件、调用 Mock API、处理成功/失败响应、Tailwind 布局） → specs/login/spec.md :: "LoginPage"
-- [ ] 3.3 实现路由守卫（未认证重定向到登录页、登录后跳转回原页面），使用 Mock 认证状态 → specs/login/spec.md :: "路由守卫"
+- [ ] 3.1 实现认证状态管理（Token 存储、登录/登出 action、认证状态查询），使用 Mock Token → specs/login/spec.md :: "状态流转"
+- [ ] 3.2 实现登录页面（组合表单组件、调用 Mock API、处理成功/失败响应、Tailwind 布局） → specs/login/spec.md :: "E-LF-01", specs/login/prototype.html :: "PAGE-001@default"
+- [ ] 3.3 实现路由守卫（未认证重定向到登录页、登录后跳转回原页面），使用 Mock 认证状态 → specs/login/spec.md :: "页面生命周期与系统事件"
 
 ## 4. 前端验证
 

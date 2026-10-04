@@ -18,7 +18,7 @@
 
 ## {{unit-id-1}}
 
-<!-- 从 specs/{{unit-id-1}}/spec.md 精简提取 -->
+<!-- 功能清单取自 proposal.md（第五章 5.1 中映射到本单元的能力），关键业务规则取自 specs/{{unit-id-1}}/spec.md 的业务规则章节 -->
 
 **概述**：{{one-line-summary}}
 

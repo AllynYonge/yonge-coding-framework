@@ -112,7 +112,7 @@ metadata:
 
 **4b. 映射功能实现单元并确定模块目录**
 
-读取 `pmcoder-prd-design/references/capability-naming.md`，按命名规范将识别到的功能入口映射为功能实现单元：
+读取 `pmcoder-prd-design/templates/biz-design/capability-naming.md`，按命名规范将识别到的功能入口映射为功能实现单元：
 
 - 格式：`{domain}-{dev-type}-{feature}`
 - `view` 类型：对应页面/组件级功能
@@ -243,16 +243,16 @@ metadata:
 ---
 
 **ui-wireframe.md 生成规则**：
-- 使用 `references/ui-wireframe.md` 模板
+- 使用 `references/ui-wireframe.md` 模板。逆向推导时还没有 view 规范和交互原型，每个 view 单元一律按模板「原型缺失」写法生成，来源写「代码逆向推导」
 - **变更历史表**：来源变更填 `init-from-codebase`
 - **概述**：从路由定义和组件结构推导该模块的 UI 整体布局说明（页面间导航关系、全局布局约束）
-- **页面章节**：为该模块下每个 view 类型实现单元对应的页面/弹窗创建 `## {page-name} ({page-id})` 章节
+- **单元章节**：为该模块下每个 view 类型实现单元创建 `## {unit-id}` 章节，章节内每个页面或状态一个 `### {page-name} · {state}` 子章节
   - 从路由/组件代码中推导页面名称和路径
-  - `来源` 行标注「代码逆向推导」
   - **生成 ASCII 线框图**：从组件代码中识别页面的主要区域组成（header、sidebar、table、form、modal、list、card 等），按代码中的布局结构（flex/grid/嵌套关系）推导空间位置，生成 ASCII 线框图
   - 线框图精度要求：反映主要区域的相对位置和嵌套关系即可，不需要精确到像素级交互细节
   - 在线框图下方标注布局说明（从代码中的 CSS/样式类推导尺寸、间距、响应式断点等，无法推导的标注「待确认」）
   - 多种页面状态（常规、空状态、加载中等）：如代码中有明确的条件渲染分支，为每种状态生成独立的 `###` 子章节线框图；无法识别的状态不强制生成
+- 在「后续建议」第 4 条中保留生成交互原型的提示
 - 若该模块下无 view 类型实现单元，跳过生成
 
 ### Step 7: 更新功能索引
@@ -309,7 +309,7 @@ metadata:
 1. 检查并补充架构文档中标注「待确认」的内容
 2. 检查 ipc.md / api.md 中的接口类型推导是否准确
 3. 检查 data-model.md 中的实体字段和关系是否完整
-4. 使用 pmcoder-tech-spec 为各功能实现单元生成完整的实现规范
+4. 使用 pmcoder-tech-spec 为各功能实现单元生成完整的实现规范（view 单元同时生成交互原型，再用 openspec-sync-specs 替换 ui-wireframe.md 中的 ASCII 草图）
 5. 使用 pmcoder5 补充/完善接口规约
 6. 使用 pmcoder4 补充/完善数据模型文档
 ```
@@ -357,4 +357,4 @@ metadata:
 - Domain 分组不明确时，必须使用 AskUserQuestion 询问用户
 - 架构推导结果与用户确认有重大偏差时，重新推导后再生成文档
 - 目录不存在时自动创建（`openspec/specs/architecture/`、`openspec/specs/features/`、`openspec/specs/changelog/PR-change/`）
-- 功能实现单元命名遵循 `{domain}-{dev-type}-{feature}` 规范，详见 `pmcoder-prd-design/references/capability-naming.md`
+- 功能实现单元命名遵循 `{domain}-{dev-type}-{feature}` 规范，详见 `pmcoder-prd-design/templates/biz-design/capability-naming.md`

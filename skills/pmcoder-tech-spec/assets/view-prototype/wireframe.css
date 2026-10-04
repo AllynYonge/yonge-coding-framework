@@ -1,0 +1,58 @@
+/* 线框画面样式：由 build-view-spec.mjs 写入 prototype.html 的 #wireframe-style，浏览器中的 Tailwind 运行时编译 */
+/* 不引入 preflight：它会重置「规范文档」标签页的标题、列表和表格样式 */
+@layer theme, components, utilities;
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
+
+/* 线框只用灰度；容器断点 @7xl=1280、@8xl=1440、@9xl=1920，对应查看器顶栏的视口切换 */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-gray-50: #f6f8fa;
+  --color-gray-100: #eceff2;
+  --color-gray-200: #dde2e7;
+  --color-gray-300: #d0d7de;
+  --color-gray-400: #afb8c1;
+  --color-gray-500: #8c959f;
+  --color-gray-600: #656d76;
+  --color-gray-700: #57606a;
+  --color-gray-800: #32383f;
+  --color-gray-900: #24292f;
+  --container-8xl: 90rem;
+  --container-9xl: 120rem;
+}
+
+/* 跨原型共用的线框基础组件；页面布局一律用 Tailwind 工具类 */
+/* 外框用 ring 画边线：border 会占用宽度，使 1920 视口下容器只有 1918，@9xl 不生效 */
+@layer components {
+  /* 页面外框高度由内容决定：固定 min-height 会在内容不足时于框内留下大片空白 */
+  .wf-app { @apply @container overflow-hidden rounded-xl bg-white text-sm text-gray-900 ring-1 ring-gray-400; }
+  .wf-header { @apply flex h-14 items-center gap-3 border-b border-gray-300 px-6; }
+  .wf-body { @apply flex flex-col gap-4 p-6; }
+  .wf-stage { @apply @container flex items-center justify-center rounded-xl bg-gray-300 text-sm text-gray-900 ring-1 ring-gray-400; height: var(--vw-min-h, 1080px); }
+  .wf-modal { @apply w-[560px] rounded-xl bg-white shadow-2xl; }
+  .wf-modal-head { @apply flex h-14 items-center gap-2 border-b border-gray-300 px-5 font-semibold; }
+  .wf-modal-body { @apply flex flex-col gap-4 px-5 py-6; }
+  .wf-modal-foot { @apply flex justify-end gap-2 border-t border-gray-300 px-5 py-3; }
+
+  .wf-btn { @apply inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-gray-500 bg-white px-3 text-[13px] text-gray-900; }
+  .wf-btn.primary { @apply border-gray-900 bg-gray-900 text-white; }
+  .wf-btn.dashed { @apply border-dashed text-gray-600; }
+  .wf-btn.sm { @apply h-6 px-2 text-xs; }
+  .wf-btn.is-disabled { @apply opacity-40; }
+  .wf-x { @apply inline-flex size-6 items-center justify-center rounded text-gray-600; }
+  .wf-x.is-disabled { @apply opacity-35; }
+  .wf-input, .wf-select { @apply flex h-8 items-center rounded-md border border-gray-500 bg-white px-3 text-[13px]; }
+  .wf-select::after { @apply ml-auto text-gray-600; content: "▾"; }
+  .wf-input.is-readonly { @apply bg-gray-50 text-gray-600; }
+  .wf-input.is-error { @apply border-2 border-gray-900; }
+
+  .wf-tag { @apply rounded-full border border-gray-500 px-2 py-px text-[11px] text-gray-600; }
+  .wf-warn { @apply border-l-[3px] border-gray-700 bg-gray-50 px-3 py-1 text-xs; }
+  .wf-tipwrap { @apply relative inline-flex; }
+  .wf-tip { @apply absolute right-0 top-[calc(100%+8px)] z-10 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white; }
+  .wf-thumb { @apply flex h-20 items-center justify-center rounded bg-gray-200 text-xs text-gray-600; }
+  .wf-progress { @apply h-2 flex-1 overflow-hidden rounded bg-gray-100; }
+  .wf-progress > i { @apply block h-full bg-gray-700; }
+  .wf-skeleton { @apply rounded-lg bg-linear-to-r from-gray-100 via-gray-50 to-gray-100; }
+}

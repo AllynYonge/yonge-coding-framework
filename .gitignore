@@ -1,4 +1,5 @@
 .DS_Store
+node_modules/
 # qa-browser skill - generated files
 pmcoder1-requirement-proposal-workspace
 *.pyc

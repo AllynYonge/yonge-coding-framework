@@ -1,6 +1,6 @@
 ---
 name: openspec-sync-specs
-description: 将变更目录下的规划产物同步到主要 specs，包括：项目与系统架构同步、功能模块目录创建/更新（需求、架构、接口、数据模型、线框图）、功能索引维护及变更日志生成。当用户希望同步变更、合入 specs 或更新功能模块时使用。触发词包括："openspec sync"、"opsx sync"、"同步变更"、"合入 specs"、"更新功能模块"、"sync changes"。
+description: 将变更目录下的规划产物同步到主要 specs，包括：项目与系统架构同步、功能模块目录创建/更新（需求、架构、接口、数据模型、交互原型）、功能索引维护及变更日志生成。当用户希望同步变更、合入 specs 或更新功能模块时使用。触发词包括："openspec sync"、"opsx sync"、"同步变更"、"合入 specs"、"更新功能模块"、"sync changes"。
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: 需要 openspec CLI。
@@ -30,7 +30,7 @@ metadata:
 **术语约定**：
 - **`<planningHome.root>`**：由 `openspec status --change "<name>" --json` 解析出的规划体系根路径。所有主要规范均位于 `<planningHome.root>/openspec/specs/` 下，严禁使用硬编码的代码仓库相对路径。
 - **功能实现单元（Feature-Impl-Unit）**：从业务能力映射而来的最小架构实现边界，ID 格式为 `{domain}-{dev-type}-{feature}`。
-- **功能模块（Feature Module）**：按 Domain 分组的目录，位于 `<planningHome.root>/openspec/specs/features/{module}/`，包含该域下所有功能实现单元的需求、架构、接口、数据模型与线框图文件。
+- **功能模块（Feature Module）**：按 Domain 分组的目录，位于 `<planningHome.root>/openspec/specs/features/{module}/`，包含该域下所有功能实现单元的需求、架构、接口、数据模型与交互原型文件。
 - **功能模块目录命名**：使用实现单元 ID 中的 Domain 部分，采用 kebab-case 多段语义化命名（如 `project-management`、`video-export`、`smart-monitor`），避免使用过于笼统的单字命名，也不超过 4 段。
 
 **输入**：在调用后可选择指定变更名称（例如 `/opsx:sync add-auth` 或 `$openspec-sync-specs add-auth`）。若省略，检查是否能从对话上下文中推断。若模糊或不明确，你必须提示用户选择可用的变更。
@@ -66,7 +66,7 @@ metadata:
    提取 JSON 中的 `planningHome.root` 和 `changeRoot`。
    所有产物均指向 `<planningHome.root>/openspec/specs/` 目录。
 
-   扫描 `<changeRoot>/` 下的所有文件（`proposal.md`、`specs/*/spec.md`、`ipc.md`、`data-model.md` 等），确认可用的源文件。
+   扫描 `<changeRoot>/` 下的所有文件（`proposal.md`、`specs/*/spec.md`、`specs/*/prototype.html`、`ipc.md`、`data-model.md` 等），确认可用的源文件。
 
    **架构信息来源**：由 `pmcoder-prd-design` 生成的 `proposal.md` 第五章「功能拆解与架构方案」即架构来源（5.1 实现单元拆解、5.2~5.5 架构方案、5.6 架构影响分析）。下文统称「架构来源」。
 
@@ -109,11 +109,11 @@ metadata:
 
    | 模块文件 | 来源工件 | 必须读取的模板 | 内容与生成原则 |
    |---|---|---|---|
-   | `requirement.md` | `proposal.md` + 各单元 `spec.md` | `references/requirement.md` | **需求概要 + 功能清单**：顶部为模块需求概要；其下每个单元一个 `## {unit-id}` 章节，精简提取功能清单表格（含关键业务规则、优先级、来源链接），变更类型固定使用「新增/增强/修改」 |
+   | `requirement.md` | `proposal.md`（能力清单、各能力详述、第五章 5.1 实现单元拆解）+ 各单元 `spec.md` | `references/requirement.md` | **需求概要 + 功能清单**：顶部为模块需求概要；其下每个单元一个 `## {unit-id}` 章节，功能清单从 proposal 中映射到该单元的能力提取，关键业务规则取自 view 规范 §4 或 service 规范的业务规则，变更类型固定使用「新增/增强/修改」 |
    | `feature-arch.md` | 架构来源（proposal.md 5.2~5.5）+ 变更工件 | `references/feature-arch.md` | **模块级架构全貌**：完整提取该模块的架构信息，包括数据流、进程通信、状态管理等 |
    | `api.md` 或 `ipc.md` | `<changeRoot>/` 下的 `ipc.md` / `api.md` | `references/feature-ipc.md` | **模块级接口全貌**：完整提取接口定义，包括 channel、请求/响应载荷、事件定义 |
    | `data-model.md` | `<changeRoot>/data-model.md` | `references/feature-data-model.md` | **模块级数据全貌**：完整提取该模块使用的实体定义、关系、字段、枚举 |
-   | `ui-wireframe.md` | 各 view 类型单元的 `spec.md` §6 | `references/ui-wireframe.md` | **线框图汇总**：扫描所有 view 类型实现单元的页面原型，提取纯 ASCII 线框图并按页面/弹窗分组；若无 view 单元则跳过 |
+   | `ui-wireframe.md` | 各 view 类型单元的 `prototype.html` 与 `spec.md` §1、§3.3 | `references/ui-wireframe.md` | **原型索引**：把每个 view 单元的 `prototype.html` 原样复制到 `{module}/prototypes/{unit-id}.html`（已存在则覆盖），再按模板列出页面和状态画面，链接到副本；若无 view 单元则跳过 |
 
    **源文件缺失降级处理**：
    - `proposal.md` 和 `specs/*/spec.md` 均不存在 → 跳过 `requirement.md` 生成
@@ -121,6 +121,7 @@ metadata:
    - `ipc.md` / `api.md` 不存在 → 跳过 `ipc.md` / `api.md` 生成
    - `data-model.md` 不存在 → 跳过 `data-model.md` 生成
    - 该模块下无 view 类型实现单元 → 跳过 `ui-wireframe.md` 生成
+   - view 单元缺少 `prototype.html` → `ui-wireframe.md` 中该单元按模板「原型缺失」写法生成，并在总结中提示用 `pmcoder-tech-spec` 补齐；已有的「原型缺失」章节在本次同步带来原型时替换为原型表格
 
    **合并规则**：
    - 文件已存在时，智能整合（保留已有内容，追加/更新本次变更涉及的部分，更新文件末尾的「变更历史」表格）；
@@ -187,7 +188,7 @@ metadata:
   - `specs/architecture/system/system-arch-spec.md` — 更新了 §3 数据存储
 
 已创建/更新功能模块：
-  - `specs/features/project-management/` — requirement.md（含 2 个实现单元）、feature-arch.md、ipc.md、data-model.md、ui-wireframe.md（含 3 个页面线框图）
+  - `specs/features/project-management/` — requirement.md（含 2 个实现单元）、feature-arch.md、ipc.md、data-model.md、ui-wireframe.md（索引 2 份原型、15 个状态画面）、prototypes/（2 份）
   - `specs/features/video-export/` — requirement.md（含 2 个实现单元）、feature-arch.md、ipc.md、data-model.md
 
 全局功能索引：

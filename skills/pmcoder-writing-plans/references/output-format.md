@@ -49,8 +49,16 @@
 ## 规范引用格式
 
 ```
-→ specs/mixer-view-editor/spec.md :: "ClipItem（ClipItem）", ipc.md :: "project.moveClip"
+→ specs/mixer-view-editor/spec.md :: "ClipItem.delete", ipc.md :: "project.moveClip"
 ```
+
+view 单元的锚点取法：
+
+| 任务内容 | 锚点 |
+|:---|:---|
+| 实现某个组件的界面 | `spec.md` §6 的标注编号（如 `"ClipItem.delete"`），加 `prototype.html :: "PAGE-001@ready"` 作为布局参考 |
+| 实现操作或数据更新 | `spec.md` §7 的事件编号（如 `"E-CI-03"`）或「页面生命周期与系统事件」 |
+| 实现状态管理 | `spec.md` 的「状态流转」或「组件契约」 |
 
 ## 技能委派格式
 

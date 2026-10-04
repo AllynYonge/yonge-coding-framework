@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// tokens-convert.mjs — 把 design-styles/tokens.json 转成 CSS 变量、Tailwind v4 主题、pencil 变量，并做结构与对比度校验。
-// 用法：node tokens-convert.mjs <风格目录>
+// tokens-convert.mjs — 把 design-styles/<slug>/tokens.json 转成 CSS 变量、Tailwind v4 主题、pencil 变量，并做结构与对比度校验。
+// 用法：node tokens-convert.mjs <风格目录>（如 design-styles/blueprint-console，每个风格单独运行一次）
 // 无第三方依赖。结构约定见 ../references/tokens-schema.md。
 // 退出码：0 通过（可能有警告）；1 有错误（只写 report.md，不写其他产物）；2 用法或文件错误。
 

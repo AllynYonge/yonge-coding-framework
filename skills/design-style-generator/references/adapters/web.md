@@ -1,12 +1,12 @@
 # 网页转换规则
 
-从 `style-spec.md` + `build/` 生成网页产物。CSS 变量和 Tailwind 主题已由脚本生成（`build/tokens.css`、`build/tailwind-theme.css`），这里只需要做 `web/showcase.html`：一个把这个风格的组件、交互状态、骨架和流程真实跑起来的展示页。
+从 `style-spec.md` + `build/` 生成网页产物。CSS 变量和 Tailwind 主题已由脚本生成（`build/tokens.css`、`build/tailwind-theme.css`），这里只需要做 `web/showcase.html`：一个把这个风格的组件、交互状态、骨架和流程真实跑起来的展示页。路径都相对风格目录 `design-styles/<slug>/`，每个风格一个展示页，放在自己风格目录的 `web/` 下。
 
 **直接从规范生成，不要用 pencil 的 `Export` 导出。** 导出的结果没有交互状态，而且会带上 pencil 的排版限制。
 
 ## 1. 文件要求
 
-- 单个 HTML 文件，通过 `<link rel="stylesheet" href="../build/tokens.css">` 引用变量，页面自己的样式写在 `<style>` 里。不引入 CSS 框架，脚本用原生 JavaScript，尽量少。
+- 单个 HTML 文件，通过 `<link rel="stylesheet" href="../build/tokens.css">` 引用本风格自己的变量（不要引用其他风格目录里的文件），页面自己的样式写在 `<style>` 里。不引入 CSS 框架，脚本用原生 JavaScript，尽量少。
 - 字体用 Google Fonts 加载，包括规范指定的中文字体。
 - **所有**颜色、字号、字重、行高、圆角、间距、描边、阴影、动效时长和缓动都用 `var(--ds-*)`。需要的值没有时，先加进 `tokens.json` 并重跑脚本。
 - 能直接双击用 `file://` 打开。
@@ -46,8 +46,10 @@ SKILL.md 第 3 步的代表页只做第 4、5 部分，第 5 步再补第 1～3 
 写完后运行自检脚本：
 
 ```bash
-node <skill-dir>/scripts/web-qa.mjs design-styles
+node <skill-dir>/scripts/web-qa.mjs design-styles/<slug>
 ```
+
+多个风格时，每个风格目录单独运行一次，结果写在各自的 `build/qa/`。
 
 有衍生方向时，每个方向单独检查一次，加 `--direction <方向名>`。脚本用 `?direction=<方向名>` 打开页面，截图和报告写在 `build/qa/<方向名>/`。方向覆盖块里的 `--ds-…` 是变量定义，脚本不算作写死数值。
 
@@ -68,3 +70,4 @@ node <skill-dir>/scripts/web-qa.mjs design-styles
 - **改了控件样子、交互方式的方向**：页面结构不变，样式写成 `html[data-direction="<方向名>"] .<类名>{…}`，同样只用 `var(--ds-*)`。
 - **改了页面结构的方向**：这个方向的骨架和流程单独写一份，外层包一个 `<div data-direction-view="<方向名>">`，原有内容包在 `data-direction-view="base"` 里。切换时给不匹配的块加 `hidden`。不同方向里的元素 `id` 不能重复。
 - **选定后整理**：把选中方向的值写回 `tokens.json` 并重跑脚本，删掉它的覆盖块，把它的专属样式和结构改成默认样式。没选中的方向是否删除，先问用户；只剩一个方向时，去掉切换条、`body::after` 补的空白、`data-direction` 和 `data-direction-view`。
+- **另存为新风格**：用户选择把某个方向另存时，新建风格目录，用这个方向的值写它的 `tokens.json`（`meta.slug` 换成新名字）并重跑脚本。把原 `showcase.html` 复制到新风格目录的 `web/` 下，在副本里只保留这个方向：删掉它的覆盖块（值已经在新 tokens 里），把它的专属样式和结构改成默认样式，删掉其他方向和切换条，页头改成新风格的名字。原 `showcase.html` 里这个方向的代码是否删除，先问用户。两个风格目录都重新运行一次自检脚本。

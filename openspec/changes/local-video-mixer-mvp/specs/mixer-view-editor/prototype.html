@@ -1,0 +1,1155 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mixer-view-editor · 交互原型</title>
+<style id="viewer-style">/* 查看器：外框、标注、文档 */
+:root {
+  --ink: #1f2328;
+  --muted: #656d76;
+  --line: #d0d7de;
+  --fill: #f6f8fa;
+  --paper: #ffffff;
+  --desk: #e9ebee;
+  --accent: #0a5bd8;
+  --accent-soft: #e8f0fd;
+  --open: #9a6700;
+  --open-soft: #fff8c5;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--desk);
+}
+/* 按钮与 code 的重置放进最先声明的层，优先级低于 wireframe.css 的 Tailwind 层，避免覆盖画面中 .wf-btn 的颜色 */
+@layer vw-base {
+  button { font: inherit; color: inherit; }
+  code { font-family: var(--mono); font-size: 0.92em; }
+}
+a.vw-id { color: var(--accent); text-decoration: none; font-family: var(--mono); font-size: 0.92em; white-space: nowrap; }
+a.vw-id:hover { text-decoration: underline; }
+mark.vw-open { background: var(--open-soft); color: var(--open); border-radius: 3px; padding: 0 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.vw-top {
+  position: sticky; top: 0; z-index: 30;
+  height: 52px; display: flex; align-items: center; gap: 20px; padding: 0 20px;
+  background: var(--paper); border-bottom: 1px solid var(--line);
+}
+.vw-unit { font-family: var(--mono); font-size: 13px; }
+.vw-tabs { display: flex; gap: 4px; background: var(--fill); padding: 3px; border-radius: 8px; }
+.vw-tabs button { border: 0; background: none; padding: 5px 14px; border-radius: 6px; cursor: pointer; color: var(--muted); }
+.vw-tabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.vw-spacer { flex: 1; }
+.vw-hint { color: var(--muted); font-size: 12px; }
+.vw-toggle { border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+.vw-toggle[aria-pressed="false"] { color: var(--muted); }
+
+body[data-tab="doc"] .vw-shell, body[data-tab="proto"] .vw-docwrap { display: none; }
+
+.vw-shell { position: relative; display: grid; grid-template-columns: 232px minmax(0, 1fr) 380px; height: calc(100vh - 52px); transition: grid-template-columns 0.2s ease; }
+body.vw-hide-nav .vw-shell { grid-template-columns: 0 minmax(0, 1fr) 380px; }
+body.vw-hide-panel .vw-shell { grid-template-columns: 232px minmax(0, 1fr) 0; }
+body.vw-hide-nav.vw-hide-panel .vw-shell { grid-template-columns: 0 minmax(0, 1fr) 0; }
+body.vw-hide-nav .vw-nav, body.vw-hide-panel .vw-panel { visibility: hidden; padding: 0; border: 0; }
+
+/* 侧栏收起按钮与边缘唤出把手 */
+.vw-side-close { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 4px; }
+.vw-side-close:hover { background: var(--fill); color: var(--ink); }
+.vw-nav-tools { display: flex; justify-content: flex-end; margin: -6px 0 6px; }
+.vw-handle {
+  position: absolute; top: 16px; z-index: 20; display: none;
+  writing-mode: vertical-rl; padding: 10px 4px; font-size: 12px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--paper); color: var(--muted);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.vw-handle:hover { color: var(--ink); }
+.vw-handle-nav { left: 0; border-left: 0; border-radius: 0 6px 6px 0; }
+.vw-handle-panel { right: 0; border-right: 0; border-radius: 6px 0 0 6px; }
+body.vw-hide-nav .vw-handle-nav, body.vw-hide-panel .vw-handle-panel { display: block; }
+.vw-nav { overflow: auto; background: var(--paper); border-right: 1px solid var(--line); padding: 16px 10px; }
+.vw-nav section + section { margin-top: 18px; }
+.vw-nav h3 { margin: 0 8px 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.vw-nav h3 span { font-family: var(--mono); font-weight: 400; margin-right: 6px; }
+.vw-scene-btn {
+  width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  border: 0; background: none; text-align: left; padding: 7px 10px; border-radius: 6px; cursor: pointer;
+  font-size: 12px; color: var(--muted);
+}
+.vw-scene-btn:hover { background: var(--fill); color: var(--ink); }
+.vw-scene-btn[aria-current="true"] { background: var(--accent-soft); color: var(--ink); }
+.vw-scene-btn code { color: var(--muted); font-size: 11px; }
+
+.vw-stage { display: flex; flex-direction: column; overflow: auto; padding: 20px; min-height: 0; }
+/* margin:auto 在空间富余时把画面居中，画面高于舞台时退化为 0，保证纵向能滚到顶部 */
+#scenes { margin: auto; }
+#scenes .scene { display: none; position: relative; width: max-content; margin: 0 auto; }
+#scenes .scene.is-active { display: block; }
+
+.vw-marker {
+  position: absolute; z-index: 10; width: 18px; height: 18px; padding: 0;
+  transform: translate(-50%, -60%);
+  border: 1.5px solid var(--paper); border-radius: 50%;
+  background: var(--accent); color: #fff; font: 600 10px/15px var(--mono); text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.vw-marker:hover { transform: translate(-50%, -60%) scale(1.2); }
+.vw-marker.is-selected { background: var(--ink); transform: translate(-50%, -60%) scale(1.25); }
+body.vw-hide-markers .vw-marker { display: none; }
+[data-anno].vw-hit { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+[data-anno].vw-hover { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+.vw-panel { overflow: auto; background: var(--paper); border-left: 1px solid var(--line); }
+.vw-panel-head { position: sticky; top: 0; z-index: 2; background: var(--paper); padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+.vw-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.vw-panel-head h2 { margin: 2px 0 6px; font-size: 16px; }
+.vw-states { font-size: 12px; color: var(--muted); }
+.vw-states p { margin: 0; }
+.vw-panel-tools { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.vw-panel-tools button { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font-size: 12px; }
+
+/* 页面折叠导航 */
+.vw-nav-group { margin-bottom: 10px; }
+.vw-nav-group summary {
+  list-style: none; display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer; user-select: none;
+  font-size: 14px; font-weight: 600; color: var(--ink);
+}
+.vw-nav-group summary::-webkit-details-marker { display: none; }
+.vw-nav-group summary:hover { background: var(--fill); color: var(--ink); }
+.vw-nav-group summary .vw-nav-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-nav-group summary .vw-nav-title span { font-family: var(--mono); font-weight: 400; color: var(--muted); margin-right: 6px; }
+.vw-nav-group summary .vw-nav-arrow { flex: none; font-size: 10px; transition: transform 0.15s ease; color: var(--muted); }
+.vw-nav-group[open] summary .vw-nav-arrow { transform: rotate(90deg); }
+.vw-nav-group .vw-nav-list { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding-left: 4px; }
+
+/* 控件组折叠面板 */
+.vw-comp-group { border-bottom: 1px solid var(--line); }
+.vw-comp-head {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; border: 0; background: var(--fill); text-align: left;
+  padding: 8px 16px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted);
+}
+.vw-comp-head:hover { background: #eef2f6; color: var(--ink); }
+.vw-comp-head .vw-comp-title { display: flex; align-items: center; gap: 6px; }
+.vw-comp-head .vw-comp-title code { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink); }
+.vw-comp-head .vw-comp-arrow { font-size: 10px; transition: transform 0.15s ease; }
+.vw-comp-group.is-open .vw-comp-head .vw-comp-arrow { transform: rotate(90deg); }
+.vw-comp-body { display: none; }
+.vw-comp-group.is-open .vw-comp-body { display: block; }
+
+/* 业务规则 Tippop 悬停浮窗 */
+.vw-popover {
+  position: fixed; z-index: 100; width: 340px; max-width: calc(100vw - 32px);
+  background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08); padding: 12px 14px;
+  font-size: 13px; color: var(--ink); display: flex; flex-direction: column; gap: 8px;
+  pointer-events: auto; animation: vw-pop-in 0.15s ease-out;
+}
+@keyframes vw-pop-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.vw-popover-head { display: flex; align-items: center; justify-content: space-between; }
+.vw-popover-head h4 { margin: 0; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.vw-popover-head .vw-x { cursor: pointer; width: 20px; height: 20px; font-size: 14px; border: 0; background: none; }
+.vw-popover-body { font-size: 12.5px; line-height: 1.5; color: var(--ink); max-height: 240px; overflow-y: auto; }
+.vw-popover-body strong { color: #0969da; }
+.vw-popover-foot { display: flex; justify-content: flex-end; padding-top: 6px; border-top: 1px solid var(--line); }
+.vw-popover-foot .vw-btn { font-size: 12px; height: 26px; padding: 0 10px; color: var(--accent); }
+
+.vw-item { border-bottom: 1px solid var(--line); }
+.vw-item.is-selected { background: var(--accent-soft); }
+.vw-item-head {
+  width: 100%; display: grid; grid-template-columns: 24px 1fr; column-gap: 10px; row-gap: 1px; align-items: center;
+  border: 0; background: none; text-align: left; padding: 10px 18px; cursor: pointer;
+}
+.vw-item-head .vw-num { grid-row: span 2; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font: 600 11px/22px var(--mono); text-align: center; }
+.vw-item-head code { color: var(--muted); font-size: 11px; }
+.vw-item-body { display: none; padding: 0 18px 14px 52px; font-size: 13px; }
+.vw-item.is-open .vw-item-body { display: block; }
+.vw-item dl { margin: 0; display: grid; grid-template-columns: 64px 1fr; gap: 4px 10px; }
+.vw-item dt { color: var(--muted); }
+.vw-item dd { margin: 0; }
+.vw-item dd p, .vw-ref p { margin: 0; }
+.vw-ref { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.vw-ref h4 { margin: 0 0 6px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+.vw-ref.is-rule { border-style: dashed; }
+
+.vw-docwrap { display: grid; grid-template-columns: 240px minmax(0, 1040px); justify-content: center; gap: 24px; padding: 24px; }
+.vw-toc { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 100px); overflow: auto; font-size: 13px; }
+.vw-toc a { display: block; padding: 3px 8px; color: var(--muted); text-decoration: none; border-radius: 4px; }
+.vw-toc a:hover { background: var(--paper); color: var(--ink); }
+.vw-toc a.l3 { padding-left: 22px; font-size: 12px; }
+.vw-doc { background: var(--paper); border-radius: 10px; padding: 40px 56px 64px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06); }
+.vw-doc h1 { font-size: 24px; margin-top: 0; }
+.vw-doc h2 { font-size: 19px; margin-top: 40px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.vw-doc h3 { font-size: 15px; margin-top: 28px; }
+.vw-doc table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+.vw-doc th, .vw-doc td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+.vw-doc th { background: var(--fill); font-weight: 600; white-space: nowrap; }
+.vw-doc pre { background: var(--fill); padding: 12px 16px; border-radius: 6px; overflow: auto; font-size: 12.5px; line-height: 1.5; }
+.vw-doc :not(pre) > code { background: var(--fill); padding: 1px 4px; border-radius: 4px; }
+.vw-doc blockquote { margin: 12px 0; padding: 4px 14px; border-left: 3px solid var(--line); color: var(--muted); }
+.vw-doc tr[data-anno-row] td:first-child { white-space: nowrap; }
+.vw-goto { margin-left: 6px; border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 12px; padding: 0; }
+.vw-flash { animation: vw-flash 1.8s ease-out; }
+@keyframes vw-flash { from { background: #fff2b3; } to { background: transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .vw-marker, .vw-flash { transition: none; animation: none; }
+}
+
+/* 画面按 --vw-w（视口宽度）排版，再按 --vw-zoom 缩小到舞台宽度；标注留在缩放层之外，保持原尺寸。线框组件样式见 wireframe.css */
+#scenes .scene > :not(.vw-marker) { width: var(--vw-w, 1920px); zoom: var(--vw-zoom, 1); }
+.vw-viewports { display: flex; gap: 2px; background: var(--fill); padding: 3px; border-radius: 8px; }
+.vw-viewports button { border: 0; background: none; padding: 3px 10px; border-radius: 6px; cursor: pointer; color: var(--muted); font: 12px var(--mono); }
+.vw-viewports button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3"></script>
+<style type="text/tailwindcss" id="wireframe-style">/* 线框画面样式：由 build-view-spec.mjs 写入 prototype.html 的 #wireframe-style，浏览器中的 Tailwind 运行时编译 */
+/* 不引入 preflight：它会重置「规范文档」标签页的标题、列表和表格样式 */
+@layer theme, components, utilities;
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
+
+/* 线框只用灰度；容器断点 @7xl=1280、@8xl=1440、@9xl=1920，对应查看器顶栏的视口切换 */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-gray-50: #f6f8fa;
+  --color-gray-100: #eceff2;
+  --color-gray-200: #dde2e7;
+  --color-gray-300: #d0d7de;
+  --color-gray-400: #afb8c1;
+  --color-gray-500: #8c959f;
+  --color-gray-600: #656d76;
+  --color-gray-700: #57606a;
+  --color-gray-800: #32383f;
+  --color-gray-900: #24292f;
+  --container-8xl: 90rem;
+  --container-9xl: 120rem;
+}
+
+/* 跨原型共用的线框基础组件；页面布局一律用 Tailwind 工具类 */
+/* 外框用 ring 画边线：border 会占用宽度，使 1920 视口下容器只有 1918，@9xl 不生效 */
+@layer components {
+  /* 页面外框高度由内容决定：固定 min-height 会在内容不足时于框内留下大片空白 */
+  .wf-app { @apply @container overflow-hidden rounded-xl bg-white text-sm text-gray-900 ring-1 ring-gray-400; }
+  .wf-header { @apply flex h-14 items-center gap-3 border-b border-gray-300 px-6; }
+  .wf-body { @apply flex flex-col gap-4 p-6; }
+  .wf-stage { @apply @container flex items-center justify-center rounded-xl bg-gray-300 text-sm text-gray-900 ring-1 ring-gray-400; height: var(--vw-min-h, 1080px); }
+  .wf-modal { @apply w-[560px] rounded-xl bg-white shadow-2xl; }
+  .wf-modal-head { @apply flex h-14 items-center gap-2 border-b border-gray-300 px-5 font-semibold; }
+  .wf-modal-body { @apply flex flex-col gap-4 px-5 py-6; }
+  .wf-modal-foot { @apply flex justify-end gap-2 border-t border-gray-300 px-5 py-3; }
+
+  .wf-btn { @apply inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-gray-500 bg-white px-3 text-[13px] text-gray-900; }
+  .wf-btn.primary { @apply border-gray-900 bg-gray-900 text-white; }
+  .wf-btn.dashed { @apply border-dashed text-gray-600; }
+  .wf-btn.sm { @apply h-6 px-2 text-xs; }
+  .wf-btn.is-disabled { @apply opacity-40; }
+  .wf-x { @apply inline-flex size-6 items-center justify-center rounded text-gray-600; }
+  .wf-x.is-disabled { @apply opacity-35; }
+  .wf-input, .wf-select { @apply flex h-8 items-center rounded-md border border-gray-500 bg-white px-3 text-[13px]; }
+  .wf-select::after { @apply ml-auto text-gray-600; content: "▾"; }
+  .wf-input.is-readonly { @apply bg-gray-50 text-gray-600; }
+  .wf-input.is-error { @apply border-2 border-gray-900; }
+
+  .wf-tag { @apply rounded-full border border-gray-500 px-2 py-px text-[11px] text-gray-600; }
+  .wf-warn { @apply border-l-[3px] border-gray-700 bg-gray-50 px-3 py-1 text-xs; }
+  .wf-tipwrap { @apply relative inline-flex; }
+  .wf-tip { @apply absolute right-0 top-[calc(100%+8px)] z-10 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white; }
+  .wf-thumb { @apply flex h-20 items-center justify-center rounded bg-gray-200 text-xs text-gray-600; }
+  .wf-progress { @apply h-2 flex-1 overflow-hidden rounded bg-gray-100; }
+  .wf-progress > i { @apply block h-full bg-gray-700; }
+  .wf-skeleton { @apply rounded-lg bg-linear-to-r from-gray-100 via-gray-50 to-gray-100; }
+}
+</style>
+</head>
+<body>
+<!-- 手写区只有 #scenes：data-scene 对应 spec.md §3.3，data-anno 对应 spec.md §6。其余内容由 build-view-spec.mjs 生成 -->
+<!-- 画面按 1920 宽设计：布局用 Tailwind 工具类，响应式用容器查询变体 @7xl: / @8xl: / @9xl:，基础控件用 wireframe.css 中的 wf-* 类 -->
+<!-- 片段网格：1280 以下 5 列，@8xl 6 列，@9xl 8 列；内容区最大宽度 1760 居中 -->
+<main id="scenes">
+
+<!-- 画面 1：草稿编辑正常状态 -->
+<section class="scene" data-scene="PAGE-001@draft-normal">
+  <div class="wf-app">
+    <div class="wf-header">
+      <span class="wf-btn sm" data-anno="EditorHeader.backBtn">← 返回</span>
+      <span class="max-w-80 truncate font-semibold" data-anno="EditorHeader.projectName">短视频推广混剪_v1</span>
+      <span class="wf-tag">草稿</span>
+      <span class="flex-1"></span>
+      <span class="wf-btn primary" data-anno="EditorHeader.exportBtn">导出视频</span>
+    </div>
+    <div class="wf-body mx-auto w-full max-w-[1760px]">
+      <div class="rounded-lg border border-gray-300 p-4">
+        <div class="mb-3 flex items-center gap-2">
+          <span class="font-semibold" data-anno="SlotItem.title">卡槽 1</span>
+          <span class="wf-tag">已填充 · 2 个片段</span>
+          <span class="flex-1"></span>
+          <span class="wf-btn sm is-disabled" data-anno="SlotItem.moveUpBtn">上移</span>
+          <span class="wf-btn sm" data-anno="SlotItem.moveDownBtn">下移</span>
+          <span class="wf-btn sm" data-anno="SlotItem.deleteBtn">删除卡槽</span>
+        </div>
+        <div class="grid grid-cols-5 gap-3 @8xl:grid-cols-6 @9xl:grid-cols-8">
+          <div class="flex flex-col gap-1.5 rounded-md border border-gray-400 p-2" data-anno="ClipItem.card">
+            <div class="wf-thumb">素材缩略图</div>
+            <div class="truncate text-xs font-semibold" data-anno="ClipItem.fileName">intro_scene.mp4</div>
+            <div class="text-xs text-gray-600" data-anno="ClipItem.duration">00:00:15</div>
+            <div class="flex gap-1">
+              <span class="wf-btn sm is-disabled" data-anno="ClipItem.moveUpBtn">前移</span>
+              <span class="wf-btn sm" data-anno="ClipItem.moveDownBtn">后移</span>
+              <span class="wf-btn sm" data-anno="ClipItem.deleteBtn">删除</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5 rounded-md border border-gray-400 p-2">
+            <div class="wf-thumb">素材缩略图</div>
+            <div class="truncate text-xs font-semibold">feature_demo_long_name.mp4</div>
+            <div class="text-xs text-gray-600">00:00:32</div>
+            <div class="flex gap-1">
+              <span class="wf-btn sm">前移</span>
+              <span class="wf-btn sm is-disabled">后移</span>
+              <span class="wf-btn sm">删除</span>
+            </div>
+          </div>
+          <span class="wf-btn dashed h-auto min-h-36 justify-center" data-anno="ClipList.addClipBtn">+ 添加片段</span>
+        </div>
+      </div>
+      <div class="rounded-lg border border-gray-300 p-4">
+        <div class="mb-3 flex items-center gap-2">
+          <span class="font-semibold">卡槽 2</span>
+          <span class="wf-tag">已填充 · 1 个片段</span>
+          <span class="flex-1"></span>
+          <span class="wf-btn sm">上移</span>
+          <span class="wf-btn sm is-disabled">下移</span>
+          <span class="wf-btn sm">删除卡槽</span>
+        </div>
+        <div class="grid grid-cols-5 gap-3 @8xl:grid-cols-6 @9xl:grid-cols-8">
+          <div class="flex flex-col gap-1.5 rounded-md border border-gray-400 p-2">
+            <div class="wf-thumb">素材缩略图</div>
+            <div class="truncate text-xs font-semibold">outro_cta.mp4</div>
+            <div class="text-xs text-gray-600">00:00:10</div>
+            <div class="flex gap-1">
+              <span class="wf-btn sm is-disabled">前移</span>
+              <span class="wf-btn sm is-disabled">后移</span>
+              <span class="wf-btn sm">删除</span>
+            </div>
+          </div>
+          <span class="wf-btn dashed h-auto min-h-36 justify-center">+ 添加片段</span>
+        </div>
+      </div>
+      <span class="wf-btn dashed h-10 justify-center" data-anno="SlotList.addSlotBtn">+ 添加卡槽</span>
+    </div>
+  </div>
+</section>
+
+<!-- 画面 2：存在失效片段与空卡槽 -->
+<section class="scene" data-scene="PAGE-001@draft-invalid">
+  <div class="wf-app">
+    <div class="wf-header">
+      <span class="wf-btn sm" data-anno="EditorHeader.backBtn">← 返回</span>
+      <span class="max-w-80 truncate font-semibold" data-anno="EditorHeader.projectName">短视频推广混剪_v1</span>
+      <span class="wf-tag">草稿</span>
+      <span class="flex-1"></span>
+      <span class="wf-tipwrap">
+        <span class="wf-btn primary is-disabled" data-anno="EditorHeader.exportBtn">导出视频</span>
+        <span class="wf-tip">存在失效片段，请删除或重新关联</span>
+      </span>
+    </div>
+    <div class="wf-body mx-auto w-full max-w-[1760px] pt-12">
+      <div class="rounded-lg border border-gray-300 p-4">
+        <div class="mb-3 flex items-center gap-2">
+          <span class="font-semibold" data-anno="SlotItem.title">卡槽 1</span>
+          <span class="wf-tag">部分失效 · 2 个片段</span>
+          <span class="flex-1"></span>
+          <span class="wf-btn sm is-disabled" data-anno="SlotItem.moveUpBtn">上移</span>
+          <span class="wf-btn sm" data-anno="SlotItem.moveDownBtn">下移</span>
+          <span class="wf-btn sm" data-anno="SlotItem.deleteBtn">删除卡槽</span>
+        </div>
+        <div class="wf-warn mb-3" data-anno="SlotItem.invalidBanner">⚠ 存在路径失效片段</div>
+        <div class="grid grid-cols-5 gap-3 @8xl:grid-cols-6 @9xl:grid-cols-8">
+          <div class="flex flex-col gap-1.5 rounded-md border border-gray-400 p-2">
+            <div class="wf-thumb">素材缩略图</div>
+            <div class="truncate text-xs font-semibold" data-anno="ClipItem.fileName">intro_scene.mp4</div>
+            <div class="text-xs text-gray-600">00:00:15</div>
+            <div class="flex gap-1">
+              <span class="wf-btn sm is-disabled" data-anno="ClipItem.moveUpBtn">前移</span>
+              <span class="wf-btn sm" data-anno="ClipItem.moveDownBtn">后移</span>
+              <span class="wf-btn sm" data-anno="ClipItem.deleteBtn">删除</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5 rounded-md border-2 border-dashed border-gray-700 bg-gray-50 p-2" data-anno="ClipItem.card">
+            <div class="wf-thumb bg-gray-100">⚠ 路径已失效</div>
+            <div class="truncate text-xs font-semibold">deleted_file.mp4</div>
+            <div class="text-xs text-gray-600" data-anno="ClipItem.duration">—</div>
+            <div class="flex gap-1">
+              <span class="wf-btn sm">前移</span>
+              <span class="wf-btn sm is-disabled">后移</span>
+              <span class="wf-btn sm">删除</span>
+            </div>
+          </div>
+          <span class="wf-btn dashed h-auto min-h-36 justify-center" data-anno="ClipList.addClipBtn">+ 添加片段</span>
+        </div>
+      </div>
+      <div class="rounded-lg border border-gray-300 p-4">
+        <div class="mb-3 flex items-center gap-2">
+          <span class="font-semibold">卡槽 2</span>
+          <span class="wf-tag">全部失效 · 1 个片段</span>
+          <span class="flex-1"></span>
+          <span class="wf-btn sm">上移</span>
+          <span class="wf-btn sm">下移</span>
+          <span class="wf-btn sm">删除卡槽</span>
+        </div>
+        <div class="wf-warn mb-3 border-gray-900 font-semibold">⚠ 所有片段路径均已失效</div>
+        <div class="grid grid-cols-5 gap-3 @8xl:grid-cols-6 @9xl:grid-cols-8">
+          <div class="flex flex-col gap-1.5 rounded-md border-2 border-dashed border-gray-700 bg-gray-50 p-2">
+            <div class="wf-thumb bg-gray-100">⚠ 路径已失效</div>
+            <div class="truncate text-xs font-semibold">missing_track.mp4</div>
+            <div class="text-xs text-gray-600">—</div>
+            <div class="flex gap-1">
+              <span class="wf-btn sm is-disabled">前移</span>
+              <span class="wf-btn sm is-disabled">后移</span>
+              <span class="wf-btn sm">删除</span>
+            </div>
+          </div>
+          <span class="wf-btn dashed h-auto min-h-36 justify-center">+ 添加片段</span>
+        </div>
+      </div>
+      <div class="rounded-lg border border-gray-300 p-4">
+        <div class="mb-3 flex items-center gap-2">
+          <span class="font-semibold">卡槽 3</span>
+          <span class="wf-tag">空卡槽</span>
+          <span class="flex-1"></span>
+          <span class="wf-btn sm">上移</span>
+          <span class="wf-btn sm is-disabled">下移</span>
+          <span class="wf-btn sm">删除卡槽</span>
+        </div>
+        <div class="flex flex-col items-center gap-3 py-6 text-gray-600" data-anno="SlotList.emptyHint">
+          <div class="size-12 rounded-lg border-2 border-dashed border-gray-500"></div>
+          <div>点击下方「+ 添加片段」填入视频素材</div>
+        </div>
+        <span class="wf-btn dashed h-8 w-full justify-center">+ 添加片段</span>
+      </div>
+      <span class="wf-btn dashed h-10 justify-center" data-anno="SlotList.addSlotBtn">+ 添加卡槽</span>
+    </div>
+  </div>
+</section>
+
+<!-- 画面 3：已导出状态 -->
+<section class="scene" data-scene="PAGE-001@exported">
+  <div class="wf-app">
+    <div class="wf-header">
+      <span class="wf-btn sm" data-anno="EditorHeader.backBtn">← 返回</span>
+      <span class="max-w-80 truncate font-semibold" data-anno="EditorHeader.projectName">短视频推广混剪_v1</span>
+      <span class="wf-tag">已导出</span>
+      <span class="flex-1"></span>
+      <span class="wf-btn primary" data-anno="EditorHeader.exportBtn">导出视频</span>
+    </div>
+    <div class="wf-body mx-auto w-full max-w-[1760px]">
+      <div class="rounded-lg border border-gray-300 p-4">
+        <div class="mb-3 flex items-center gap-2">
+          <span class="font-semibold" data-anno="SlotItem.title">卡槽 1</span>
+          <span class="wf-tag">已填充 · 1 个片段</span>
+          <span class="flex-1"></span>
+          <span class="wf-btn sm is-disabled" data-anno="SlotItem.moveUpBtn">上移</span>
+          <span class="wf-btn sm is-disabled" data-anno="SlotItem.moveDownBtn">下移</span>
+          <span class="wf-btn sm" data-anno="SlotItem.deleteBtn">删除卡槽</span>
+        </div>
+        <div class="grid grid-cols-5 gap-3 @8xl:grid-cols-6 @9xl:grid-cols-8">
+          <div class="flex flex-col gap-1.5 rounded-md border border-gray-400 p-2" data-anno="ClipItem.card">
+            <div class="wf-thumb">素材缩略图</div>
+            <div class="truncate text-xs font-semibold" data-anno="ClipItem.fileName">full_video.mp4</div>
+            <div class="text-xs text-gray-600" data-anno="ClipItem.duration">00:01:20</div>
+            <div class="flex gap-1">
+              <span class="wf-btn sm is-disabled" data-anno="ClipItem.moveUpBtn">前移</span>
+              <span class="wf-btn sm is-disabled" data-anno="ClipItem.moveDownBtn">后移</span>
+              <span class="wf-btn sm" data-anno="ClipItem.deleteBtn">删除</span>
+            </div>
+          </div>
+          <span class="wf-btn dashed h-auto min-h-36 justify-center" data-anno="ClipList.addClipBtn">+ 添加片段</span>
+        </div>
+      </div>
+      <span class="wf-btn dashed h-10 justify-center" data-anno="SlotList.addSlotBtn">+ 添加卡槽</span>
+    </div>
+  </div>
+</section>
+
+<!-- 画面 4：渲染失败状态 -->
+<section class="scene" data-scene="PAGE-001@render-failed">
+  <div class="wf-app">
+    <div class="wf-header">
+      <span class="wf-btn sm" data-anno="EditorHeader.backBtn">← 返回</span>
+      <span class="max-w-80 truncate font-semibold" data-anno="EditorHeader.projectName">短视频推广混剪_v1</span>
+      <span class="wf-tag">渲染失败</span>
+      <span class="flex-1"></span>
+      <span class="wf-btn primary" data-anno="EditorHeader.exportBtn">导出视频</span>
+    </div>
+    <div class="wf-body mx-auto w-full max-w-[1760px]">
+      <div class="rounded-lg border border-gray-300 p-4">
+        <div class="mb-3 flex items-center gap-2">
+          <span class="font-semibold" data-anno="SlotItem.title">卡槽 1</span>
+          <span class="wf-tag">已填充 · 1 个片段</span>
+          <span class="flex-1"></span>
+          <span class="wf-btn sm is-disabled" data-anno="SlotItem.moveUpBtn">上移</span>
+          <span class="wf-btn sm is-disabled" data-anno="SlotItem.moveDownBtn">下移</span>
+          <span class="wf-btn sm" data-anno="SlotItem.deleteBtn">删除卡槽</span>
+        </div>
+        <div class="grid grid-cols-5 gap-3 @8xl:grid-cols-6 @9xl:grid-cols-8">
+          <div class="flex flex-col gap-1.5 rounded-md border border-gray-400 p-2" data-anno="ClipItem.card">
+            <div class="wf-thumb">素材缩略图</div>
+            <div class="truncate text-xs font-semibold" data-anno="ClipItem.fileName">full_video.mp4</div>
+            <div class="text-xs text-gray-600" data-anno="ClipItem.duration">00:01:20</div>
+            <div class="flex gap-1">
+              <span class="wf-btn sm is-disabled" data-anno="ClipItem.moveUpBtn">前移</span>
+              <span class="wf-btn sm is-disabled" data-anno="ClipItem.moveDownBtn">后移</span>
+              <span class="wf-btn sm" data-anno="ClipItem.deleteBtn">删除</span>
+            </div>
+          </div>
+          <span class="wf-btn dashed h-auto min-h-36 justify-center" data-anno="ClipList.addClipBtn">+ 添加片段</span>
+        </div>
+      </div>
+      <span class="wf-btn dashed h-10 justify-center" data-anno="SlotList.addSlotBtn">+ 添加卡槽</span>
+    </div>
+  </div>
+</section>
+
+<!-- 画面 5：路径校验加载中 -->
+<section class="scene" data-scene="PAGE-001@validating">
+  <div class="wf-app">
+    <div class="wf-header">
+      <span class="wf-btn sm" data-anno="EditorHeader.backBtn">← 返回</span>
+      <span class="max-w-80 truncate font-semibold" data-anno="EditorHeader.projectName">短视频推广混剪_v1</span>
+      <span class="inline-flex items-center gap-1.5 text-xs text-gray-600"><span class="size-2 rounded-full border-2 border-dotted border-gray-700"></span>校验素材路径中…</span>
+      <span class="flex-1"></span>
+      <span class="wf-btn primary is-disabled" data-anno="EditorHeader.exportBtn">导出视频</span>
+    </div>
+    <div class="wf-body mx-auto w-full max-w-[1760px]">
+      <div class="wf-skeleton h-56"></div>
+      <div class="wf-skeleton h-56"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 画面 6：渲染进行中只读态 -->
+<section class="scene" data-scene="PAGE-001@rendering">
+  <div class="wf-app">
+    <div class="wf-header">
+      <span class="wf-btn sm" data-anno="EditorHeader.backBtn">← 返回</span>
+      <span class="max-w-80 truncate font-semibold" data-anno="EditorHeader.projectName">短视频推广混剪_v1</span>
+      <span class="flex-1"></span>
+      <span class="inline-flex items-center gap-1.5 font-semibold" data-anno="EditorHeader.renderProgress"><span class="size-2 rounded-full border-2 border-dotted border-gray-700"></span>渲染中... 58%</span>
+    </div>
+    <div class="wf-body mx-auto w-full max-w-[1760px]">
+      <div class="rounded-lg border border-gray-300 bg-gray-50 p-4">
+        <div class="mb-3 flex items-center gap-2">
+          <span class="font-semibold" data-anno="SlotItem.title">卡槽 1</span>
+          <span class="wf-tag">已填充 · 1 个片段</span>
+          <span class="flex-1"></span>
+          <span class="wf-btn sm is-disabled" data-anno="SlotItem.moveUpBtn">上移</span>
+          <span class="wf-btn sm is-disabled" data-anno="SlotItem.moveDownBtn">下移</span>
+          <span class="wf-btn sm is-disabled" data-anno="SlotItem.deleteBtn">删除卡槽</span>
+        </div>
+        <div class="grid grid-cols-5 gap-3 @8xl:grid-cols-6 @9xl:grid-cols-8">
+          <div class="flex flex-col gap-1.5 rounded-md border border-gray-400 bg-white p-2" data-anno="ClipItem.card">
+            <div class="wf-thumb">素材缩略图</div>
+            <div class="truncate text-xs font-semibold" data-anno="ClipItem.fileName">intro_scene.mp4</div>
+            <div class="text-xs text-gray-600" data-anno="ClipItem.duration">00:00:15</div>
+            <div class="flex gap-1">
+              <span class="wf-btn sm is-disabled" data-anno="ClipItem.moveUpBtn">前移</span>
+              <span class="wf-btn sm is-disabled" data-anno="ClipItem.moveDownBtn">后移</span>
+              <span class="wf-btn sm is-disabled" data-anno="ClipItem.deleteBtn">删除</span>
+            </div>
+          </div>
+          <span class="wf-btn dashed is-disabled h-auto min-h-36 justify-center" data-anno="ClipList.addClipBtn">+ 添加片段</span>
+        </div>
+      </div>
+      <span class="wf-btn dashed is-disabled h-10 justify-center" data-anno="SlotList.addSlotBtn">+ 添加卡槽</span>
+    </div>
+  </div>
+</section>
+
+<!-- 画面 7：导出参数设置弹窗 -->
+<section class="scene" data-scene="PAGE-001-001@default">
+  <div class="wf-stage">
+    <div class="wf-modal">
+      <div class="wf-modal-head">
+        <span>导出视频</span>
+        <span class="flex-1"></span>
+        <span class="wf-x">✕</span>
+      </div>
+      <div class="wf-modal-body">
+        <div class="grid grid-cols-[80px_1fr] items-center gap-3">
+          <span>分辨率</span>
+          <span class="wf-select" data-anno="ExportSettingsModal.resolutionSelect">1920x1080</span>
+        </div>
+        <div class="grid grid-cols-[80px_1fr] items-center gap-3">
+          <span>码率</span>
+          <span class="wf-select" data-anno="ExportSettingsModal.bitrateSelect">8000k</span>
+        </div>
+        <div class="grid grid-cols-[80px_1fr] items-center gap-3">
+          <span>保存路径</span>
+          <div class="flex min-w-0 gap-2">
+            <span class="wf-input is-readonly min-w-0 flex-1 truncate" data-anno="ExportSettingsModal.outputPathInput">/Users/mine/Movies/短视频推广混剪_v1_20260416.mp4</span>
+            <span class="wf-btn" data-anno="ExportSettingsModal.browseBtn">选择路径</span>
+          </div>
+        </div>
+      </div>
+      <div class="wf-modal-foot">
+        <span class="wf-btn" data-anno="ExportSettingsModal.cancelBtn">取消</span>
+        <span class="wf-btn primary" data-anno="ExportSettingsModal.submitBtn">开始导出</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 画面 8：导出任务排队中 -->
+<section class="scene" data-scene="PAGE-001-002@queued">
+  <div class="wf-stage">
+    <div class="wf-modal">
+      <div class="wf-modal-head">
+        <span data-anno="ExportProgressModal.title">正在导出...</span>
+        <span class="flex-1"></span>
+        <span class="wf-x is-disabled" data-anno="ExportProgressModal.closeBtn">✕</span>
+      </div>
+      <div class="wf-modal-body">
+        <div class="truncate text-xs text-gray-600">短视频推广混剪_v1 → /Users/mine/Movies/短视频推广混剪_v1_20260416.mp4</div>
+        <div class="flex items-center gap-3" data-anno="ExportProgressModal.progressBar">
+          <div class="wf-progress"><i class="w-0"></i></div>
+          <span class="text-xs text-gray-600">0%</span>
+        </div>
+      </div>
+      <div class="wf-modal-foot">
+        <span class="wf-btn" data-anno="ExportProgressModal.cancelBtn">取消导出</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 画面 9：导出渲染进行中 -->
+<section class="scene" data-scene="PAGE-001-002@rendering">
+  <div class="wf-stage">
+    <div class="wf-modal">
+      <div class="wf-modal-head">
+        <span data-anno="ExportProgressModal.title">正在导出...</span>
+        <span class="flex-1"></span>
+        <span class="wf-x is-disabled" data-anno="ExportProgressModal.closeBtn">✕</span>
+      </div>
+      <div class="wf-modal-body">
+        <div class="truncate text-xs text-gray-600">短视频推广混剪_v1 → /Users/mine/Movies/短视频推广混剪_v1_20260416.mp4</div>
+        <div class="flex items-center gap-3" data-anno="ExportProgressModal.progressBar">
+          <div class="wf-progress"><i class="w-[58%]"></i></div>
+          <span class="text-xs font-semibold">58%</span>
+        </div>
+      </div>
+      <div class="wf-modal-foot">
+        <span class="wf-btn" data-anno="ExportProgressModal.cancelBtn">取消导出</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 画面 10：导出渲染完成 -->
+<section class="scene" data-scene="PAGE-001-002@done">
+  <div class="wf-stage">
+    <div class="wf-modal">
+      <div class="wf-modal-head">
+        <span data-anno="ExportProgressModal.title">导出完成</span>
+        <span class="flex-1"></span>
+        <span class="wf-x" data-anno="ExportProgressModal.closeBtn">✕</span>
+      </div>
+      <div class="wf-modal-body">
+        <div class="flex items-start gap-3" data-anno="ExportProgressModal.successTip">
+          <span class="inline-flex size-6 flex-none items-center justify-center rounded-full border-2 border-gray-700 text-xs">✓</span>
+          <span class="break-all">已保存至 /Users/mine/Movies/短视频推广混剪_v1_20260416.mp4</span>
+        </div>
+      </div>
+      <div class="wf-modal-foot">
+        <span class="wf-btn primary" data-anno="ExportProgressModal.doneCloseBtn">关闭</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 画面 11：导出渲染失败 -->
+<section class="scene" data-scene="PAGE-001-002@failed">
+  <div class="wf-stage">
+    <div class="wf-modal">
+      <div class="wf-modal-head">
+        <span data-anno="ExportProgressModal.title">导出失败</span>
+        <span class="flex-1"></span>
+        <span class="wf-x" data-anno="ExportProgressModal.closeBtn">✕</span>
+      </div>
+      <div class="wf-modal-body">
+        <div class="flex items-start gap-3" data-anno="ExportProgressModal.errorTip">
+          <span class="inline-flex size-6 flex-none items-center justify-center rounded-full border-2 border-gray-700 text-xs">✗</span>
+          <span>渲染失败：FFmpeg 退出码 1，源视频编码格式不支持</span>
+        </div>
+      </div>
+      <div class="wf-modal-foot">
+        <span class="wf-btn">关闭</span>
+        <span class="wf-btn primary" data-anno="ExportProgressModal.retryBtn">重新导出</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+<script type="application/json" id="spec-data">{"unit":"mixer-view-editor","pages":[{"id":"PAGE-001","name":"工程编辑页"},{"id":"PAGE-001-001","name":"导出设置弹窗"},{"id":"PAGE-001-002","name":"导出进度弹窗"}],"scenes":[{"id":"PAGE-001@draft-normal","page":"PAGE-001","title":"草稿编辑正常状态","states":"\u003ccode>DRAFT\u003c/code>\n、\n\u003ccode>FILLED\u003c/code>\n、\n\u003ccode>idle\u003c/code>"},{"id":"PAGE-001@draft-invalid","page":"PAGE-001","title":"存在失效片段与空卡槽","states":"\u003ccode>DRAFT\u003c/code>\n、\n\u003ccode>EMPTY\u003c/code>\n、\n\u003ccode>PARTIAL_INVALID\u003c/code>\n、\n\u003ccode>ALL_INVALID\u003c/code>\n、\n\u003ccode>idle\u003c/code>"},{"id":"PAGE-001@exported","page":"PAGE-001","title":"已导出状态","states":"\u003ccode>EXPORTED\u003c/code>\n、\n\u003ccode>FILLED\u003c/code>\n、\n\u003ccode>idle\u003c/code>"},{"id":"PAGE-001@render-failed","page":"PAGE-001","title":"渲染失败状态","states":"\u003ccode>RENDER_FAILED\u003c/code>\n、\n\u003ccode>FILLED\u003c/code>\n、\n\u003ccode>idle\u003c/code>"},{"id":"PAGE-001@validating","page":"PAGE-001","title":"路径校验加载中","states":"\u003ccode>VALIDATING\u003c/code>\n、\n\u003ccode>idle\u003c/code>"},{"id":"PAGE-001@rendering","page":"PAGE-001","title":"渲染进行中只读态","states":"\u003ccode>RENDERING\u003c/code>\n、\n\u003ccode>FILLED\u003c/code>\n、\n\u003ccode>rendering\u003c/code>"},{"id":"PAGE-001-001@default","page":"PAGE-001-001","title":"导出参数设置弹窗","states":"\u003ccode>DRAFT\u003c/code>\n、\n\u003ccode>FILLED\u003c/code>\n、\n\u003ccode>idle\u003c/code>"},{"id":"PAGE-001-002@queued","page":"PAGE-001-002","title":"导出任务排队中","states":"\u003ccode>RENDERING\u003c/code>\n、\n\u003ccode>queued\u003c/code>"},{"id":"PAGE-001-002@rendering","page":"PAGE-001-002","title":"导出渲染进行中","states":"\u003ccode>RENDERING\u003c/code>\n、\n\u003ccode>rendering\u003c/code>"},{"id":"PAGE-001-002@done","page":"PAGE-001-002","title":"导出渲染完成","states":"\u003ccode>EXPORTED\u003c/code>\n、\n\u003ccode>done\u003c/code>"},{"id":"PAGE-001-002@failed","page":"PAGE-001-002","title":"导出渲染失败","states":"\u003ccode>RENDER_FAILED\u003c/code>\n、\n\u003ccode>failed\u003c/code>"}],"annotations":[{"id":"EditorHeader.backBtn","n":1,"element":"顶栏「← 返回」按钮","fields":[["依赖数据","无"],["显示规则","① 始终可以点击（包括渲染中状态）"]],"actions":["E-HDR-01"],"rules":[]},{"id":"EditorHeader.projectName","n":2,"element":"工程名称文本","fields":[["依赖数据","\u003ccode>project.name\u003c/code>"],["显示规则","① 展示 \n\u003ccode>project.name\u003c/code>\n\u003cbr>\n② 超过 30 字符截断并显示气泡提示"]],"actions":[],"rules":[]},{"id":"EditorHeader.exportBtn","n":3,"element":"「导出视频」按钮","fields":[["依赖数据","\u003ccode>project.status\u003c/code>\n、\n\u003ccode>slots\u003c/code>\n、\n\u003ccode>slotStatuses\u003c/code>"],["显示规则","① \n\u003ccode>project.status === 'RENDERING'\u003c/code>\n → 隐藏，替换为渲染进度文本\n\u003cbr>\n② \n\u003ccode>project.status === 'VALIDATING'\u003c/code>\n → 禁用\n\u003cbr>\n③ \n\u003ccode>slots.length === 0\u003c/code>\n → 禁用，悬浮提示「请先添加卡槽」\n\u003cbr>\n④ 存在卡槽 \n\u003ccode>slotStatus === 'EMPTY'\u003c/code>\n → 禁用，悬浮提示「存在空卡槽，请填入片段」\n\u003cbr>\n⑤ 存在卡槽 \n\u003ccode>slotStatus ∈ {'PARTIAL_INVALID', 'ALL_INVALID'}\u003c/code>\n → 禁用，悬浮提示「存在失效片段，请删除或重新关联」\n\u003cbr>\n⑥ 其他 → 按钮可用高亮"]],"actions":["E-HDR-02"],"rules":["BR-02","BR-03"]},{"id":"EditorHeader.renderProgress","n":4,"element":"顶栏渲染进度指示","fields":[["依赖数据","\u003ccode>project.status\u003c/code>\n、\n\u003ccode>exportState.percent\u003c/code>"],["显示规则","① \n\u003ccode>project.status === 'RENDERING'\u003c/code>\n → 显示「渲染中... {percent}%」\n\u003cbr>\n② 其他 → 隐藏"]],"actions":[],"rules":["BR-06"]},{"id":"SlotList.emptyHint","n":5,"element":"卡槽列表空状态提示","fields":[["依赖数据","\u003ccode>slots\u003c/code>"],["显示规则","① \n\u003ccode>slots.length === 0\u003c/code>\n → 显示「点击下方「+ 添加卡槽」开始搭建出片结构」\n\u003cbr>\n② \n\u003ccode>slots.length > 0\u003c/code>\n → 隐藏"]],"actions":[],"rules":[]},{"id":"SlotList.addSlotBtn","n":6,"element":"「+ 添加卡槽」主按钮","fields":[["依赖数据","\u003ccode>project.status\u003c/code>"],["显示规则","① BR-01 成立时禁用\n\u003cbr>\n② 其他 → 可以点击"]],"actions":["E-SL-01"],"rules":["BR-01"]},{"id":"SlotItem.title","n":7,"element":"卡槽标题","fields":[["依赖数据","\u003ccode>slot.name\u003c/code>\n、\n\u003ccode>index\u003c/code>"],["显示规则","① 显示 \n\u003ccode>slot.name\u003c/code>\n（默认显示为「卡槽 {index + 1}」）"]],"actions":[],"rules":[]},{"id":"SlotItem.invalidBanner","n":8,"element":"卡槽失效告警横幅","fields":[["依赖数据","\u003ccode>slotStatus\u003c/code>\n、\n\u003ccode>clips\u003c/code>"],["显示规则","① \n\u003ccode>slotStatus === 'PARTIAL_INVALID'\u003c/code>\n → 显示黄色告警「⚠ 存在路径失效片段」\n\u003cbr>\n② \n\u003ccode>slotStatus === 'ALL_INVALID'\u003c/code>\n → 显示红色告警「⚠ 所有片段路径均已失效」\n\u003cbr>\n③ 其他 → 隐藏"]],"actions":[],"rules":["BR-03"]},{"id":"SlotItem.moveUpBtn","n":9,"element":"卡槽「上移」按钮","fields":[["依赖数据","\u003ccode>index\u003c/code>\n、\n\u003ccode>project.status\u003c/code>"],["显示规则","① \n\u003ccode>index === 0\u003c/code>\n 或 BR-01 成立时禁用\n\u003cbr>\n② 其他 → 可以点击"]],"actions":["E-SI-01"],"rules":["BR-01"]},{"id":"SlotItem.moveDownBtn","n":10,"element":"卡槽「下移」按钮","fields":[["依赖数据","\u003ccode>index\u003c/code>\n、\n\u003ccode>totalSlots\u003c/code>\n、\n\u003ccode>project.status\u003c/code>"],["显示规则","① \n\u003ccode>index === totalSlots - 1\u003c/code>\n 或 BR-01 成立时禁用\n\u003cbr>\n② 其他 → 可以点击"]],"actions":["E-SI-02"],"rules":["BR-01"]},{"id":"SlotItem.deleteBtn","n":11,"element":"卡槽「删除」按钮","fields":[["依赖数据","\u003ccode>project.status\u003c/code>"],["显示规则","① BR-01 成立时禁用\n\u003cbr>\n② 其他 → 可以点击"]],"actions":["E-SI-03"],"rules":["BR-01"]},{"id":"ClipList.addClipBtn","n":12,"element":"卡槽内「+ 添加片段」按钮","fields":[["依赖数据","\u003ccode>project.status\u003c/code>"],["显示规则","① BR-01 成立时禁用\n\u003cbr>\n② 其他 → 可以点击"]],"actions":["E-CL-01"],"rules":["BR-01","BR-04"]},{"id":"ClipItem.card","n":13,"element":"片段卡片容器","fields":[["依赖数据","\u003ccode>clip.is_valid\u003c/code>"],["显示规则","① \n\u003ccode>clip.is_valid === false\u003c/code>\n → 卡片呈现红色告警边框与失效覆盖层\n\u003cbr>\n② 其他 → 正常卡片样式"]],"actions":[],"rules":["BR-03"]},{"id":"ClipItem.fileName","n":14,"element":"片段文件名","fields":[["依赖数据","\u003ccode>clip.file_name\u003c/code>"],["显示规则","① 超过 16 字符截断，悬浮气泡显示完整本地文件路径"]],"actions":[],"rules":[]},{"id":"ClipItem.duration","n":15,"element":"片段时长","fields":[["依赖数据","\u003ccode>clip.duration_ms\u003c/code>\n、\n\u003ccode>clip.is_valid\u003c/code>"],["显示规则","① \n\u003ccode>clip.is_valid === true\u003c/code>\n → 格式化显示 \n\u003ccode>HH:mm:ss\u003c/code>\n\u003cbr>\n② \n\u003ccode>clip.is_valid === false\u003c/code>\n → 显示「—」"]],"actions":[],"rules":["BR-04"]},{"id":"ClipItem.moveUpBtn","n":16,"element":"片段「前移」按钮","fields":[["依赖数据","\u003ccode>index\u003c/code>\n、\n\u003ccode>project.status\u003c/code>"],["显示规则","① \n\u003ccode>index === 0\u003c/code>\n 或 BR-01 成立时禁用\n\u003cbr>\n② 其他 → 可以点击"]],"actions":["E-CI-01"],"rules":["BR-01"]},{"id":"ClipItem.moveDownBtn","n":17,"element":"片段「后移」按钮","fields":[["依赖数据","\u003ccode>index\u003c/code>\n、\n\u003ccode>totalClips\u003c/code>\n、\n\u003ccode>project.status\u003c/code>"],["显示规则","① \n\u003ccode>index === totalClips - 1\u003c/code>\n 或 BR-01 成立时禁用\n\u003cbr>\n② 其他 → 可以点击"]],"actions":["E-CI-02"],"rules":["BR-01"]},{"id":"ClipItem.deleteBtn","n":18,"element":"片段「删除」按钮","fields":[["依赖数据","\u003ccode>project.status\u003c/code>"],["显示规则","① BR-01 成立时禁用\n\u003cbr>\n② 其他 → 可以点击"]],"actions":["E-CI-03"],"rules":["BR-01"]},{"id":"ExportSettingsModal.resolutionSelect","n":19,"element":"分辨率下拉选择器","fields":[["依赖数据","\u003ccode>params.resolution\u003c/code>"],["显示规则","① 提供 \n\u003ccode>1920x1080\u003c/code>\n、\n\u003ccode>1280x720\u003c/code>\n、\n\u003ccode>3840x2160\u003c/code>\n 三项供单选"]],"actions":["E-ESM-01"],"rules":[]},{"id":"ExportSettingsModal.bitrateSelect","n":20,"element":"码率下拉选择器","fields":[["依赖数据","\u003ccode>params.bitrate\u003c/code>"],["显示规则","① 提供 \n\u003ccode>4000k\u003c/code>\n、\n\u003ccode>8000k\u003c/code>\n、\n\u003ccode>16000k\u003c/code>\n 三项供单选"]],"actions":["E-ESM-02"],"rules":[]},{"id":"ExportSettingsModal.outputPathInput","n":21,"element":"保存路径展示框","fields":[["依赖数据","\u003ccode>params.output_path\u003c/code>"],["显示规则","① 只读显示选定的完整保存路径"]],"actions":[],"rules":["BR-05"]},{"id":"ExportSettingsModal.browseBtn","n":22,"element":"「选择路径」按钮","fields":[["依赖数据","无"],["显示规则","① 始终可以点击"]],"actions":["E-ESM-03"],"rules":[]},{"id":"ExportSettingsModal.cancelBtn","n":23,"element":"导出设置「取消」按钮","fields":[["依赖数据","\u003ccode>isStarting\u003c/code>"],["显示规则","① \n\u003ccode>isStarting === true\u003c/code>\n 时禁用\n\u003cbr>\n② 其他 → 可以点击"]],"actions":["E-ESM-04"],"rules":[]},{"id":"ExportSettingsModal.submitBtn","n":24,"element":"「开始导出」确认按钮","fields":[["依赖数据","\u003ccode>params.output_path\u003c/code>\n、\n\u003ccode>isStarting\u003c/code>"],["显示规则","① \n\u003ccode>params.output_path\u003c/code>\n 为空或 \n\u003ccode>isStarting === true\u003c/code>\n 时禁用\n\u003cbr>\n② 其他 → 可以点击"]],"actions":["E-ESM-05"],"rules":["BR-06"]},{"id":"ExportProgressModal.title","n":25,"element":"进度弹窗主标题","fields":[["依赖数据","\u003ccode>exportState.phase\u003c/code>"],["显示规则","① \n\u003ccode>queued\u003c/code>\n 或 \n\u003ccode>rendering\u003c/code>\n → 显示「正在导出...」\n\u003cbr>\n② \n\u003ccode>done\u003c/code>\n → 显示「导出完成」\n\u003cbr>\n③ \n\u003ccode>failed\u003c/code>\n → 显示「导出失败」"]],"actions":[],"rules":[]},{"id":"ExportProgressModal.closeBtn","n":26,"element":"弹窗右上角「✕」按钮","fields":[["依赖数据","\u003ccode>exportState.phase\u003c/code>"],["显示规则","① \n\u003ccode>queued\u003c/code>\n 或 \n\u003ccode>rendering\u003c/code>\n 时禁用\n\u003cbr>\n② \n\u003ccode>done\u003c/code>\n 或 \n\u003ccode>failed\u003c/code>\n 时可以点击"]],"actions":["E-EPM-03"],"rules":["BR-06"]},{"id":"ExportProgressModal.progressBar","n":27,"element":"渲染进度条组件","fields":[["依赖数据","\u003ccode>exportState.phase\u003c/code>\n、\n\u003ccode>percent\u003c/code>"],["显示规则","① \n\u003ccode>queued\u003c/code>\n 或 \n\u003ccode>rendering\u003c/code>\n → 显示进度条及 \n\u003ccode>{percent}%\u003c/code>\n\u003cbr>\n② 其他 → 隐藏"]],"actions":[],"rules":[]},{"id":"ExportProgressModal.successTip","n":28,"element":"导出成功结果说明","fields":[["依赖数据","\u003ccode>exportState.phase\u003c/code>\n、\n\u003ccode>outputPath\u003c/code>"],["显示规则","① \n\u003ccode>exportState.phase === 'done'\u003c/code>\n → 显示「✓ 已保存至 {outputPath}」\n\u003cbr>\n② 其他 → 隐藏"]],"actions":[],"rules":["BR-06"]},{"id":"ExportProgressModal.errorTip","n":29,"element":"导出失败错误提示","fields":[["依赖数据","\u003ccode>exportState.phase\u003c/code>\n、\n\u003ccode>errorMessage\u003c/code>"],["显示规则","① \n\u003ccode>exportState.phase === 'failed'\u003c/code>\n → 显示「✗ 渲染失败：{errorMessage}」\n\u003cbr>\n② 其他 → 隐藏"]],"actions":[],"rules":["BR-06"]},{"id":"ExportProgressModal.cancelBtn","n":30,"element":"「取消导出」按钮","fields":[["依赖数据","\u003ccode>exportState.phase\u003c/code>"],["显示规则","① \n\u003ccode>queued\u003c/code>\n 或 \n\u003ccode>rendering\u003c/code>\n → 显示且可以点击\n\u003cbr>\n② 其他 → 隐藏"]],"actions":["E-EPM-01"],"rules":["BR-06"]},{"id":"ExportProgressModal.doneCloseBtn","n":31,"element":"成功后「关闭」按钮","fields":[["依赖数据","\u003ccode>exportState.phase\u003c/code>"],["显示规则","① \n\u003ccode>exportState.phase === 'done'\u003c/code>\n → 显示且可以点击\n\u003cbr>\n② 其他 → 隐藏"]],"actions":["E-EPM-03"],"rules":[]},{"id":"ExportProgressModal.retryBtn","n":32,"element":"失败后「重新导出」按钮","fields":[["依赖数据","\u003ccode>exportState.phase\u003c/code>"],["显示规则","① \n\u003ccode>exportState.phase === 'failed'\u003c/code>\n → 显示且可以点击\n\u003cbr>\n② 其他 → 隐藏"]],"actions":["E-EPM-04"],"rules":[]}],"events":{"E-HDR-01":{"title":"返回工程列表","fields":[["前置条件","无"],["成功后","前端路由跳转至 \n\u003ccode>/\u003c/code>\n 工程列表页"]]},"E-HDR-02":{"title":"打开导出设置弹窗","fields":[["前置条件","满足 BR-02 与 BR-03，且工程不处于 \n\u003ccode>RENDERING\u003c/code>\n 或 \n\u003ccode>VALIDATING\u003c/code>"],["成功后","将 \n\u003ccode>isExportSettingsOpen\u003c/code>\n 设为 \n\u003ccode>true\u003c/code>\n，弹窗打开"]]},"E-SL-01":{"title":"添加新卡槽","fields":[["前置条件","BR-01 不成立"],["后端能力","调用 \n\u003ccode>project.addSlot\u003c/code>\n（传入 \n\u003ccode>project.id\u003c/code>\n）"],["成功后","将返回的新卡槽对象追加至 \n\u003ccode>slots\u003c/code>\n 数组末尾；执行 BR-08"],["失败后","执行 BR-09；弹出错误提示 Toast"]]},"E-SI-01":{"title":"调整卡槽排序（上移/下移）","fields":[["前置条件","BR-01 不成立，且未处于边界序号"],["后端能力","调用 \n\u003ccode>project.moveSlot\u003c/code>\n（传入 \n\u003ccode>slot.id\u003c/code>\n 与移动方向）"],["成功后","用返回的完整卡槽列表替换当前 \n\u003ccode>slots\u003c/code>\n 数据；执行 BR-08"],["失败后","执行 BR-09；弹出错误提示 Toast"]]},"E-SI-02":{"title":"调整卡槽排序（上移/下移）","fields":[["前置条件","BR-01 不成立，且未处于边界序号"],["后端能力","调用 \n\u003ccode>project.moveSlot\u003c/code>\n（传入 \n\u003ccode>slot.id\u003c/code>\n 与移动方向）"],["成功后","用返回的完整卡槽列表替换当前 \n\u003ccode>slots\u003c/code>\n 数据；执行 BR-08"],["失败后","执行 BR-09；弹出错误提示 Toast"]]},"E-SI-03":{"title":"删除指定卡槽","fields":[["前置条件","BR-01 不成立"],["后端能力","调用 \n\u003ccode>project.deleteSlot\u003c/code>\n（传入 \n\u003ccode>slot.id\u003c/code>\n）"],["成功后","从当前 \n\u003ccode>slots\u003c/code>\n 中移除该卡槽及其关联片段；执行 BR-08"],["失败后","执行 BR-09；弹出错误提示 Toast"]]},"E-CL-01":{"title":"添加视频素材片段","fields":[["前置条件","BR-01 不成立"],["后端能力","先调用系统对话框 \n\u003ccode>dialog.openFiles\u003c/code>\n 获取本地文件，再调用 \n\u003ccode>project.addClips\u003c/code>"],["成功后","后台解析 \n\u003ccode>duration_ms\u003c/code>\n 并创建记录（BR-04）；前端追加片段对象至该卡槽末尾；执行 BR-08"],["失败后","用户取消时无动作；调用失败时执行 BR-09 并弹出错误 Toast"]]},"E-CI-01":{"title":"调整片段排序（前移/后移）","fields":[["前置条件","BR-01 不成立，且未处于边界序号"],["后端能力","调用 \n\u003ccode>project.moveClip\u003c/code>\n（传入 \n\u003ccode>clip.id\u003c/code>\n 与移动方向）"],["成功后","用返回的卡槽内片段列表更新对应卡槽的数据；执行 BR-08"],["失败后","执行 BR-09；弹出错误提示 Toast"]]},"E-CI-02":{"title":"调整片段排序（前移/后移）","fields":[["前置条件","BR-01 不成立，且未处于边界序号"],["后端能力","调用 \n\u003ccode>project.moveClip\u003c/code>\n（传入 \n\u003ccode>clip.id\u003c/code>\n 与移动方向）"],["成功后","用返回的卡槽内片段列表更新对应卡槽的数据；执行 BR-08"],["失败后","执行 BR-09；弹出错误提示 Toast"]]},"E-CI-03":{"title":"删除指定片段","fields":[["前置条件","BR-01 不成立"],["后端能力","调用 \n\u003ccode>project.deleteClip\u003c/code>\n（传入 \n\u003ccode>clip.id\u003c/code>\n）"],["成功后","从对应卡槽中移除该片段对象；执行 BR-08"],["失败后","执行 BR-09；弹出错误提示 Toast"]]},"E-ESM-01":{"title":"切换导出分辨率","fields":[["前置条件","无"],["成功后","更新本地 \n\u003ccode>params.resolution\u003c/code>\n 字段值"]]},"E-ESM-02":{"title":"切换导出码率","fields":[["前置条件","无"],["成功后","更新本地 \n\u003ccode>params.bitrate\u003c/code>\n 字段值"]]},"E-ESM-03":{"title":"浏览选择输出路径","fields":[["前置条件","无"],["后端能力","调用系统保存对话框 \n\u003ccode>dialog.saveFile\u003c/code>"],["成功后","用户选定路径后更新本地 \n\u003ccode>params.output_path\u003c/code>\n 字段值（BR-05）"],["失败后","用户取消选择时保持原有路径不变"]]},"E-ESM-04":{"title":"关闭导出设置弹窗","fields":[["前置条件","\u003ccode>isStarting === false\u003c/code>"],["成功后","将 \n\u003ccode>isExportSettingsOpen\u003c/code>\n 设为 \n\u003ccode>false\u003c/code>\n，弹窗关闭"]]},"E-ESM-05":{"title":"确认启动导出任务","fields":[["前置条件","\u003ccode>params.output_path\u003c/code>\n 非空且 \n\u003ccode>isStarting === false\u003c/code>"],["后端能力","调用 \n\u003ccode>export.start\u003c/code>\n（传入 \n\u003ccode>project.id\u003c/code>\n 与 \n\u003ccode>params\u003c/code>\n）"],["成功后","① 先将 \n\u003ccode>isStarting\u003c/code>\n 设为 \n\u003ccode>true\u003c/code>\n\u003cbr>\n② 接口成功后将 \n\u003ccode>exportState.phase\u003c/code>\n 设为 \n\u003ccode>queued\u003c/code>\n，\n\u003ccode>project.status\u003c/code>\n 设为 \n\u003ccode>RENDERING\u003c/code>\n（BR-06）\n\u003cbr>\n③ 将 \n\u003ccode>isExportSettingsOpen\u003c/code>\n 设为 \n\u003ccode>false\u003c/code>\n，进度弹窗自动展示"],["失败后","弹出错误 Toast；将 \n\u003ccode>isStarting\u003c/code>\n 重置为 \n\u003ccode>false\u003c/code>"]]},"E-EPM-01":{"title":"取消当前导出任务","fields":[["前置条件","\u003ccode>exportState.phase ∈ {'queued', 'rendering'}\u003c/code>"],["后端能力","调用 \n\u003ccode>export.cancel\u003c/code>\n（传入 \n\u003ccode>project.id\u003c/code>\n）"],["成功后","后台终止转码进程；前端将 \n\u003ccode>project.status\u003c/code>\n 设为 \n\u003ccode>DRAFT\u003c/code>\n，\n\u003ccode>exportState.phase\u003c/code>\n 设为 \n\u003ccode>idle\u003c/code>\n（BR-06），弹窗关闭"],["失败后","弹出错误 Toast；保持当前进度展示不变"]]},"E-EPM-03":{"title":"关闭导出结果弹窗","fields":[["前置条件","\u003ccode>exportState.phase ∈ {'done', 'failed'}\u003c/code>"],["成功后","将 \n\u003ccode>exportState.phase\u003c/code>\n 设为 \n\u003ccode>idle\u003c/code>\n，进度弹窗关闭"]]},"E-EPM-04":{"title":"失败后重试导出","fields":[["前置条件","\u003ccode>exportState.phase === 'failed'\u003c/code>"],["成功后","① 先将 \n\u003ccode>exportState.phase\u003c/code>\n 设为 \n\u003ccode>idle\u003c/code>\n\u003cbr>\n② 再将 \n\u003ccode>isExportSettingsOpen\u003c/code>\n 设为 \n\u003ccode>true\u003c/code>\n，重新打开导出设置弹窗"]]}},"rules":{"BR-01":"当工程处于 \n\u003ccode>RENDERING\u003c/code>\n 或 \n\u003ccode>VALIDATING\u003c/code>\n 状态时，\n\u003cstrong>严禁执行任何工程结构或内容修改操作\u003c/strong>\n（包括添加卡槽、删除卡槽、移动卡槽、添加片段、删除片段、移动片段）。","BR-02":"导出前置校验条件：\n\u003cstrong>工程必须包含至少 1 个卡槽，且所有卡槽的状态必须为 \u003ccode>FILLED\u003c/code>\u003c/strong>\n。若存在 \n\u003ccode>EMPTY\u003c/code>\n 卡槽，禁止启动导出。","BR-03":"导出素材有效性约束：\n\u003cstrong>当存在状态为 \u003ccode>PARTIAL_INVALID\u003c/code> 或 \u003ccode>ALL_INVALID\u003c/code> 的卡槽时，禁止触发导出\u003c/strong>\n。用户必须删除失效片段或重新关联有效路径后方可导出。","BR-04":"素材时长计算规则：\n\u003cstrong>片段直接采用本地视频完整时长\u003c/strong>\n；在向卡槽添加片段时，由后台主进程解析并填充 \n\u003ccode>duration_ms\u003c/code>\n。","BR-05":"导出产物独立性规则：\n\u003cstrong>同一工程可以进行多次导出，每次导出必须生成独立的文件路径，禁止静默覆盖历史导出成品\u003c/strong>\n。","BR-06":"导出保护与生命周期驱动：\n\u003cstrong>导出期间工程状态必须锁定为 \u003ccode>RENDERING\u003c/code> 且禁止编辑\u003c/strong>\n；收到 \n\u003ccode>export.done\u003c/code>\n 时工程状态设为 \n\u003ccode>EXPORTED\u003c/code>\n；收到 \n\u003ccode>export.failed\u003c/code>\n 时设为 \n\u003ccode>RENDER_FAILED\u003c/code>\n；\n\u003ccode>export.cancel\u003c/code>\n 成功时设为 \n\u003ccode>DRAFT\u003c/code>\n。","BR-07":"素材物理安全约束：\n\u003cstrong>删除工程或卡槽片段时，严禁删除磁盘上的本地原始素材文件\u003c/strong>\n。","BR-08":"导出状态重置规则：\n\u003cstrong>当工程状态为 \u003ccode>EXPORTED\u003c/code> 时，任何编辑类操作成功执行后，工程状态必须自动重置为 \u003ccode>DRAFT\u003c/code>\u003c/strong>\n。","BR-09":"容错保持规则：\n\u003cstrong>当任何编辑类后台接口返回失败时，页面端数据与工程状态必须完全保持原样不变\u003c/strong>\n，禁止发生未经验证的乐观更新。"},"docHtml":"\u003ch1 id=\"mixer-view-editor-页面实现规范\">mixer-view-editor 页面实现规范\u003c/h1>\n\u003ch2 id=\"1-阅读指引\">1. 阅读指引\u003c/h2>\n\u003cp>\u003cstrong>页面目标：\u003c/strong> 在单一编辑页内完成工程（\u003ccode>Project\u003c/code>）的卡槽（\u003ccode>Slot\u003c/code>）结构搭建、片段（\u003ccode>Clip\u003c/code>）填入，并触发视频导出。\u003c/p>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">编号\u003c/th>\n\u003cth align=\"left\">名称\u003c/th>\n\u003cth align=\"left\">类型\u003c/th>\n\u003cth align=\"left\">打开条件\u003c/th>\n\u003cth align=\"left\">关闭条件\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001\">\u003c/span>PAGE-001\u003c/td>\n\u003ctd align=\"left\">工程编辑页\u003c/td>\n\u003ctd align=\"left\">页面\u003c/td>\n\u003ctd align=\"left\">从工程列表页点击卡片进入（携带 \u003ccode>project_id\u003c/code> 路由参数）\u003c/td>\n\u003ctd align=\"left\">用户点击「← 返回」返回工程列表页\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001-001\">\u003c/span>PAGE-001-001\u003c/td>\n\u003ctd align=\"left\">导出设置弹窗\u003c/td>\n\u003ctd align=\"left\">弹窗\u003c/td>\n\u003ctd align=\"left\">用户点击「导出视频」（E-HDR-02）或导出失败后点击「重新导出」（E-EPM-04）\u003c/td>\n\u003ctd align=\"left\">用户点击「取消」（E-ESM-04）或开始导出成功（E-ESM-05）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001-002\">\u003c/span>PAGE-001-002\u003c/td>\n\u003ctd align=\"left\">导出进度弹窗\u003c/td>\n\u003ctd align=\"left\">弹窗\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase\u003c/code> 变为 \u003ccode>queued\u003c/code> 时自动打开\u003c/td>\n\u003ctd align=\"left\">用户取消导出（E-EPM-01）或在完成/失败后点击「关闭」（E-EPM-03）\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>\n\u003cp>\u003cstrong>两个文件的分工：\u003c/strong>\u003c/p>\n\u003cul>\n\u003cli>\u003ccode>spec.md\u003c/code>（本文件）：数据、状态、规则、组件契约、界面元素规则、操作。所有规则只在这里定义一次。\u003c/li>\n\u003cli>\u003ccode>prototype.html\u003c/code>：布局和各状态画面。其中的标注说明和「规范文档」标签页由脚本从本文件生成，禁止手工编辑。\u003c/li>\n\u003c/ul>\n\u003cp>\u003cstrong>上游依据：\u003c/strong> \u003ccode>local-video-mixer-mvp\u003c/code> 提案 CAP-002（卡槽编排）、CAP-003（片段填充）、CAP-004（视频导出）；后端服务规范 \u003ccode>mixer-service-project\u003c/code> 与 \u003ccode>mixer-service-export\u003c/code>；IPC 规约 \u003ccode>ipc.md\u003c/code>。\u003c/p>\n\u003chr>\n\u003ch2 id=\"2-页面数据需求\">2. 页面数据需求\u003c/h2>\n\u003ch3 id=\"21-读取的数据\">2.1 读取的数据\u003c/h3>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">实体\u003c/th>\n\u003cth align=\"left\">字段\u003c/th>\n\u003cth align=\"left\">含义与取值\u003c/th>\n\u003cth align=\"left\">页面用途\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Project\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>id\u003c/code>\u003c/td>\n\u003ctd align=\"left\">工程唯一标识（UUID 字符串）\u003c/td>\n\u003ctd align=\"left\">页面路由标识与全部 IPC 调用入参\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Project\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>name\u003c/code>\u003c/td>\n\u003ctd align=\"left\">工程名称（非空字符串，最大 30 字符）\u003c/td>\n\u003ctd align=\"left\">顶栏标题展示与导出默认文件名生成\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Project\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>status\u003c/code>\u003c/td>\n\u003ctd align=\"left\">工程生命周期状态（\u003ccode>ProjectStatus\u003c/code> 枚举）\u003c/td>\n\u003ctd align=\"left\">全局控制页面是否处于只读禁用态（BR-01、BR-06）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Project\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>updated_at\u003c/code>\u003c/td>\n\u003ctd align=\"left\">最后更新时间戳（毫秒数）\u003c/td>\n\u003ctd align=\"left\">数据新鲜度比对\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Slot\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>id\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽唯一标识（UUID 字符串）\u003c/td>\n\u003ctd align=\"left\">卡槽列表渲染 Key 与卡槽级操作入参\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Slot\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>project_id\u003c/code>\u003c/td>\n\u003ctd align=\"left\">所属工程唯一标识\u003c/td>\n\u003ctd align=\"left\">关联校验\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Slot\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>order\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽排序序号（非负整数，升序）\u003c/td>\n\u003ctd align=\"left\">卡槽列表排序与边界移动按钮禁用判定\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Slot\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>name\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽名称（默认「卡槽 N」字符串）\u003c/td>\n\u003ctd align=\"left\">卡槽头部标题展示\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Clip\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>id\u003c/code>\u003c/td>\n\u003ctd align=\"left\">片段唯一标识（UUID 字符串）\u003c/td>\n\u003ctd align=\"left\">片段列表渲染 Key 与片段级操作入参\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Clip\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>slot_id\u003c/code>\u003c/td>\n\u003ctd align=\"left\">所属卡槽唯一标识\u003c/td>\n\u003ctd align=\"left\">归属卡槽关联\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Clip\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>order\u003c/code>\u003c/td>\n\u003ctd align=\"left\">片段在卡槽内的排序序号（非负整数，升序）\u003c/td>\n\u003ctd align=\"left\">片段列表排序与边界移动按钮禁用判定\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Clip\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>file_path\u003c/code>\u003c/td>\n\u003ctd align=\"left\">本地素材绝对路径字符串\u003c/td>\n\u003ctd align=\"left\">文件悬浮气泡提示与导出入参\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Clip\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>file_name\u003c/code>\u003c/td>\n\u003ctd align=\"left\">本地文件名（含扩展名）\u003c/td>\n\u003ctd align=\"left\">片段卡片主文本展示（超长截断）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Clip\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>duration_ms\u003c/code>\u003c/td>\n\u003ctd align=\"left\">素材时长（毫秒数）\u003c/td>\n\u003ctd align=\"left\">片段时长格式化展示（\u003ccode>HH:mm:ss\u003c/code>）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>Clip\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>is_valid\u003c/code>\u003c/td>\n\u003ctd align=\"left\">素材路径有效性标志（布尔值）\u003c/td>\n\u003ctd align=\"left\">决定卡片是否展示失效告警覆盖层\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>\n\u003ch3 id=\"22-只在页面运行时存在的数据\">2.2 只在页面运行时存在的数据\u003c/h3>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">数据名\u003c/th>\n\u003cth align=\"left\">类型\u003c/th>\n\u003cth align=\"left\">说明\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>isExportSettingsOpen\u003c/code>\u003c/td>\n\u003ctd align=\"left\">布尔值\u003c/td>\n\u003ctd align=\"left\">\u003ccode>EditorPage\u003c/code> 局部状态，控制导出设置弹窗（PAGE-001-001）显隐\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>slotStatus\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>SlotStatus\u003c/code> 枚举\u003c/td>\n\u003ctd align=\"left\">派生状态，\u003ccode>editorStore\u003c/code> 根据卡槽内片段实时推导，不持久化保存\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>exportParams\u003c/code>\u003c/td>\n\u003ctd align=\"left\">结构体\u003c/td>\n\u003ctd align=\"left\">导出配置：\u003ccode>resolution\u003c/code>（分辨率）、\u003ccode>bitrate\u003c/code>（码率）、\u003ccode>output_path\u003c/code>（保存路径）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>exportState\u003c/code>\u003c/td>\n\u003ctd align=\"left\">结构体\u003c/td>\n\u003ctd align=\"left\">导出运行时状态：\u003ccode>phase\u003c/code>（阶段）、\u003ccode>percent\u003c/code>（进度 0~99）、\u003ccode>outputPath\u003c/code>（成功路径）、\u003ccode>errorMessage\u003c/code>（错误摘要）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>isStarting\u003c/code>\u003c/td>\n\u003ctd align=\"left\">布尔值\u003c/td>\n\u003ctd align=\"left\">\u003ccode>ExportSettingsModal\u003c/code> 局部状态，防止用户重复点击「开始导出」\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>\n\u003chr>\n\u003ch2 id=\"3-状态模型\">3. 状态模型\u003c/h2>\n\u003ch3 id=\"31-状态取值\">3.1 状态取值\u003c/h3>\n\u003ch4 id=\"projectstatus--工程状态\">ProjectStatus — 工程状态\u003c/h4>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">枚举值\u003c/th>\n\u003cth align=\"left\">含义\u003c/th>\n\u003cth align=\"left\">页面表现与操作限制\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>DRAFT\u003c/code>\u003c/td>\n\u003ctd align=\"left\">草稿状态\u003c/td>\n\u003ctd align=\"left\">允许自由添加、删除、排序卡槽与片段，满足条件时可以导出\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>RENDERING\u003c/code>\u003c/td>\n\u003ctd align=\"left\">渲染进行中\u003c/td>\n\u003ctd align=\"left\">页面进入只读保护态，禁止所有卡槽与片段编辑操作，顶栏展示渲染进度（BR-01、BR-06）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>EXPORTED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">导出已完成\u003c/td>\n\u003ctd align=\"left\">允许再次发起导出；任何成功的编辑操作将使工程状态转回草稿（BR-08）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>RENDER_FAILED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">渲染失败\u003c/td>\n\u003ctd align=\"left\">允许自由编辑卡槽与片段，允许再次发起导出\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>VALIDATING\u003c/code>\u003c/td>\n\u003ctd align=\"left\">路径校验中\u003c/td>\n\u003ctd align=\"left\">工程打开时的短暂过渡态，界面所有编辑控件与导出按钮暂时禁用，不持久化\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>\n\u003ch4 id=\"slotstatus--卡槽状态派生状态不保存\">SlotStatus — 卡槽状态（派生状态，不保存）\u003c/h4>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">枚举值\u003c/th>\n\u003cth align=\"left\">含义\u003c/th>\n\u003cth align=\"left\">推导条件\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>EMPTY\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽为空\u003c/td>\n\u003ctd align=\"left\">\u003ccode>clips.length === 0\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>FILLED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽正常已填充\u003c/td>\n\u003ctd align=\"left\">\u003ccode>clips.length > 0\u003c/code> 且所有片段的 \u003ccode>is_valid === true\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>PARTIAL_INVALID\u003c/code>\u003c/td>\n\u003ctd align=\"left\">部分片段失效\u003c/td>\n\u003ctd align=\"left\">至少 1 个片段的 \u003ccode>is_valid === false\u003c/code>，且至少 1 个片段的 \u003ccode>is_valid === true\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ALL_INVALID\u003c/code>\u003c/td>\n\u003ctd align=\"left\">全部片段失效\u003c/td>\n\u003ctd align=\"left\">\u003ccode>clips.length > 0\u003c/code> 且所有片段的 \u003ccode>is_valid === false\u003c/code>\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>\n\u003ch4 id=\"exportphase--导出运行阶段仅存在于-editorstore不保存\">ExportPhase — 导出运行阶段（仅存在于 editorStore，不保存）\u003c/h4>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">枚举值\u003c/th>\n\u003cth align=\"left\">含义\u003c/th>\n\u003cth align=\"left\">弹窗表现\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>idle\u003c/code>\u003c/td>\n\u003ctd align=\"left\">无导出任务\u003c/td>\n\u003ctd align=\"left\">导出进度弹窗关闭\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>queued\u003c/code>\u003c/td>\n\u003ctd align=\"left\">任务已启动排队中\u003c/td>\n\u003ctd align=\"left\">导出进度弹窗打开，标题显示「正在导出...」，禁用关闭按钮\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>rendering\u003c/code>\u003c/td>\n\u003ctd align=\"left\">渲染执行中\u003c/td>\n\u003ctd align=\"left\">进度弹窗展示进度条与实时百分比，允许取消导出\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>done\u003c/code>\u003c/td>\n\u003ctd align=\"left\">导出成功\u003c/td>\n\u003ctd align=\"left\">进度弹窗展示绿色完成图标与保存路径，提供「关闭」按钮\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>failed\u003c/code>\u003c/td>\n\u003ctd align=\"left\">导出失败\u003c/td>\n\u003ctd align=\"left\">进度弹窗展示红色错误图标与错误摘要，提供「关闭」与「重新导出」按钮\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>\n\u003ch3 id=\"32-状态流转\">3.2 状态流转\u003c/h3>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">状态\u003c/th>\n\u003cth align=\"left\">从\u003c/th>\n\u003cth align=\"left\">到\u003c/th>\n\u003cth align=\"left\">触发条件\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ProjectStatus\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>VALIDATING\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>DRAFT\u003c/code> · \u003ccode>EXPORTED\u003c/code> · \u003ccode>RENDER_FAILED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">页面挂载完成 \u003ccode>project.open\u003c/code> 路径校验返回（§7.2）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ProjectStatus\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>DRAFT\u003c/code> · \u003ccode>EXPORTED\u003c/code> · \u003ccode>RENDER_FAILED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>RENDERING\u003c/code>\u003c/td>\n\u003ctd align=\"left\">用户确认导出且 IPC \u003ccode>export.start\u003c/code> 返回成功（E-ESM-05）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ProjectStatus\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>RENDERING\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>EXPORTED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">接收到后台 \u003ccode>export.done\u003c/code> 推送事件（§7.2）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ProjectStatus\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>RENDERING\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>RENDER_FAILED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">接收到后台 \u003ccode>export.failed\u003c/code> 推送事件（§7.2）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ProjectStatus\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>RENDERING\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>DRAFT\u003c/code>\u003c/td>\n\u003ctd align=\"left\">用户取消导出且 IPC \u003ccode>export.cancel\u003c/code> 返回成功（E-EPM-01）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ProjectStatus\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>EXPORTED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>DRAFT\u003c/code>\u003c/td>\n\u003ctd align=\"left\">任一边辑类 IPC 返回成功（BR-08）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>SlotStatus\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>EMPTY\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>FILLED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">用户向空卡槽添加有效片段（E-CL-01）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>SlotStatus\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>FILLED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>EMPTY\u003c/code>\u003c/td>\n\u003ctd align=\"left\">用户删除卡槽内所有片段（E-CI-03）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>SlotStatus\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>FILLED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>PARTIAL_INVALID\u003c/code> · \u003ccode>ALL_INVALID\u003c/code>\u003c/td>\n\u003ctd align=\"left\">重新打开工程时经路径校验发现文件缺失（§7.2）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>SlotStatus\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>PARTIAL_INVALID\u003c/code> · \u003ccode>ALL_INVALID\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>FILLED\u003c/code>\u003c/td>\n\u003ctd align=\"left\">用户删除全部失效片段，或补充新片段覆盖（E-CI-03、E-CL-01）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ExportPhase\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>idle\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>queued\u003c/code>\u003c/td>\n\u003ctd align=\"left\">IPC \u003ccode>export.start\u003c/code> 调用成功（E-ESM-05）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ExportPhase\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>queued\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>rendering\u003c/code>\u003c/td>\n\u003ctd align=\"left\">首次接收到后台 \u003ccode>export.progress\u003c/code> 推送事件（§7.2）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ExportPhase\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>queued\u003c/code> · \u003ccode>rendering\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>done\u003c/code>\u003c/td>\n\u003ctd align=\"left\">接收到后台 \u003ccode>export.done\u003c/code> 推送事件（§7.2）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ExportPhase\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>queued\u003c/code> · \u003ccode>rendering\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>failed\u003c/code>\u003c/td>\n\u003ctd align=\"left\">接收到后台 \u003ccode>export.failed\u003c/code> 推送事件（§7.2）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ExportPhase\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>queued\u003c/code> · \u003ccode>rendering\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>idle\u003c/code>\u003c/td>\n\u003ctd align=\"left\">IPC \u003ccode>export.cancel\u003c/code> 调用成功（E-EPM-01）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003ccode>ExportPhase\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>done\u003c/code> · \u003ccode>failed\u003c/code>\u003c/td>\n\u003ctd align=\"left\">\u003ccode>idle\u003c/code>\u003c/td>\n\u003ctd align=\"left\">用户点击弹窗「关闭」或「重新导出」（E-EPM-03、E-EPM-04）\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>\n\u003ch3 id=\"33-状态画面\">3.3 状态画面\u003c/h3>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">画面\u003c/th>\n\u003cth align=\"left\">名称\u003c/th>\n\u003cth align=\"left\">展示的状态\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001@draft-normal\">\u003c/span>\u003ccode>PAGE-001@draft-normal\u003c/code>\u003c/td>\n\u003ctd align=\"left\">草稿编辑正常状态\u003c/td>\n\u003ctd align=\"left\">\u003ccode>DRAFT\u003c/code>、\u003ccode>FILLED\u003c/code>、\u003ccode>idle\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001@draft-invalid\">\u003c/span>\u003ccode>PAGE-001@draft-invalid\u003c/code>\u003c/td>\n\u003ctd align=\"left\">存在失效片段与空卡槽\u003c/td>\n\u003ctd align=\"left\">\u003ccode>DRAFT\u003c/code>、\u003ccode>EMPTY\u003c/code>、\u003ccode>PARTIAL_INVALID\u003c/code>、\u003ccode>ALL_INVALID\u003c/code>、\u003ccode>idle\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001@exported\">\u003c/span>\u003ccode>PAGE-001@exported\u003c/code>\u003c/td>\n\u003ctd align=\"left\">已导出状态\u003c/td>\n\u003ctd align=\"left\">\u003ccode>EXPORTED\u003c/code>、\u003ccode>FILLED\u003c/code>、\u003ccode>idle\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001@render-failed\">\u003c/span>\u003ccode>PAGE-001@render-failed\u003c/code>\u003c/td>\n\u003ctd align=\"left\">渲染失败状态\u003c/td>\n\u003ctd align=\"left\">\u003ccode>RENDER_FAILED\u003c/code>、\u003ccode>FILLED\u003c/code>、\u003ccode>idle\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001@validating\">\u003c/span>\u003ccode>PAGE-001@validating\u003c/code>\u003c/td>\n\u003ctd align=\"left\">路径校验加载中\u003c/td>\n\u003ctd align=\"left\">\u003ccode>VALIDATING\u003c/code>、\u003ccode>idle\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001@rendering\">\u003c/span>\u003ccode>PAGE-001@rendering\u003c/code>\u003c/td>\n\u003ctd align=\"left\">渲染进行中只读态\u003c/td>\n\u003ctd align=\"left\">\u003ccode>RENDERING\u003c/code>、\u003ccode>FILLED\u003c/code>、\u003ccode>rendering\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001-001@default\">\u003c/span>\u003ccode>PAGE-001-001@default\u003c/code>\u003c/td>\n\u003ctd align=\"left\">导出参数设置弹窗\u003c/td>\n\u003ctd align=\"left\">\u003ccode>DRAFT\u003c/code>、\u003ccode>FILLED\u003c/code>、\u003ccode>idle\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001-002@queued\">\u003c/span>\u003ccode>PAGE-001-002@queued\u003c/code>\u003c/td>\n\u003ctd align=\"left\">导出任务排队中\u003c/td>\n\u003ctd align=\"left\">\u003ccode>RENDERING\u003c/code>、\u003ccode>queued\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001-002@rendering\">\u003c/span>\u003ccode>PAGE-001-002@rendering\u003c/code>\u003c/td>\n\u003ctd align=\"left\">导出渲染进行中\u003c/td>\n\u003ctd align=\"left\">\u003ccode>RENDERING\u003c/code>、\u003ccode>rendering\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001-002@done\">\u003c/span>\u003ccode>PAGE-001-002@done\u003c/code>\u003c/td>\n\u003ctd align=\"left\">导出渲染完成\u003c/td>\n\u003ctd align=\"left\">\u003ccode>EXPORTED\u003c/code>、\u003ccode>done\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-PAGE-001-002@failed\">\u003c/span>\u003ccode>PAGE-001-002@failed\u003c/code>\u003c/td>\n\u003ctd align=\"left\">导出渲染失败\u003c/td>\n\u003ctd align=\"left\">\u003ccode>RENDER_FAILED\u003c/code>、\u003ccode>failed\u003c/code>\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>\n\u003chr>\n\u003ch2 id=\"4-业务规则\">4. 业务规则\u003c/h2>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">编号\u003c/th>\n\u003cth align=\"left\">规则\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-BR-01\">\u003c/span>BR-01\u003c/td>\n\u003ctd align=\"left\">当工程处于 \u003ccode>RENDERING\u003c/code> 或 \u003ccode>VALIDATING\u003c/code> 状态时，\u003cstrong>严禁执行任何工程结构或内容修改操作\u003c/strong>（包括添加卡槽、删除卡槽、移动卡槽、添加片段、删除片段、移动片段）。\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-BR-02\">\u003c/span>BR-02\u003c/td>\n\u003ctd align=\"left\">导出前置校验条件：\u003cstrong>工程必须包含至少 1 个卡槽，且所有卡槽的状态必须为 \u003ccode>FILLED\u003c/code>\u003c/strong>。若存在 \u003ccode>EMPTY\u003c/code> 卡槽，禁止启动导出。\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-BR-03\">\u003c/span>BR-03\u003c/td>\n\u003ctd align=\"left\">导出素材有效性约束：\u003cstrong>当存在状态为 \u003ccode>PARTIAL_INVALID\u003c/code> 或 \u003ccode>ALL_INVALID\u003c/code> 的卡槽时，禁止触发导出\u003c/strong>。用户必须删除失效片段或重新关联有效路径后方可导出。\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-BR-04\">\u003c/span>BR-04\u003c/td>\n\u003ctd align=\"left\">素材时长计算规则：\u003cstrong>片段直接采用本地视频完整时长\u003c/strong>；在向卡槽添加片段时，由后台主进程解析并填充 \u003ccode>duration_ms\u003c/code>。\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-BR-05\">\u003c/span>BR-05\u003c/td>\n\u003ctd align=\"left\">导出产物独立性规则：\u003cstrong>同一工程可以进行多次导出，每次导出必须生成独立的文件路径，禁止静默覆盖历史导出成品\u003c/strong>。\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-BR-06\">\u003c/span>BR-06\u003c/td>\n\u003ctd align=\"left\">导出保护与生命周期驱动：\u003cstrong>导出期间工程状态必须锁定为 \u003ccode>RENDERING\u003c/code> 且禁止编辑\u003c/strong>；收到 \u003ccode>export.done\u003c/code> 时工程状态设为 \u003ccode>EXPORTED\u003c/code>；收到 \u003ccode>export.failed\u003c/code> 时设为 \u003ccode>RENDER_FAILED\u003c/code>；\u003ccode>export.cancel\u003c/code> 成功时设为 \u003ccode>DRAFT\u003c/code>。\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-BR-07\">\u003c/span>BR-07\u003c/td>\n\u003ctd align=\"left\">素材物理安全约束：\u003cstrong>删除工程或卡槽片段时，严禁删除磁盘上的本地原始素材文件\u003c/strong>。\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-BR-08\">\u003c/span>BR-08\u003c/td>\n\u003ctd align=\"left\">导出状态重置规则：\u003cstrong>当工程状态为 \u003ccode>EXPORTED\u003c/code> 时，任何编辑类操作成功执行后，工程状态必须自动重置为 \u003ccode>DRAFT\u003c/code>\u003c/strong>。\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-BR-09\">\u003c/span>BR-09\u003c/td>\n\u003ctd align=\"left\">容错保持规则：\u003cstrong>当任何编辑类后台接口返回失败时，页面端数据与工程状态必须完全保持原样不变\u003c/strong>，禁止发生未经验证的乐观更新。\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>\n\u003chr>\n\u003ch2 id=\"5-组件契约\">5. 组件契约\u003c/h2>\n\u003cpre>\u003ccode>EditorPage\n  Props ← 无\n  Emits → 无\n  局部状态：isExportSettingsOpen\n  订阅 store：editorStore（project, slots, exportState）\n├── EditorHeader\n  Props ← project, slots, slotStatuses, exportState\n  Emits → onBack, onExport\n├── SlotList\n  Props ← slots, projectStatus\n  Emits → onAddSlot, onDeleteSlot, onMoveSlot, onAddClips, onDeleteClip, onMoveClip\n  └── SlotItem\n      Props ← slot, clips, slotStatus, index, totalSlots, projectStatus\n      Emits → onDelete, onMoveUp, onMoveDown, onAddClips, onDeleteClip, onMoveClip\n      ├── SlotHeader\n          Props ← slot, slotStatus, index, totalSlots, projectStatus\n          Emits → onDelete, onMoveUp, onMoveDown\n      └── ClipList\n          Props ← clips, projectStatus\n          Emits → onAddClips, onDeleteClip, onMoveClip\n          ├── ClipItem\n              Props ← clip, index, totalClips, projectStatus\n              Emits → onDelete, onMoveUp, onMoveDown\n          └── AddClipButton\n              Props ← projectStatus\n              Emits → onAddClips\n├── AddSlotButton\n  Props ← projectStatus\n  Emits → onAddSlot\n├── ExportSettingsModal\n  Props ← isOpen, project\n  Emits → onClose, onStartExport\n  局部状态：params, isStarting\n└── ExportProgressModal\n    Props ← isOpen, exportState\n    Emits → onCancel, onClose, onRetry\n\u003c/code>\u003c/pre>\n\u003cp>\u003cstrong>全局状态存储（editorStore）：\u003c/strong>\u003c/p>\n\u003cul>\n\u003cli>\u003ccode>project\u003c/code>：当前打开的工程主体对象（\u003ccode>Project\u003c/code>）\u003c/li>\n\u003cli>\u003ccode>slots\u003c/code>：卡槽列表数组，每个元素包含其下的 \u003ccode>clips\u003c/code> 列表与派生的 \u003ccode>slotStatus\u003c/code>\u003c/li>\n\u003cli>\u003ccode>exportState\u003c/code>：当前导出的运行期状态对象（\u003ccode>ExportState\u003c/code>）\u003c/li>\n\u003c/ul>\n\u003chr>\n\u003ch2 id=\"6-界面元素\">6. 界面元素\u003c/h2>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">标注\u003c/th>\n\u003cth align=\"left\">元素\u003c/th>\n\u003cth align=\"left\">依赖数据\u003c/th>\n\u003cth align=\"left\">显示规则\u003c/th>\n\u003cth align=\"left\">操作\u003c/th>\n\u003cth align=\"left\">规则\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr data-anno-row=\"EditorHeader.backBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-EditorHeader.backBtn\">\u003c/span>\u003ccode>EditorHeader.backBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">顶栏「← 返回」按钮\u003c/td>\n\u003ctd align=\"left\">无\u003c/td>\n\u003ctd align=\"left\">① 始终可以点击（包括渲染中状态）\u003c/td>\n\u003ctd align=\"left\">E-HDR-01\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"EditorHeader.projectName\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-EditorHeader.projectName\">\u003c/span>\u003ccode>EditorHeader.projectName\u003c/code>\u003c/td>\n\u003ctd align=\"left\">工程名称文本\u003c/td>\n\u003ctd align=\"left\">\u003ccode>project.name\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① 展示 \u003ccode>project.name\u003c/code>\u003cbr>② 超过 30 字符截断并显示气泡提示\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"EditorHeader.exportBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-EditorHeader.exportBtn\">\u003c/span>\u003ccode>EditorHeader.exportBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">「导出视频」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>project.status\u003c/code>、\u003ccode>slots\u003c/code>、\u003ccode>slotStatuses\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>project.status === 'RENDERING'\u003c/code> → 隐藏，替换为渲染进度文本\u003cbr>② \u003ccode>project.status === 'VALIDATING'\u003c/code> → 禁用\u003cbr>③ \u003ccode>slots.length === 0\u003c/code> → 禁用，悬浮提示「请先添加卡槽」\u003cbr>④ 存在卡槽 \u003ccode>slotStatus === 'EMPTY'\u003c/code> → 禁用，悬浮提示「存在空卡槽，请填入片段」\u003cbr>⑤ 存在卡槽 \u003ccode>slotStatus ∈ {'PARTIAL_INVALID', 'ALL_INVALID'}\u003c/code> → 禁用，悬浮提示「存在失效片段，请删除或重新关联」\u003cbr>⑥ 其他 → 按钮可用高亮\u003c/td>\n\u003ctd align=\"left\">E-HDR-02\u003c/td>\n\u003ctd align=\"left\">BR-02、BR-03\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"EditorHeader.renderProgress\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-EditorHeader.renderProgress\">\u003c/span>\u003ccode>EditorHeader.renderProgress\u003c/code>\u003c/td>\n\u003ctd align=\"left\">顶栏渲染进度指示\u003c/td>\n\u003ctd align=\"left\">\u003ccode>project.status\u003c/code>、\u003ccode>exportState.percent\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>project.status === 'RENDERING'\u003c/code> → 显示「渲染中... {percent}%」\u003cbr>② 其他 → 隐藏\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">BR-06\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"SlotList.emptyHint\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-SlotList.emptyHint\">\u003c/span>\u003ccode>SlotList.emptyHint\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽列表空状态提示\u003c/td>\n\u003ctd align=\"left\">\u003ccode>slots\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>slots.length === 0\u003c/code> → 显示「点击下方「+ 添加卡槽」开始搭建出片结构」\u003cbr>② \u003ccode>slots.length > 0\u003c/code> → 隐藏\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"SlotList.addSlotBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-SlotList.addSlotBtn\">\u003c/span>\u003ccode>SlotList.addSlotBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">「+ 添加卡槽」主按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>project.status\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① BR-01 成立时禁用\u003cbr>② 其他 → 可以点击\u003c/td>\n\u003ctd align=\"left\">E-SL-01\u003c/td>\n\u003ctd align=\"left\">BR-01\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"SlotItem.title\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-SlotItem.title\">\u003c/span>\u003ccode>SlotItem.title\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽标题\u003c/td>\n\u003ctd align=\"left\">\u003ccode>slot.name\u003c/code>、\u003ccode>index\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① 显示 \u003ccode>slot.name\u003c/code>（默认显示为「卡槽 {index + 1}」）\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"SlotItem.invalidBanner\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-SlotItem.invalidBanner\">\u003c/span>\u003ccode>SlotItem.invalidBanner\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽失效告警横幅\u003c/td>\n\u003ctd align=\"left\">\u003ccode>slotStatus\u003c/code>、\u003ccode>clips\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>slotStatus === 'PARTIAL_INVALID'\u003c/code> → 显示黄色告警「⚠ 存在路径失效片段」\u003cbr>② \u003ccode>slotStatus === 'ALL_INVALID'\u003c/code> → 显示红色告警「⚠ 所有片段路径均已失效」\u003cbr>③ 其他 → 隐藏\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">BR-03\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"SlotItem.moveUpBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-SlotItem.moveUpBtn\">\u003c/span>\u003ccode>SlotItem.moveUpBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽「上移」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>index\u003c/code>、\u003ccode>project.status\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>index === 0\u003c/code> 或 BR-01 成立时禁用\u003cbr>② 其他 → 可以点击\u003c/td>\n\u003ctd align=\"left\">E-SI-01\u003c/td>\n\u003ctd align=\"left\">BR-01\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"SlotItem.moveDownBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-SlotItem.moveDownBtn\">\u003c/span>\u003ccode>SlotItem.moveDownBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽「下移」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>index\u003c/code>、\u003ccode>totalSlots\u003c/code>、\u003ccode>project.status\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>index === totalSlots - 1\u003c/code> 或 BR-01 成立时禁用\u003cbr>② 其他 → 可以点击\u003c/td>\n\u003ctd align=\"left\">E-SI-02\u003c/td>\n\u003ctd align=\"left\">BR-01\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"SlotItem.deleteBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-SlotItem.deleteBtn\">\u003c/span>\u003ccode>SlotItem.deleteBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽「删除」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>project.status\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① BR-01 成立时禁用\u003cbr>② 其他 → 可以点击\u003c/td>\n\u003ctd align=\"left\">E-SI-03\u003c/td>\n\u003ctd align=\"left\">BR-01\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ClipList.addClipBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ClipList.addClipBtn\">\u003c/span>\u003ccode>ClipList.addClipBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">卡槽内「+ 添加片段」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>project.status\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① BR-01 成立时禁用\u003cbr>② 其他 → 可以点击\u003c/td>\n\u003ctd align=\"left\">E-CL-01\u003c/td>\n\u003ctd align=\"left\">BR-01、BR-04\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ClipItem.card\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ClipItem.card\">\u003c/span>\u003ccode>ClipItem.card\u003c/code>\u003c/td>\n\u003ctd align=\"left\">片段卡片容器\u003c/td>\n\u003ctd align=\"left\">\u003ccode>clip.is_valid\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>clip.is_valid === false\u003c/code> → 卡片呈现红色告警边框与失效覆盖层\u003cbr>② 其他 → 正常卡片样式\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">BR-03\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ClipItem.fileName\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ClipItem.fileName\">\u003c/span>\u003ccode>ClipItem.fileName\u003c/code>\u003c/td>\n\u003ctd align=\"left\">片段文件名\u003c/td>\n\u003ctd align=\"left\">\u003ccode>clip.file_name\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① 超过 16 字符截断，悬浮气泡显示完整本地文件路径\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ClipItem.duration\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ClipItem.duration\">\u003c/span>\u003ccode>ClipItem.duration\u003c/code>\u003c/td>\n\u003ctd align=\"left\">片段时长\u003c/td>\n\u003ctd align=\"left\">\u003ccode>clip.duration_ms\u003c/code>、\u003ccode>clip.is_valid\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>clip.is_valid === true\u003c/code> → 格式化显示 \u003ccode>HH:mm:ss\u003c/code>\u003cbr>② \u003ccode>clip.is_valid === false\u003c/code> → 显示「—」\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">BR-04\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ClipItem.moveUpBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ClipItem.moveUpBtn\">\u003c/span>\u003ccode>ClipItem.moveUpBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">片段「前移」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>index\u003c/code>、\u003ccode>project.status\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>index === 0\u003c/code> 或 BR-01 成立时禁用\u003cbr>② 其他 → 可以点击\u003c/td>\n\u003ctd align=\"left\">E-CI-01\u003c/td>\n\u003ctd align=\"left\">BR-01\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ClipItem.moveDownBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ClipItem.moveDownBtn\">\u003c/span>\u003ccode>ClipItem.moveDownBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">片段「后移」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>index\u003c/code>、\u003ccode>totalClips\u003c/code>、\u003ccode>project.status\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>index === totalClips - 1\u003c/code> 或 BR-01 成立时禁用\u003cbr>② 其他 → 可以点击\u003c/td>\n\u003ctd align=\"left\">E-CI-02\u003c/td>\n\u003ctd align=\"left\">BR-01\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ClipItem.deleteBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ClipItem.deleteBtn\">\u003c/span>\u003ccode>ClipItem.deleteBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">片段「删除」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>project.status\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① BR-01 成立时禁用\u003cbr>② 其他 → 可以点击\u003c/td>\n\u003ctd align=\"left\">E-CI-03\u003c/td>\n\u003ctd align=\"left\">BR-01\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportSettingsModal.resolutionSelect\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportSettingsModal.resolutionSelect\">\u003c/span>\u003ccode>ExportSettingsModal.resolutionSelect\u003c/code>\u003c/td>\n\u003ctd align=\"left\">分辨率下拉选择器\u003c/td>\n\u003ctd align=\"left\">\u003ccode>params.resolution\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① 提供 \u003ccode>1920x1080\u003c/code>、\u003ccode>1280x720\u003c/code>、\u003ccode>3840x2160\u003c/code> 三项供单选\u003c/td>\n\u003ctd align=\"left\">E-ESM-01\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportSettingsModal.bitrateSelect\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportSettingsModal.bitrateSelect\">\u003c/span>\u003ccode>ExportSettingsModal.bitrateSelect\u003c/code>\u003c/td>\n\u003ctd align=\"left\">码率下拉选择器\u003c/td>\n\u003ctd align=\"left\">\u003ccode>params.bitrate\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① 提供 \u003ccode>4000k\u003c/code>、\u003ccode>8000k\u003c/code>、\u003ccode>16000k\u003c/code> 三项供单选\u003c/td>\n\u003ctd align=\"left\">E-ESM-02\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportSettingsModal.outputPathInput\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportSettingsModal.outputPathInput\">\u003c/span>\u003ccode>ExportSettingsModal.outputPathInput\u003c/code>\u003c/td>\n\u003ctd align=\"left\">保存路径展示框\u003c/td>\n\u003ctd align=\"left\">\u003ccode>params.output_path\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① 只读显示选定的完整保存路径\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">BR-05\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportSettingsModal.browseBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportSettingsModal.browseBtn\">\u003c/span>\u003ccode>ExportSettingsModal.browseBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">「选择路径」按钮\u003c/td>\n\u003ctd align=\"left\">无\u003c/td>\n\u003ctd align=\"left\">① 始终可以点击\u003c/td>\n\u003ctd align=\"left\">E-ESM-03\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportSettingsModal.cancelBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportSettingsModal.cancelBtn\">\u003c/span>\u003ccode>ExportSettingsModal.cancelBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">导出设置「取消」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>isStarting\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>isStarting === true\u003c/code> 时禁用\u003cbr>② 其他 → 可以点击\u003c/td>\n\u003ctd align=\"left\">E-ESM-04\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportSettingsModal.submitBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportSettingsModal.submitBtn\">\u003c/span>\u003ccode>ExportSettingsModal.submitBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">「开始导出」确认按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>params.output_path\u003c/code>、\u003ccode>isStarting\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>params.output_path\u003c/code> 为空或 \u003ccode>isStarting === true\u003c/code> 时禁用\u003cbr>② 其他 → 可以点击\u003c/td>\n\u003ctd align=\"left\">E-ESM-05\u003c/td>\n\u003ctd align=\"left\">BR-06\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportProgressModal.title\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportProgressModal.title\">\u003c/span>\u003ccode>ExportProgressModal.title\u003c/code>\u003c/td>\n\u003ctd align=\"left\">进度弹窗主标题\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>queued\u003c/code> 或 \u003ccode>rendering\u003c/code> → 显示「正在导出...」\u003cbr>② \u003ccode>done\u003c/code> → 显示「导出完成」\u003cbr>③ \u003ccode>failed\u003c/code> → 显示「导出失败」\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportProgressModal.closeBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportProgressModal.closeBtn\">\u003c/span>\u003ccode>ExportProgressModal.closeBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">弹窗右上角「✕」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>queued\u003c/code> 或 \u003ccode>rendering\u003c/code> 时禁用\u003cbr>② \u003ccode>done\u003c/code> 或 \u003ccode>failed\u003c/code> 时可以点击\u003c/td>\n\u003ctd align=\"left\">E-EPM-03\u003c/td>\n\u003ctd align=\"left\">BR-06\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportProgressModal.progressBar\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportProgressModal.progressBar\">\u003c/span>\u003ccode>ExportProgressModal.progressBar\u003c/code>\u003c/td>\n\u003ctd align=\"left\">渲染进度条组件\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase\u003c/code>、\u003ccode>percent\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>queued\u003c/code> 或 \u003ccode>rendering\u003c/code> → 显示进度条及 \u003ccode>{percent}%\u003c/code>\u003cbr>② 其他 → 隐藏\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportProgressModal.successTip\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportProgressModal.successTip\">\u003c/span>\u003ccode>ExportProgressModal.successTip\u003c/code>\u003c/td>\n\u003ctd align=\"left\">导出成功结果说明\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase\u003c/code>、\u003ccode>outputPath\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>exportState.phase === 'done'\u003c/code> → 显示「✓ 已保存至 {outputPath}」\u003cbr>② 其他 → 隐藏\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">BR-06\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportProgressModal.errorTip\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportProgressModal.errorTip\">\u003c/span>\u003ccode>ExportProgressModal.errorTip\u003c/code>\u003c/td>\n\u003ctd align=\"left\">导出失败错误提示\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase\u003c/code>、\u003ccode>errorMessage\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>exportState.phase === 'failed'\u003c/code> → 显示「✗ 渲染失败：{errorMessage}」\u003cbr>② 其他 → 隐藏\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">BR-06\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportProgressModal.cancelBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportProgressModal.cancelBtn\">\u003c/span>\u003ccode>ExportProgressModal.cancelBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">「取消导出」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>queued\u003c/code> 或 \u003ccode>rendering\u003c/code> → 显示且可以点击\u003cbr>② 其他 → 隐藏\u003c/td>\n\u003ctd align=\"left\">E-EPM-01\u003c/td>\n\u003ctd align=\"left\">BR-06\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportProgressModal.doneCloseBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportProgressModal.doneCloseBtn\">\u003c/span>\u003ccode>ExportProgressModal.doneCloseBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">成功后「关闭」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>exportState.phase === 'done'\u003c/code> → 显示且可以点击\u003cbr>② 其他 → 隐藏\u003c/td>\n\u003ctd align=\"left\">E-EPM-03\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr data-anno-row=\"ExportProgressModal.retryBtn\">\n\u003ctd align=\"left\">\u003cspan id=\"ref-ExportProgressModal.retryBtn\">\u003c/span>\u003ccode>ExportProgressModal.retryBtn\u003c/code>\u003c/td>\n\u003ctd align=\"left\">失败后「重新导出」按钮\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase\u003c/code>\u003c/td>\n\u003ctd align=\"left\">① \u003ccode>exportState.phase === 'failed'\u003c/code> → 显示且可以点击\u003cbr>② 其他 → 隐藏\u003c/td>\n\u003ctd align=\"left\">E-EPM-04\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>\n\u003chr>\n\u003ch2 id=\"7-操作与时序\">7. 操作与时序\u003c/h2>\n\u003ch3 id=\"71-用户操作\">7.1 用户操作\u003c/h3>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">事件\u003c/th>\n\u003cth align=\"left\">操作\u003c/th>\n\u003cth align=\"left\">前置条件\u003c/th>\n\u003cth align=\"left\">后端能力\u003c/th>\n\u003cth align=\"left\">成功后\u003c/th>\n\u003cth align=\"left\">失败后\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-HDR-01\">\u003c/span>\u003cspan id=\"ref-E-HDR-01\">\u003c/span>E-HDR-01\u003c/td>\n\u003ctd align=\"left\">返回工程列表\u003c/td>\n\u003ctd align=\"left\">无\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">前端路由跳转至 \u003ccode>/\u003c/code> 工程列表页\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-HDR-02\">\u003c/span>\u003cspan id=\"ref-E-HDR-02\">\u003c/span>E-HDR-02\u003c/td>\n\u003ctd align=\"left\">打开导出设置弹窗\u003c/td>\n\u003ctd align=\"left\">满足 BR-02 与 BR-03，且工程不处于 \u003ccode>RENDERING\u003c/code> 或 \u003ccode>VALIDATING\u003c/code>\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">将 \u003ccode>isExportSettingsOpen\u003c/code> 设为 \u003ccode>true\u003c/code>，弹窗打开\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-SL-01\">\u003c/span>\u003cspan id=\"ref-E-SL-01\">\u003c/span>E-SL-01\u003c/td>\n\u003ctd align=\"left\">添加新卡槽\u003c/td>\n\u003ctd align=\"left\">BR-01 不成立\u003c/td>\n\u003ctd align=\"left\">调用 \u003ccode>project.addSlot\u003c/code>（传入 \u003ccode>project.id\u003c/code>）\u003c/td>\n\u003ctd align=\"left\">将返回的新卡槽对象追加至 \u003ccode>slots\u003c/code> 数组末尾；执行 BR-08\u003c/td>\n\u003ctd align=\"left\">执行 BR-09；弹出错误提示 Toast\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-SI-01\">\u003c/span>\u003cspan id=\"ref-E-SI-02\">\u003c/span>E-SI-01 · E-SI-02\u003c/td>\n\u003ctd align=\"left\">调整卡槽排序（上移/下移）\u003c/td>\n\u003ctd align=\"left\">BR-01 不成立，且未处于边界序号\u003c/td>\n\u003ctd align=\"left\">调用 \u003ccode>project.moveSlot\u003c/code>（传入 \u003ccode>slot.id\u003c/code> 与移动方向）\u003c/td>\n\u003ctd align=\"left\">用返回的完整卡槽列表替换当前 \u003ccode>slots\u003c/code> 数据；执行 BR-08\u003c/td>\n\u003ctd align=\"left\">执行 BR-09；弹出错误提示 Toast\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-SI-03\">\u003c/span>\u003cspan id=\"ref-E-SI-03\">\u003c/span>E-SI-03\u003c/td>\n\u003ctd align=\"left\">删除指定卡槽\u003c/td>\n\u003ctd align=\"left\">BR-01 不成立\u003c/td>\n\u003ctd align=\"left\">调用 \u003ccode>project.deleteSlot\u003c/code>（传入 \u003ccode>slot.id\u003c/code>）\u003c/td>\n\u003ctd align=\"left\">从当前 \u003ccode>slots\u003c/code> 中移除该卡槽及其关联片段；执行 BR-08\u003c/td>\n\u003ctd align=\"left\">执行 BR-09；弹出错误提示 Toast\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-CL-01\">\u003c/span>\u003cspan id=\"ref-E-CL-01\">\u003c/span>E-CL-01\u003c/td>\n\u003ctd align=\"left\">添加视频素材片段\u003c/td>\n\u003ctd align=\"left\">BR-01 不成立\u003c/td>\n\u003ctd align=\"left\">先调用系统对话框 \u003ccode>dialog.openFiles\u003c/code> 获取本地文件，再调用 \u003ccode>project.addClips\u003c/code>\u003c/td>\n\u003ctd align=\"left\">后台解析 \u003ccode>duration_ms\u003c/code> 并创建记录（BR-04）；前端追加片段对象至该卡槽末尾；执行 BR-08\u003c/td>\n\u003ctd align=\"left\">用户取消时无动作；调用失败时执行 BR-09 并弹出错误 Toast\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-CI-01\">\u003c/span>\u003cspan id=\"ref-E-CI-02\">\u003c/span>E-CI-01 · E-CI-02\u003c/td>\n\u003ctd align=\"left\">调整片段排序（前移/后移）\u003c/td>\n\u003ctd align=\"left\">BR-01 不成立，且未处于边界序号\u003c/td>\n\u003ctd align=\"left\">调用 \u003ccode>project.moveClip\u003c/code>（传入 \u003ccode>clip.id\u003c/code> 与移动方向）\u003c/td>\n\u003ctd align=\"left\">用返回的卡槽内片段列表更新对应卡槽的数据；执行 BR-08\u003c/td>\n\u003ctd align=\"left\">执行 BR-09；弹出错误提示 Toast\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-CI-03\">\u003c/span>\u003cspan id=\"ref-E-CI-03\">\u003c/span>E-CI-03\u003c/td>\n\u003ctd align=\"left\">删除指定片段\u003c/td>\n\u003ctd align=\"left\">BR-01 不成立\u003c/td>\n\u003ctd align=\"left\">调用 \u003ccode>project.deleteClip\u003c/code>（传入 \u003ccode>clip.id\u003c/code>）\u003c/td>\n\u003ctd align=\"left\">从对应卡槽中移除该片段对象；执行 BR-08\u003c/td>\n\u003ctd align=\"left\">执行 BR-09；弹出错误提示 Toast\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-ESM-01\">\u003c/span>\u003cspan id=\"ref-E-ESM-01\">\u003c/span>E-ESM-01\u003c/td>\n\u003ctd align=\"left\">切换导出分辨率\u003c/td>\n\u003ctd align=\"left\">无\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">更新本地 \u003ccode>params.resolution\u003c/code> 字段值\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-ESM-02\">\u003c/span>\u003cspan id=\"ref-E-ESM-02\">\u003c/span>E-ESM-02\u003c/td>\n\u003ctd align=\"left\">切换导出码率\u003c/td>\n\u003ctd align=\"left\">无\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">更新本地 \u003ccode>params.bitrate\u003c/code> 字段值\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-ESM-03\">\u003c/span>\u003cspan id=\"ref-E-ESM-03\">\u003c/span>E-ESM-03\u003c/td>\n\u003ctd align=\"left\">浏览选择输出路径\u003c/td>\n\u003ctd align=\"left\">无\u003c/td>\n\u003ctd align=\"left\">调用系统保存对话框 \u003ccode>dialog.saveFile\u003c/code>\u003c/td>\n\u003ctd align=\"left\">用户选定路径后更新本地 \u003ccode>params.output_path\u003c/code> 字段值（BR-05）\u003c/td>\n\u003ctd align=\"left\">用户取消选择时保持原有路径不变\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-ESM-04\">\u003c/span>\u003cspan id=\"ref-E-ESM-04\">\u003c/span>E-ESM-04\u003c/td>\n\u003ctd align=\"left\">关闭导出设置弹窗\u003c/td>\n\u003ctd align=\"left\">\u003ccode>isStarting === false\u003c/code>\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">将 \u003ccode>isExportSettingsOpen\u003c/code> 设为 \u003ccode>false\u003c/code>，弹窗关闭\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-ESM-05\">\u003c/span>\u003cspan id=\"ref-E-ESM-05\">\u003c/span>E-ESM-05\u003c/td>\n\u003ctd align=\"left\">确认启动导出任务\u003c/td>\n\u003ctd align=\"left\">\u003ccode>params.output_path\u003c/code> 非空且 \u003ccode>isStarting === false\u003c/code>\u003c/td>\n\u003ctd align=\"left\">调用 \u003ccode>export.start\u003c/code>（传入 \u003ccode>project.id\u003c/code> 与 \u003ccode>params\u003c/code>）\u003c/td>\n\u003ctd align=\"left\">① 先将 \u003ccode>isStarting\u003c/code> 设为 \u003ccode>true\u003c/code>\u003cbr>② 接口成功后将 \u003ccode>exportState.phase\u003c/code> 设为 \u003ccode>queued\u003c/code>，\u003ccode>project.status\u003c/code> 设为 \u003ccode>RENDERING\u003c/code>（BR-06）\u003cbr>③ 将 \u003ccode>isExportSettingsOpen\u003c/code> 设为 \u003ccode>false\u003c/code>，进度弹窗自动展示\u003c/td>\n\u003ctd align=\"left\">弹出错误 Toast；将 \u003ccode>isStarting\u003c/code> 重置为 \u003ccode>false\u003c/code>\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-EPM-01\">\u003c/span>\u003cspan id=\"ref-E-EPM-01\">\u003c/span>E-EPM-01\u003c/td>\n\u003ctd align=\"left\">取消当前导出任务\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase ∈ {'queued', 'rendering'}\u003c/code>\u003c/td>\n\u003ctd align=\"left\">调用 \u003ccode>export.cancel\u003c/code>（传入 \u003ccode>project.id\u003c/code>）\u003c/td>\n\u003ctd align=\"left\">后台终止转码进程；前端将 \u003ccode>project.status\u003c/code> 设为 \u003ccode>DRAFT\u003c/code>，\u003ccode>exportState.phase\u003c/code> 设为 \u003ccode>idle\u003c/code>（BR-06），弹窗关闭\u003c/td>\n\u003ctd align=\"left\">弹出错误 Toast；保持当前进度展示不变\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-EPM-03\">\u003c/span>\u003cspan id=\"ref-E-EPM-03\">\u003c/span>E-EPM-03\u003c/td>\n\u003ctd align=\"left\">关闭导出结果弹窗\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase ∈ {'done', 'failed'}\u003c/code>\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">将 \u003ccode>exportState.phase\u003c/code> 设为 \u003ccode>idle\u003c/code>，进度弹窗关闭\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">\u003cspan id=\"ref-E-EPM-04\">\u003c/span>\u003cspan id=\"ref-E-EPM-04\">\u003c/span>E-EPM-04\u003c/td>\n\u003ctd align=\"left\">失败后重试导出\u003c/td>\n\u003ctd align=\"left\">\u003ccode>exportState.phase === 'failed'\u003c/code>\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003ctd align=\"left\">① 先将 \u003ccode>exportState.phase\u003c/code> 设为 \u003ccode>idle\u003c/code>\u003cbr>② 再将 \u003ccode>isExportSettingsOpen\u003c/code> 设为 \u003ccode>true\u003c/code>，重新打开导出设置弹窗\u003c/td>\n\u003ctd align=\"left\">—\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>\n\u003ch3 id=\"72-页面生命周期与系统事件\">7.2 页面生命周期与系统事件\u003c/h3>\n\u003ctable>\n\u003cthead>\n\u003ctr>\n\u003cth align=\"left\">时机\u003c/th>\n\u003cth align=\"left\">页面行为\u003c/th>\n\u003c/tr>\n\u003c/thead>\n\u003ctbody>\n\u003ctr>\n\u003ctd align=\"left\">页面挂载（进入编辑页）\u003c/td>\n\u003ctd align=\"left\">① 获取路由参数中的 \u003ccode>project_id\u003c/code>\u003cbr>② 将 \u003ccode>project.status\u003c/code> 设为 \u003ccode>VALIDATING\u003c/code>\u003cbr>③ 订阅全局导出事件监听器（\u003ccode>onProgress\u003c/code>、\u003ccode>onDone\u003c/code>、\u003ccode>onFailed\u003c/code>、\u003ccode>onCancelled\u003c/code>）\u003cbr>④ 调用 IPC \u003ccode>project.open\u003c/code> 进行工程加载与全量本地素材路径有效性校验\u003cbr>⑤ 校验成功后将工程与卡槽数据写入 \u003ccode>editorStore\u003c/code>，\u003ccode>project.status\u003c/code> 恢复为返回的实际状态\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">页面卸载（离开编辑页）\u003c/td>\n\u003ctd align=\"left\">① 注销并清理全局导出事件监听器，避免内存泄漏与跨页面误触发\u003cbr>② 重置编辑页局部状态\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">接收到 \u003ccode>export.progress\u003c/code> 事件\u003c/td>\n\u003ctd align=\"left\">① 校验事件中的 \u003ccode>project_id\u003c/code> 是否为当前工程\u003cbr>② 将 \u003ccode>exportState.phase\u003c/code> 设为 \u003ccode>rendering\u003c/code>\u003cbr>③ 将 \u003ccode>exportState.percent\u003c/code> 更新为事件推送的进度数值\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">接收到 \u003ccode>export.done\u003c/code> 事件\u003c/td>\n\u003ctd align=\"left\">① 校验事件所属工程\u003cbr>② 将 \u003ccode>exportState.phase\u003c/code> 设为 \u003ccode>done\u003c/code>，\u003ccode>exportState.outputPath\u003c/code> 记录输出产物绝对路径\u003cbr>③ 将 \u003ccode>project.status\u003c/code> 更新为 \u003ccode>EXPORTED\u003c/code>（BR-06）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">接收到 \u003ccode>export.failed\u003c/code> 事件\u003c/td>\n\u003ctd align=\"left\">① 校验事件所属工程\u003cbr>② 将 \u003ccode>exportState.phase\u003c/code> 设为 \u003ccode>failed\u003c/code>，\u003ccode>exportState.errorMessage\u003c/code> 记录错误摘要信息\u003cbr>③ 将 \u003ccode>project.status\u003c/code> 更新为 \u003ccode>RENDER_FAILED\u003c/code>（BR-06）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">接收到 \u003ccode>export.cancelled\u003c/code> 事件\u003c/td>\n\u003ctd align=\"left\">① 校验事件所属工程\u003cbr>② 将 \u003ccode>exportState.phase\u003c/code> 设为 \u003ccode>idle\u003c/code>\u003cbr>③ 将 \u003ccode>project.status\u003c/code> 恢复为 \u003ccode>DRAFT\u003c/code>（BR-06）\u003c/td>\n\u003c/tr>\n\u003ctr>\n\u003ctd align=\"left\">导出设置弹窗打开时\u003c/td>\n\u003ctd align=\"left\">从全局配置读取默认分辨率、默认码率及默认输出目录，结合工程名称与时间戳自动拼装初始 \u003ccode>output_path\u003c/code>；将 \u003ccode>isStarting\u003c/code> 重置为 \u003ccode>false\u003c/code>\u003c/td>\n\u003c/tr>\n\u003c/tbody>\n\u003c/table>"}</script>
+<script id="viewer-script">(() => {
+  const data = JSON.parse(document.getElementById('spec-data').textContent);
+  const annoById = new Map(data.annotations.map((a) => [a.id, a]));
+  const sceneById = new Map(data.scenes.map((s) => [s.id, s]));
+  const known = new Set([...data.pages.map((p) => p.id), ...sceneById.keys(), ...Object.keys(data.rules), ...Object.keys(data.events)]);
+  const ID_RE = /(BR-\d+|E-[A-Z]+-\d+|PAGE-\d+(?:-\d+)*(?:@[a-z][a-z0-9-]*)?|待确认)/;
+
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v);
+    }
+    el.append(...kids.filter((k) => k != null));
+    return el;
+  };
+
+  // 把正文里的编号变成可点击链接，把「待确认」高亮
+  function linkify(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement.closest('a, pre, code, script, style, button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    const nodes = [];
+    while (walker.nextNode()) if (ID_RE.test(walker.currentNode.nodeValue)) nodes.push(walker.currentNode);
+    // split 使用带捕获组的正则时，编号本身也会保留在结果数组中
+    for (const node of nodes) {
+      const frag = document.createDocumentFragment();
+      for (const part of node.nodeValue.split(ID_RE)) {
+        if (part === '待确认') frag.append(h('mark', { class: 'vw-open' }, part));
+        else if (known.has(part)) frag.append(h('a', { class: 'vw-id', href: `#${part}`, 'data-ref': part }, part));
+        else if (part) frag.append(part);
+      }
+      node.replaceWith(frag);
+    }
+    return root;
+  }
+
+  const scenesRoot = document.getElementById('scenes');
+  const sceneEls = [...scenesRoot.querySelectorAll('[data-scene]')];
+  const annoEls = (scene, id) => [...(scene.matches(`[data-anno="${id}"]`) ? [scene] : []), ...scene.querySelectorAll(`[data-anno="${id}"]`)];
+
+  // —— 外框 ——
+  const tabProto = h('button', { role: 'tab', 'aria-selected': 'true', onclick: () => setTab('proto') }, '原型');
+  const tabDoc = h('button', { role: 'tab', 'aria-selected': 'false', onclick: () => setTab('doc') }, '规范文档');
+  const markerToggle = h('button', { class: 'vw-toggle', 'aria-pressed': 'true', onclick: toggleMarkers }, '标注 开');
+  const navToggle = h('button', { class: 'vw-toggle', 'aria-pressed': 'true', title: '快捷键 [', onclick: () => toggleSide('nav') }, '导航 开');
+  const panelToggle = h('button', { class: 'vw-toggle', 'aria-pressed': 'true', title: '快捷键 ]', onclick: () => toggleSide('panel') }, '说明 开');
+  // 画面按选中的视口宽度排版，高度按常见屏幕比例取值
+  const VIEWPORTS = [[1920, 1080], [1440, 900], [1280, 800]];
+  let viewport = VIEWPORTS[0];
+  const viewportBtns = VIEWPORTS.map((vp) => h('button', { 'aria-pressed': String(vp === viewport), title: `按 ${vp[0]}×${vp[1]} 查看`, onclick: () => setViewport(vp) }, String(vp[0])));
+  document.body.prepend(
+    h('header', { class: 'vw-top' },
+      h('span', { class: 'vw-unit' }, data.unit),
+      h('div', { class: 'vw-tabs', role: 'tablist' }, tabProto, tabDoc),
+      h('div', { class: 'vw-viewports', role: 'group', 'aria-label': '视口宽度' }, ...viewportBtns),
+      h('span', { class: 'vw-spacer' }),
+      h('span', { class: 'vw-hint' }, '点击数字查看说明 · Esc 取消选中 · [ ] 收起侧栏'),
+      navToggle,
+      panelToggle,
+      markerToggle,
+    ),
+  );
+
+  const nav = h('nav', { class: 'vw-nav', 'aria-label': '状态画面' });
+  nav.append(h('div', { class: 'vw-nav-tools' }, h('button', { class: 'vw-side-close', onclick: () => toggleSide('nav') }, '◂ 收起导航')));
+  for (const page of data.pages) {
+    const list = data.scenes.filter((s) => s.page === page.id);
+    if (!list.length) continue;
+    const summary = h('summary', {},
+      h('div', { class: 'vw-nav-title' }, h('span', {}, page.id), page.name),
+      h('span', { class: 'vw-nav-arrow' }, '▶'),
+    );
+    const sceneBtns = list.map((s) => h('button', { class: 'vw-scene-btn', 'data-scene-btn': s.id, onclick: () => showScene(s.id) }, h('span', {}, s.title), h('code', {}, s.id.split('@')[1])));
+    nav.append(
+      h('details', { class: 'vw-nav-group', 'data-page-group': page.id, open: 'true' },
+        summary,
+        h('div', { class: 'vw-nav-list' }, ...sceneBtns),
+      ),
+    );
+  }
+  const stage = h('div', { class: 'vw-stage' });
+  const panel = h('aside', { class: 'vw-panel', 'aria-label': '标注说明' });
+  const navHandle = h('button', { class: 'vw-handle vw-handle-nav', onclick: () => toggleSide('nav') }, '▸ 状态画面');
+  const panelHandle = h('button', { class: 'vw-handle vw-handle-panel', onclick: () => toggleSide('panel') }, '◂ 标注说明');
+  scenesRoot.replaceWith(h('div', { class: 'vw-shell' }, nav, stage, panel, navHandle, panelHandle));
+
+  // 当前画面与选中的标注；fitScene 在初始化时就会读取 current，必须先声明
+  let current = null;
+  let selected = null;
+
+  // 收起或展开左侧导航 / 右侧说明；顶栏开关、侧栏按钮、边缘把手、快捷键共用
+  function toggleSide(side) {
+    const hidden = document.body.classList.toggle(side === 'nav' ? 'vw-hide-nav' : 'vw-hide-panel');
+    const btn = side === 'nav' ? navToggle : panelToggle;
+    btn.setAttribute('aria-pressed', String(!hidden));
+    btn.textContent = `${side === 'nav' ? '导航' : '说明'} ${hidden ? '关' : '开'}`;
+  }
+  stage.append(scenesRoot);
+
+  // 画面宽度固定为视口宽度，缩小到舞台可用宽度；不放大
+  function fitScene() {
+    const style = getComputedStyle(stage);
+    const avail = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const root = document.documentElement.style;
+    root.setProperty('--vw-w', `${viewport[0]}px`);
+    root.setProperty('--vw-min-h', `${viewport[1]}px`);
+    root.setProperty('--vw-zoom', String(Math.min(1, avail / viewport[0])));
+    // 切换视口后画面缩放到同一宽度，外框尺寸可能不变，ResizeObserver 不会触发，这里主动重新定位标注
+    if (current) requestAnimationFrame(renderMarkers);
+  }
+
+  function setViewport(vp) {
+    viewport = vp;
+    viewportBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(VIEWPORTS[i] === vp)));
+    fitScene();
+  }
+
+  // 舞台宽度变化（侧栏收起、窗口缩放）时重新计算缩放；画面尺寸变化（缩放、Tailwind 样式到达）时重新定位标注
+  new ResizeObserver(fitScene).observe(stage);
+  const sceneResize = new ResizeObserver(() => { if (current) renderMarkers(); });
+  sceneEls.forEach((el) => sceneResize.observe(el));
+  fitScene();
+
+  const doc = h('article', { class: 'vw-doc' });
+  const toc = h('nav', { class: 'vw-toc', 'aria-label': '文档目录' });
+  document.body.append(h('div', { class: 'vw-docwrap' }, toc, doc));
+  document.body.dataset.tab = 'proto';
+
+  // —— 原型 ——
+  function showScene(id, { keepHash = false } = {}) {
+    current = sceneEls.find((el) => el.dataset.scene === id) ?? sceneEls[0];
+    for (const el of sceneEls) el.classList.toggle('is-active', el === current);
+    for (const b of nav.querySelectorAll('[data-scene-btn]')) b.setAttribute('aria-current', String(b.dataset.sceneBtn === current.dataset.scene));
+    const targetBtn = nav.querySelector(`[data-scene-btn="${current.dataset.scene}"]`);
+    const pageGroup = targetBtn?.closest('details.vw-nav-group');
+    if (pageGroup) pageGroup.open = true;
+    if (!keepHash) history.replaceState(null, '', `#${current.dataset.scene}`);
+    selected = null;
+    closePopover();
+    renderPanel();
+    renderMarkers();
+  }
+
+  function sceneAnnos() {
+    const ids = new Set([...(current.dataset.anno ? [current.dataset.anno] : []), ...[...current.querySelectorAll('[data-anno]')].map((e) => e.dataset.anno)]);
+    return [...ids].map((id) => annoById.get(id)).sort((a, b) => a.n - b.n);
+  }
+
+  function renderMarkers() {
+    current.querySelectorAll('.vw-marker').forEach((m) => m.remove());
+    const box = current.getBoundingClientRect();
+    const placed = [];
+    for (const a of sceneAnnos()) {
+      // 标记放在元素右上角，避开左侧的文字；与已放置的标记重叠时向左错开
+      const r = annoEls(current, a.id)[0].getBoundingClientRect();
+      let x = r.right - box.left;
+      let y = r.top - box.top;
+      while (placed.some(([px, py]) => Math.abs(px - x) < 18 && Math.abs(py - y) < 18)) x -= 20;
+      placed.push([x, y]);
+      current.append(
+        h('button', {
+          class: 'vw-marker', style: `left:${x}px;top:${y}px`, 'data-marker': a.id,
+          'aria-label': `标注 ${a.n}：${a.element}`, title: a.element,
+          onclick: (e) => { e.stopPropagation(); select(a.id); },
+        }, String(a.n)),
+      );
+    }
+    markSelected();
+  }
+
+  function refBox(kind, id) {
+    if (kind === 'event') {
+      const ev = data.events[id];
+      return h('div', { class: 'vw-ref' },
+        h('h4', {}, h('a', { class: 'vw-id', href: `#${id}`, 'data-ref': id }, id), ev.title),
+        h('dl', {}, ...ev.fields.flatMap(([k, v]) => [h('dt', {}, k), h('dd', { html: v })])),
+      );
+    }
+    return h('div', { class: 'vw-ref is-rule' },
+      h('h4', {}, h('a', { class: 'vw-id', href: `#${id}`, 'data-ref': id }, id), '业务规则'),
+      h('div', { html: data.rules[id] }),
+    );
+  }
+
+  let popoverEl = null;
+  let popoverTimer = null;
+  let hideTimer = null;
+
+  function clearTimers() {
+    clearTimeout(popoverTimer);
+    clearTimeout(hideTimer);
+    popoverTimer = null;
+    hideTimer = null;
+  }
+
+  function closePopover() {
+    clearTimers();
+    if (popoverEl) { popoverEl.remove(); popoverEl = null; }
+  }
+
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      closePopover();
+    }, 200);
+  }
+
+  function cancelHide() {
+    clearTimeout(hideTimer);
+    hideTimer = null;
+  }
+
+  function showRulePopover(id, triggerEl) {
+    clearTimers();
+    const ruleContent = data.rules[id];
+    if (!ruleContent) return;
+
+    if (popoverEl && popoverEl.dataset.ruleId === id) return;
+    if (popoverEl) { popoverEl.remove(); popoverEl = null; }
+
+    const closeBtn = h('button', { class: 'vw-x', 'aria-label': '关闭', onclick: closePopover }, '✕');
+    const gotoDocBtn = h('button', {
+      class: 'vw-btn',
+      onclick: () => {
+        closePopover();
+        openDoc(id);
+      },
+    }, '查看文档');
+
+    popoverEl = h('div', { class: 'vw-popover', role: 'dialog', 'aria-label': `${id} 业务规则`, 'data-rule-id': id },
+      h('div', { class: 'vw-popover-head' },
+        h('h4', {}, h('a', { class: 'vw-id', href: `#${id}` }, id), '业务规则'),
+        closeBtn,
+      ),
+      h('div', { class: 'vw-popover-body', html: ruleContent }),
+      h('div', { class: 'vw-popover-foot' }, gotoDocBtn),
+    );
+
+    popoverEl.addEventListener('mouseenter', cancelHide);
+    popoverEl.addEventListener('mouseleave', scheduleHide);
+
+    document.body.append(popoverEl);
+
+    const rect = triggerEl.getBoundingClientRect();
+    const popWidth = 340;
+    let left = rect.left;
+    let top = rect.bottom + 8;
+
+    if (left + popWidth > window.innerWidth - 16) {
+      left = Math.max(16, window.innerWidth - popWidth - 16);
+    }
+    if (top + 220 > window.innerHeight - 16) {
+      top = Math.max(16, rect.top - 228);
+    }
+
+    popoverEl.style.left = `${left}px`;
+    popoverEl.style.top = `${top}px`;
+  }
+
+  function renderPanel() {
+    const s = sceneById.get(current.dataset.scene);
+    const annos = sceneAnnos();
+    const expandAll = h('button', {
+      onclick: () => {
+        const hasClosedGroup = panel.querySelector('.vw-comp-group:not(.is-open)');
+        const hasClosedItem = panel.querySelector('.vw-item:not(.is-open)');
+        const open = hasClosedGroup || hasClosedItem;
+        panel.querySelectorAll('.vw-comp-group').forEach((g) => g.classList.toggle('is-open', !!open));
+        panel.querySelectorAll('.vw-item').forEach((i) => i.classList.toggle('is-open', !!open));
+      },
+    }, '全部展开 / 收起');
+
+    // 按组件名（控件组）聚合标注
+    const groups = new Map();
+    for (const a of annos) {
+      const compName = a.id.split('.')[0];
+      if (!groups.has(compName)) groups.set(compName, []);
+      groups.get(compName).push(a);
+    }
+
+    const groupEls = [...groups.entries()].map(([compName, compAnnos]) => {
+      const groupEl = h('div', { class: 'vw-comp-group is-open', 'data-comp': compName });
+      const toggleBtn = h('button', {
+        class: 'vw-comp-head',
+        onclick: () => groupEl.classList.toggle('is-open'),
+      },
+        h('span', { class: 'vw-comp-title' }, h('code', {}, compName), h('span', { class: 'vw-small' }, `(${compAnnos.length})`)),
+        h('span', { class: 'vw-comp-arrow' }, '▶'),
+      );
+      const items = compAnnos.map((a) => {
+        const head = h('button', {
+          class: 'vw-item-head', 'aria-expanded': 'false',
+          onclick: () => (selected === a.id ? item.classList.toggle('is-open') : select(a.id, { scroll: false })),
+          onmouseenter: () => annoEls(current, a.id).forEach((e) => e.classList.add('vw-hover')),
+          onmouseleave: () => annoEls(current, a.id).forEach((e) => e.classList.remove('vw-hover')),
+        }, h('span', { class: 'vw-num' }, String(a.n)), h('span', {}, a.element), h('code', {}, a.id));
+        const item = h('div', { class: 'vw-item', 'data-item': a.id },
+          head,
+          h('div', { class: 'vw-item-body' },
+            a.fields.length ? h('dl', {}, ...a.fields.flatMap(([k, v]) => [h('dt', {}, k), h('dd', { html: v })])) : null,
+            ...a.actions.map((id) => refBox('event', id)),
+            ...a.rules.map((id) => refBox('rule', id)),
+          ),
+        );
+        return item;
+      });
+      groupEl.append(toggleBtn, h('div', { class: 'vw-comp-body' }, ...items));
+      return groupEl;
+    });
+
+    panel.replaceChildren(
+      h('div', { class: 'vw-panel-head' },
+        h('div', { class: 'vw-eyebrow' }, s.id),
+        h('h2', {}, s.title),
+        h('div', { class: 'vw-states', html: `展示的状态：${s.states}` }),
+        h('div', { class: 'vw-panel-tools' }, h('span', {}, `本画面 ${annos.length} 个标注`), expandAll, h('button', { onclick: () => toggleSide('panel') }, '收起说明 ▸')),
+      ),
+      ...groupEls,
+    );
+    linkify(panel);
+  }
+
+  function select(id, { scroll = true } = {}) {
+    selected = id;
+    const item = panel.querySelector(`[data-item="${id}"]`);
+    const compGroup = item?.closest('.vw-comp-group');
+    if (compGroup) compGroup.classList.add('is-open');
+    item?.classList.add('is-open');
+    if (scroll) item?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    markSelected();
+  }
+
+  function markSelected() {
+    current.querySelectorAll('.vw-hit').forEach((e) => e.classList.remove('vw-hit'));
+    for (const m of current.querySelectorAll('.vw-marker')) m.classList.toggle('is-selected', m.dataset.marker === selected);
+    for (const i of panel.querySelectorAll('.vw-item')) {
+      i.classList.toggle('is-selected', i.dataset.item === selected);
+      i.querySelector('.vw-item-head').setAttribute('aria-expanded', String(i.classList.contains('is-open')));
+    }
+    if (selected) annoEls(current, selected).forEach((e) => e.classList.add('vw-hit'));
+  }
+
+  function toggleMarkers() {
+    const on = document.body.classList.toggle('vw-hide-markers');
+    markerToggle.setAttribute('aria-pressed', String(!on));
+    markerToggle.textContent = on ? '标注 关' : '标注 开';
+  }
+
+  // —— 文档 ——
+  let docReady = false;
+  function buildDoc() {
+    doc.innerHTML = data.docHtml;
+    for (const row of doc.querySelectorAll('tr[data-anno-row]')) {
+      const id = row.dataset.annoRow;
+      const scene = sceneEls.find((s) => annoEls(s, id).length);
+      if (scene) row.cells[0].append(h('button', { class: 'vw-goto', title: '在原型中查看', onclick: () => gotoAnno(id) }, '↗'));
+    }
+    for (const hd of doc.querySelectorAll('h2, h3')) toc.append(h('a', { href: `#${hd.id}`, class: hd.tagName === 'H3' ? 'l3' : 'l2', onclick: (e) => { e.preventDefault(); hd.scrollIntoView({ behavior: 'smooth' }); } }, hd.textContent));
+    linkify(doc);
+    docReady = true;
+  }
+
+  function setTab(tab) {
+    closePopover();
+    if (tab === 'doc' && !docReady) buildDoc();
+    document.body.dataset.tab = tab;
+    tabProto.setAttribute('aria-selected', String(tab === 'proto'));
+    tabDoc.setAttribute('aria-selected', String(tab === 'doc'));
+    if (tab === 'proto') requestAnimationFrame(renderMarkers);
+  }
+
+  function openDoc(id) {
+    setTab('doc');
+    const target = document.getElementById(`ref-${id}`)?.closest('tr') ?? document.getElementById(`ref-${id}`);
+    if (!target) return;
+    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    target.classList.remove('vw-flash');
+    void target.offsetWidth;
+    target.classList.add('vw-flash');
+  }
+
+  function gotoAnno(id) {
+    const scene = sceneEls.find((s) => annoEls(s, id).length);
+    setTab('proto');
+    showScene(scene.dataset.scene);
+    select(id);
+  }
+
+  document.addEventListener('mouseover', (e) => {
+    const link = e.target.closest('a[data-ref]');
+    if (!link) return;
+    const id = link.dataset.ref;
+    if (id.startsWith('BR-')) {
+      cancelHide();
+      clearTimeout(popoverTimer);
+      popoverTimer = setTimeout(() => {
+        showRulePopover(id, link);
+      }, 150);
+    }
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    const link = e.target.closest('a[data-ref]');
+    if (!link) return;
+    const id = link.dataset.ref;
+    if (id.startsWith('BR-')) {
+      clearTimeout(popoverTimer);
+      scheduleHide();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[data-ref]');
+    if (!link) return;
+    e.preventDefault();
+    const id = link.dataset.ref;
+    closePopover();
+    if (sceneById.has(id)) {
+      setTab('proto');
+      showScene(id);
+    } else {
+      openDoc(id);
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === '[' || e.key === ']') && document.body.dataset.tab === 'proto' && !e.target.closest('input, textarea, [contenteditable]')) {
+      toggleSide(e.key === '[' ? 'nav' : 'panel');
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (popoverEl) {
+        closePopover();
+        return;
+      }
+      if (!selected) return;
+      selected = null;
+      markSelected();
+    }
+  });
+  let raf = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderMarkers); });
+  window.addEventListener('load', renderMarkers);
+
+  const start = decodeURIComponent(location.hash.slice(1));
+  if (annoById.has(start)) gotoAnno(start);
+  else showScene(sceneById.has(start) ? start : data.scenes[0].id, { keepHash: !sceneById.has(start) });
+})();
+</script>
+
+
+</body></html>

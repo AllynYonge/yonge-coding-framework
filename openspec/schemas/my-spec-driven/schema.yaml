@@ -16,11 +16,11 @@ artifacts:
     requires: []
 
   - id: impl-spec
-    generates: "specs/**/*.md"
+    generates: "specs/**/*.{md,html}"
     description: Detailed specifications for the change
     template: impl-spec.md
     instruction: |
-      **CRITICAL**: 请针对 proposal.md 第五章「5.1 实现单元拆解」中的每一个实现单元，调用 `pmcoder-tech-spec` 技能创建对应的实现规范文件（路径为 `specs/<unit-id>/spec.md`）。技能会按实现单元的 **DevType**（`view` / `service`）自动路由到对应模板。
+      **CRITICAL**: 请针对 proposal.md 第五章「5.1 实现单元拆解」中的每一个实现单元，调用 `pmcoder-tech-spec` 技能创建对应的实现规范文件（路径为 `specs/<unit-id>/spec.md`；view 类型单元另有同目录的 `prototype.html` 交互原型）。技能会按实现单元的 **DevType**（`view` / `service`）自动路由到对应模板。
     requires:
       - proposal
 
@@ -35,7 +35,7 @@ artifacts:
       - 数据模型规范目录请强制设为：`openspec/specs/data-model/`
 
       **执行要点：**
-      - 基于 impl-spec 中的页面实现规范和/或服务实现规范，识别业务实体与关系
+      - 基于 impl-spec 中的页面实现规范（§2 页面数据需求）和/或服务实现规范，识别业务实体与关系
       - 产出必须包含完整的 **Mermaid ER 图** 和 **数据字典**（字段定义、类型、约束）
     requires:
       - impl-spec

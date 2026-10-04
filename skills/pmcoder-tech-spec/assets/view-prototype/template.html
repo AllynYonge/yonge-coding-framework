@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{unit-id} · 交互原型</title>
+<style id="viewer-style"></style>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3"></script>
+<style type="text/tailwindcss" id="wireframe-style"></style>
+</head>
+<body>
+<!-- 手写区只有 #scenes：data-scene 对应 spec.md §3.3，data-anno 对应 spec.md §6。其余内容由 build-view-spec.mjs 生成 -->
+<!-- 画面按 1920 宽设计：布局用 Tailwind 工具类，响应式用容器查询变体 @7xl: / @8xl: / @9xl:，基础控件用 wireframe.css 中的 wf-* 类 -->
+<main id="scenes">
+
+<section class="scene" data-scene="PAGE-001@default">
+  <div class="wf-app">
+    <div class="wf-header">
+      <span class="font-semibold" data-anno="AppHeader.title">页面标题</span>
+      <span class="flex-1"></span>
+      <span class="wf-btn primary" data-anno="AppHeader.primary">主要操作</span>
+    </div>
+    <div class="wf-body">
+      <div class="grid grid-cols-2 gap-4 @8xl:grid-cols-3 @9xl:grid-cols-4">
+        <!-- 每个状态画面一个 section -->
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+<script type="application/json" id="spec-data"></script>
+<script id="viewer-script"></script>
+</body>
+</html>

@@ -129,7 +129,7 @@
 
 ## USAGE.md 模板
 
-写给下游使用者（人或 AI），只写实际生成了的部分。
+写给下游使用者（人或 AI），只写实际生成了的部分。放在风格目录下，文中的相对路径都相对这个风格目录。
 
 ```markdown
 # 如何使用 <风格名>
@@ -137,7 +137,7 @@
 依据：`style-spec.md`（规则）+ `tokens.json`（数值）。二者与下面任何产物冲突时，以它们为准。
 
 ## 给 AI 编程助手
-在任务说明里加一句：「按 design-styles/style-spec.md 的五层规则设计，数值只用 build/tokens.css（或 build/tailwind-theme.css）里的变量，不要自造颜色、字号、圆角。」
+在任务说明里加一句：「按 design-styles/<style-slug>/style-spec.md 的五层规则设计，数值只用 design-styles/<style-slug>/build/tokens.css（或 build/tailwind-theme.css）里的变量，不要自造颜色、字号、圆角。」
 
 ## 网页代码
 - 非 Tailwind 项目：引入 `build/tokens.css`，使用 `var(--ds-*)`。
@@ -146,9 +146,9 @@
 - 组件的样子和交互状态参考 `web/showcase.html`。
 
 ## pencil
-- 组件库在 `<style-slug>.pen` 顶部的「Components」区。pencil 不能跨文件引用组件：在其他 .pen 文件里使用时，把需要的组件复制过去，并同时复制变量（`build/pencil-variables.json`）。
+- 组件库在 `pencil/<style-slug>.pen` 顶部的「Components」区。pencil 不能跨文件引用组件：在其他 .pen 文件里使用时，把需要的组件复制过去，并同时复制变量（`build/pencil-variables.json`）。
 - 深浅色：给屏幕 frame 设置 `theme: {mode: "dark"}`。
 
 ## 修改这个风格
-先改 `style-spec.md` 和 `tokens.json`，重跑 `tokens-convert.mjs`，再更新产物。不要只改产物。
+先改 `style-spec.md` 和 `tokens.json`，重跑 `tokens-convert.mjs design-styles/<style-slug>`，再更新产物。不要只改产物。
 ```

@@ -1,0 +1,132 @@
+---
+name: pencil-design
+description: 通过 pencil MCP 服务（pen.dev）在 .pen 画布上新建或修改具体的设计稿：Web 应用和后台页面、落地页、移动端屏幕、幻灯片、文档页、组件、流程分镜，以及从网页导入画布、从 .pen 导出图片或代码。负责写入前确认目标文件、先读 pencil 自带说明、按统一规范设置各类界面的 frame 宽度、逐个区域截图检查。当用户提到 pencil、pen.dev、.pen 文件、"在画布上画""用 pencil 做一版""把这个页面画出来""改一下 pencil 里的 XX"，或要在 pencil 里做任何界面设计时使用，即使没有点名本技能。只负责按需求画具体设计稿；要从零推导一整套设计风格时改用 design-style-generator。
+---
+
+# pencil 设计
+
+用 pencil MCP 服务在 .pen 画布上完成具体的设计任务。pencil 有自己的排版模型和不少不报错的失败情况（写错文件、属性被丢弃、截图空白），本技能的作用是让每次写入都落在正确的文件里、尺寸统一、结果经过检查。
+
+硬性约束（与其他说法冲突时以这里为准）：
+
+- **MUST** 在第一次写入前确认当前打开的文件就是目标文件（第 1 步）。`execute` 的 `filePath` 指向不存在的文件时，pencil 不报错，而是直接写进编辑器当前打开的文件，可能改坏用户别的设计稿。
+- **MUST** 新建页面、屏幕类 frame 时按「各界面类型的 frame 宽度」取值，不自己另定。pencil 自带指南里的尺寸与这张表不同时，以这张表为准。
+- **MUST NOT** 用 Read、Grep 或命令行读写 .pen 文件。文件是加密的，只能通过 MCP 工具访问。
+- 只做用户要求的修改。删除、移动、清空、复制节点或变量这类操作，用户没说就不做。
+
+## pencil MCP 工具一览
+
+| 工具 | 用途 |
+|---|---|
+| `get_app_state` | 当前打开的文件路径、选中的节点、顶层节点、可复用组件、内置浏览器状态。每个任务先调用它 |
+| `read_skill` | 读 pencil 自带的设计说明。参数名是 `path`，例如 `read_skill({path: "execute.md"})`；写成 `name` 等其他参数名不报错，而是一律返回 SKILL.md |
+| `execute` | 运行一段 JavaScript 读写文档：`Insert`、`Copy`、`Update`、`Replace`、`Move`、`Delete`、`Get`、`SetVariables`、`GetVariables`、`FindEmptySpace`、`TakeScreenshot`、`Export`、`Generate`。每次都显式传 `filePath`。调用失败时用 `editId` + `edits` 修补原片段，不要整段重发 |
+| `get_style` | pencil 自带的风格原型（字体、配色、图片方向）。只在用户没有品牌或风格要求、项目里也没有 `design-styles/` 时使用 |
+| `browser` | 在内置浏览器打开网页、截图、把网页或其中一个元素导入成可编辑图层、读取 DOM。先 `load-page` 再做其他动作；优先用 `target: "query"` 只处理一个区域 |
+
+## 工作流程
+
+### 1. 确认目标文件
+
+1. 调用 `get_app_state`，看 "Currently active canvas editor" 的路径。
+2. 对照用户要改的文件：
+   - 一致：继续。
+   - 路径在 `~/.pencil/documents/` 下：这是还没保存的新文件。停下来，请用户在 pencil 里按 `⌘S` 保存到目标目录后再继续。
+   - 不一致：停下来，请用户在 pencil 里打开目标文件，或者确认就写入当前文件。
+3. 用户中途切换过文件时，重新做这一步。之后每次调用 `execute` 都传同一个 `filePath`。
+
+### 2. 读 pencil 自带说明
+
+每个任务开始时读：`read_skill()`（SKILL.md）、`execute.md`、`pen-schema.md`。再按本次内容加读：
+
+| 内容 | 加读 |
+|---|---|
+| Web 应用、后台、工具 | `guide/web-app.md` |
+| 表格、数据看板 | `guide/table.md` |
+| 落地页、营销页 | `guide/landing-page.md` |
+| 移动端 | `guide/mobile-app.md` |
+| 幻灯片 | `guide/slides.md` |
+| 组件、实例 | `guide/components.md`、`guide/design-system.md` |
+| 图片、SVG 插画 | `generate.md` |
+| 调研、对比、规划（交付的是信息，不是产品界面） | `whiteboard.md` |
+| 从设计稿生成代码 | `guide/code.md`、`guide/tailwind.md` |
+
+排版规则（没有百分比尺寸、文字必须设置 `fill`、`textGrowth` 的用法、`fit_content` 与 `fill_container` 不能互相依赖等）以 pencil 说明为准，本技能不重复。
+
+### 3. 读文件现状
+
+用一次只读的 `execute` 了解文件里已有什么：
+
+```js
+Print(GetVariables())
+Get(document, (n, c) => { if (c.depth === 1) { Print(n.id, n.type, n.name, c.bounds.width + "x" + c.bounds.height); c.skipChildren(); } })
+```
+
+`get_app_state` 已经列出可复用组件。据此决定：
+
+- 已有变量和组件时，优先引用变量、使用组件实例，不另造颜色和控件。
+- 项目根目录有 `design-styles/` 时，按其中 `style-spec.md` 的规则设计，数值用它的变量；不要再调用 `get_style`。
+- 画布是多人协作的，文档可能在你工作时被改动。节点找不到或和记忆不符时，重新读取，不要重建，也不要撤销用户的改动。
+
+### 4. 确定界面类型和 frame 尺寸
+
+按用户要做的内容判断界面类型，从下表取 frame 宽度。
+
+#### 各界面类型的 frame 宽度
+
+pencil 没有百分比尺寸，每个 frame 都要给固定宽度，高度根据内容自适应。新建页面、屏幕（含代表页、Screens 区）的 frame 按下表取值，不要自己另定：
+
+| 界面类型               | frame 宽度 |
+| ------------------ | -------- |
+| 桌面 / Web 应用（后台、工具） | 1728     |
+| 落地页 / 营销页          | 1440     |
+| 移动端                | 390      |
+| 文档                 | 1280     |
+
+两种界面类型混在一张 frame 里时（如后台里嵌一个移动端预览），外层 frame 用外层类型的宽度。高度按内容自然撑开，不要为了对齐强行拉高。
+
+和 pencil 自带指南的衔接：
+
+- **高度**：页面 frame 用 `layout: "vertical"` 加 `height: "fit_content"`，由内容撑开。幻灯片是唯一固定高度的类型，宽高都写死为 1280×720。
+- **移动端**：`guide/mobile-app.md` 要求高度用 `fit_content(844)`，与 390 宽度配套，照做。
+- 组件区、说明区等非屏幕类 frame 不受这张表约束，用 `fit_content` 包住内容即可。
+
+### 5. 分区域构建
+
+- 新建的顶层 frame 先设 `placeholder: true`，这个 frame 做完立即去掉，不要等全部做完。放置位置用 `FindEmptySpace` 找，连续多屏时把上一屏的 id 传给 `nodeId`，不要随手写坐标。
+- 屏幕 frame 加 `clip: true`。文档根节点下只放屏幕、组件区这类大容器，不直接放文字、按钮、图标。
+- 有重复出现的控件时，先做成可复用组件（`reusable: true`），再在屏幕里用 `ref` 实例。已有类似屏幕时，用 `Copy` 复制后改，比从头画快。
+- 按设计师的顺序一块一块做：先外框和导航，再主区域，再细节。用户在画布上实时看到进度，尽快让画面出现内容。
+
+已知的不报错失败，写的时候避开：
+
+- **`width`、`height` 不能引用变量。** 写成 `height: "$size-topbar"` 时 pencil 不报错，而是丢掉这个属性，frame 退回 `fit_content` 并坍缩。宽高写数字；能引用变量的数值属性是 `gap`、`padding`、`cornerRadius`、`strokeWidth`、`fontSize`、`lineHeight`。拿不准时用 `Get(id, {depth: 0})` 读回确认属性还在。
+- **需要随父元素拉伸的色条、分隔条用带 `fill` 的 `frame`，不用 `rectangle`。** 横向排列的行里，`rectangle` 设 `height: "fill_container"` 会位置偏下、被裁掉一截。
+- **中文内容不要用西文字体。** 只要文字节点里有一个中文字符，就用中文字体，否则中文会回退成系统字体，同一屏混着几种字形。数字加中文单位（如"482.1 万"）要么整条用中文字体，要么拆成两个文字节点。
+
+### 6. 每做完一个区域就检查
+
+截图单独调用一次 `execute`，并注意：
+
+- 不要和插入节点放在同一次调用里，否则得到空白图。
+- 对有底色（`fill`）的 frame 截图；没有底色的分组截出来是空白。
+- 带 `placeholder: true` 的 frame 截出来整体变淡。截图前先去掉，还要继续改再加回去。
+- `TakeScreenshot` 返回的图会缩到四五百像素宽，只能看布局有没有塌陷。要看字体、对比度、疏密时，用 `Export([id], "png", <临时目录>, {scale: 1})` 按原尺寸导出再查看，看完删除临时文件。
+- `Generate` 生成的图片和 SVG 是异步的，刚调用完截图看不到结果。不要重复生成，也不要自己画一个替代。
+
+查找被裁切的节点：
+
+```js
+Get(screenId, (n, c) => c.problems && Print(n.id, n.name, c.problems))
+```
+
+检查项：布局没有塌陷、内容没有被裁到 frame 外、文字与背景对比度足够、对齐和间距一致、frame 宽度符合上表。发现问题直接改现有节点，不要删掉重画。
+
+### 7. 收尾
+
+- 去掉所有 `placeholder: true`。
+- 告诉用户：改了哪个文件、新增或修改了哪些顶层 frame（名称和 id）、用了什么宽度、检查中保留的问题，请用户在 pencil 里查看。
+
+---
+
+再强调三点：写入前先用 `get_app_state` 确认文件；新建屏幕 frame 的宽度只从上表取；每个区域做完就截图检查，截图单独一次调用。
