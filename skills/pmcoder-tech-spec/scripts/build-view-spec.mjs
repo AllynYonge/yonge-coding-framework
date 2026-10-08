@@ -1,7 +1,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import postcss from 'postcss';
+import postcssImport from 'postcss-import';
+import postcssUrl from 'postcss-url';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -17,7 +21,7 @@ import { select, selectAll } from 'hast-util-select';
 import { visit } from 'unist-util-visit';
 
 // 用法：node build-view-spec.mjs <实现单元目录>
-// 读取 <目录>/spec.md 与 <目录>/prototype.html，核对引用，通过后把标注数据、文档和查看器写回 prototype.html
+// 读取 <目录>/spec.md 与 <目录>/prototype.html，核对引用，通过后把视觉依据样式、标注数据、文档和查看器写回 prototype.html
 // 输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1，不写入文件
 const here = path.dirname(fileURLToPath(import.meta.url));
 const viewerDir = path.join(here, '..', 'assets', 'view-prototype');
@@ -67,8 +71,8 @@ function section(num) {
 const cellHtml = (cell) =>
   toHtml(toHast({ type: 'root', children: cell.children }, { allowDangerousHtml: true }), { allowDangerousHtml: true }).trim();
 
-function tables(num) {
-  return section(num)
+function tables(num, nodes = section(num)) {
+  return nodes
     .filter((n) => n.type === 'table')
     .map((t) => {
       const [head, ...body] = t.children;
@@ -93,7 +97,20 @@ const extraFields = (row, skip) =>
   row.cols.filter((c) => !skip.includes(c) && !['', '—', '-'].includes(row.text(c))).map((c) => [c, cellHtml(row.cell(c))]);
 
 // §1 页面清单
-const pageRows = tables('1')[0] ?? [];
+const sec1 = section('1');
+const pageRows = tables('1', sec1)[0] ?? [];
+
+// §1 视觉依据：行内代码写出的样式表（.css 文件或 https 地址），其余行内代码（如 style-spec.md）是给作者看的依据，脚本不读取
+// 本地文件写相对项目根目录（git 仓库根目录）的路径
+const visualRefs = [];
+for (const n of sec1) {
+  if (n.type !== 'paragraph' || !mdText(n).trim().startsWith('视觉依据')) continue;
+  visit(n, 'inlineCode', (c) => {
+    const v = c.value.trim();
+    if (/^https?:\/\//i.test(v) || v.endsWith('.css')) visualRefs.push(v);
+  });
+}
+if (!visualRefs.length) fail('VISUAL_SOURCE_MISSING', 'spec.md §1', '没有「视觉依据」一行，或其中没有用行内代码写出的样式表（.css 文件或 https 地址）', '按 view-spec-guide §3「视觉依据」确定样式来源，在 §1 写「**视觉依据：** `样式表路径`」');
 const pages = pageRows.filter((r) => RE.page.test(r.key)).map((r) => ({ id: r.key, name: r.text('名称') }));
 
 // §3.1 状态枚举的全部取值；§3.3 状态画面
@@ -136,8 +153,75 @@ const annotations = annoRows.map((r, i) => ({
   rules: r.text('规则').match(RE.rule) ?? [],
 }));
 
+// —— 视觉依据样式 ——
+const REMOTE = /^https?:\/\//i;
+const TW_IMPORT = /^tailwindcss(?:\/.*)?$/;
+const importUri = (params) => params.match(/^(?:url\()?\s*['"]?([^'")\s]+)/)?.[1] ?? '';
+// 选择器开头的 html、:root、:host、body 指向页面根元素，在画面中改为画面根元素 :scope
+const GLOBAL_SEL = /^(?:(?:html|:root|:host)\s*>?\s*)?(?:html|:root|:host|body)(?![\w-])/;
+// 这些 at 规则里的选择器不是元素选择器，或由 Tailwind 自行处理，不放进 @scope
+const SCOPE_SKIP = new Set(['keyframes', '-webkit-keyframes', 'theme', 'utility', 'custom-variant', 'variant', 'font-face', 'property', 'page', 'scope']);
+
+// 把样式规则放进 @scope (.vw-screen)：只在画面内生效，不改变选择器优先级，查看器和「规范文档」标签页不受影响
+// 只定义 CSS 变量的规则保持全局：主题变量在 :root 上互相引用，移进画面会使引用失效
+function scopeRules(root) {
+  const targets = [];
+  root.walkRules((rule) => {
+    for (let p = rule.parent; p.type !== 'root'; p = p.parent) if (p.type === 'rule' || SCOPE_SKIP.has(p.name)) return;
+    if (rule.nodes.every((n) => n.type === 'comment' || (n.type === 'decl' && n.prop.startsWith('--')))) return;
+    targets.push(rule);
+  });
+  for (const rule of targets) {
+    rule.selectors = rule.selectors.map((s) => s.replace(GLOBAL_SEL, ':scope'));
+    rule.replaceWith(postcss.atRule({ name: 'scope', params: '(.vw-screen)', nodes: [rule.clone()] }));
+  }
+  return root.toString();
+}
+
+const projectRoot = (() => {
+  for (let d = unitDir; ; d = path.dirname(d)) {
+    if (existsSync(path.join(d, '.git'))) return d;
+    if (path.dirname(d) === d) return null;
+  }
+})();
+const remoteSheets = visualRefs.filter((r) => REMOTE.test(r));
+const visualCss = [];
+for (const ref of visualRefs.filter((r) => !REMOTE.test(r))) {
+  const where = `spec.md §1 视觉依据「${ref}」`;
+  if (!projectRoot) {
+    fail('PROJECT_ROOT_NOT_FOUND', where, '实现单元目录向上找不到 git 仓库根目录，无法解析本地路径', '把实现单元目录放在项目的 git 仓库内，本地路径写相对仓库根目录的路径');
+    break;
+  }
+  const file = path.join(projectRoot, ref);
+  if (!existsSync(file)) {
+    fail('VISUAL_FILE_MISSING', where, `文件不存在：${file}`, '本地路径必须相对项目根目录（git 仓库根目录）；确认风格目录已生成 build/，或改写为项目中实际存在的样式文件');
+    continue;
+  }
+  // 内嵌本地 @import 的文件和 url() 引用的字体、图片；Tailwind 自身的导入留到下面删除
+  const result = await postcss([postcssImport({ filter: (uri) => !TW_IMPORT.test(uri) }), postcssUrl({ url: 'inline' })])
+    .process(await readFile(file, 'utf8'), { from: file })
+    .catch((e) => void fail('VISUAL_CSS_ERROR', where, e.message, '修正该样式文件或它导入的文件，使其能被解析'));
+  if (!result) continue;
+  result.root.walkAtRules((at) => {
+    const uri = importUri(at.params);
+    if (at.name === 'import' && TW_IMPORT.test(uri)) at.remove(); // 画面已引入 Tailwind 主题、工具类和限定在画面内的 preflight
+    else if (at.name === 'import' && REMOTE.test(uri)) {
+      remoteSheets.push(uri);
+      at.remove();
+    } else if (at.name === 'source') at.remove(); // 只影响 Tailwind 扫描源码的范围，与画面无关
+    else if (['plugin', 'config', 'tailwind'].includes(at.name)) fail('VISUAL_UNSUPPORTED', where, `原型中的 Tailwind v4 浏览器运行时不能执行 @${at.name} ${at.params}`, '另建一个样式文件作为视觉依据：导入原样式中除该指令外的内容，把插件或 tailwind.config 中的主题改写为 @theme，插件生成的样式改写为普通 CSS');
+  });
+  result.root.walkDecls((d) => {
+    for (const [, u] of d.value.matchAll(/url\(\s*['"]?([^'")]+)/g)) {
+      if (!/^(?:data:|https?:|#)/i.test(u)) fail('VISUAL_ASSET_UNRESOLVED', `${where} ${d.prop}`, `无法内嵌 url(${u})`, '改为相对该样式文件的本地路径或 https 地址；站点根路径（以 / 开头）的资源无法定位');
+    }
+  });
+  visualCss.push(`/* 视觉依据：${ref} */\n${scopeRules(result.root)}`);
+}
+
 // —— 核对 ——
 const htmlTree = unified().use(rehypeParse).parse(html);
+if (select('#wireframe-style', htmlTree)) fail('PROTOTYPE_OLD_FORMAT', 'prototype.html', '原型是旧版灰度线框（含 #wireframe-style）', '按 SKILL.md 步骤 2B 第 1 点询问用户是否转换为新格式；确认后从 assets/view-prototype/template.html 重新复制并按视觉依据重画画面');
 const sceneEls = selectAll('[data-scene]', htmlTree);
 const htmlScenes = new Set(sceneEls.map((n) => n.properties.dataScene));
 const htmlAnnos = new Set(selectAll('[data-anno]', htmlTree).map((n) => n.properties.dataAnno));
@@ -210,7 +294,11 @@ const fill = (id, text) => {
   node.children = [{ type: 'text', value: text }];
 };
 fill('viewer-style', await readFile(path.join(viewerDir, 'viewer.css'), 'utf8'));
-fill('wireframe-style', await readFile(path.join(viewerDir, 'wireframe.css'), 'utf8'));
+// 画面样式：基础样式 + 限定在画面内的 preflight + 视觉依据；远程样式表（字体）单独放进 #scene-fonts，@import 必须位于样式表开头
+const require = createRequire(import.meta.url);
+const preflight = scopeRules(postcss.parse(await readFile(require.resolve('tailwindcss/preflight.css'), 'utf8')));
+fill('scene-fonts', [...new Set(remoteSheets)].map((u) => `@import url("${u}");`).join('\n'));
+fill('scene-style', [await readFile(path.join(viewerDir, 'scene.css'), 'utf8'), `@layer base {\n${preflight}\n}`, ...visualCss].join('\n\n'));
 fill('viewer-script', await readFile(path.join(viewerDir, 'viewer.js'), 'utf8'));
 fill('spec-data', JSON.stringify(payload).replace(/</g, '\\u003c'));
 await writeFile(protoPath, toHtml(htmlTree, { allowDangerousHtml: true }));

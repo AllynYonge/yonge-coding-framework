@@ -53,11 +53,11 @@ openspec instructions apply --change "<name>" --json
 所有任务完成后，显示：
 
 ```
-## Implementation Complete
-**Change:** <change-name>
-**Schema:** <schema-name>
-**Progress:** N/N tasks complete ✓
-All tasks complete! Ready to archive this change.
+## 实施已完成
+**变更：** <change-name>
+**模式：** <schema-name>
+**进度：** N/N 个任务已完成 ✓
+所有任务已完成！可对该变更进行归档。
 ```
 
 建议用户执行 archive。
@@ -65,14 +65,17 @@ All tasks complete! Ready to archive this change.
 ## 7. 暂停时
 
 ```
-## Implementation Paused
-**Change:** <change-name>
-**Schema:** <schema-name>
-**Progress:** N/M tasks complete
-### Issue Encountered
-<description>
-**Options:**
-1. <option 1>
-2. <option 2>
-What would you like to do?
+## 暂停实施  
+**变更：** <change-name>  
+**模型：** <schema-name>  
+**进度：** 已完成 N/M 个任务  
+
+### 遇到问题  
+<description>  
+
+**可选操作：**  
+1. <option 1>  
+2. <option 2>  
+
+请选择下一步操作：
 ```

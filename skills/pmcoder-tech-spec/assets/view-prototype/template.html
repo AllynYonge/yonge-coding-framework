@@ -5,26 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{unit-id} · 交互原型</title>
 <style id="viewer-style"></style>
+<style id="scene-fonts"></style>
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3"></script>
-<style type="text/tailwindcss" id="wireframe-style"></style>
+<script src="https://cdn.jsdelivr.net/npm/iconify-icon@3.0.3/dist/iconify-icon.min.js"></script>
+<style type="text/tailwindcss" id="scene-style"></style>
 </head>
 <body>
 <!-- 手写区只有 #scenes：data-scene 对应 spec.md §3.3，data-anno 对应 spec.md §6。其余内容由 build-view-spec.mjs 生成 -->
-<!-- 画面按 1920 宽设计：布局用 Tailwind 工具类，响应式用容器查询变体 @7xl: / @8xl: / @9xl:，基础控件用 wireframe.css 中的 wf-* 类 -->
+<!-- 画面按 1920 宽设计，与生产环境同等质量：每个画面的根元素是 .vw-screen；样式只用 spec.md §1「视觉依据」提供的主题类与组件类，响应式用容器查询变体 @7xl: / @8xl: / @9xl: -->
 <main id="scenes">
 
 <section class="scene" data-scene="PAGE-001@default">
-  <div class="wf-app">
-    <div class="wf-header">
-      <span class="font-semibold" data-anno="AppHeader.title">页面标题</span>
+  <div class="vw-screen">
+    <header class="flex h-14 items-center gap-3 border-b px-6">
+      <h1 data-anno="AppHeader.title">页面标题</h1>
       <span class="flex-1"></span>
-      <span class="wf-btn primary" data-anno="AppHeader.primary">主要操作</span>
-    </div>
-    <div class="wf-body">
-      <div class="grid grid-cols-2 gap-4 @8xl:grid-cols-3 @9xl:grid-cols-4">
-        <!-- 每个状态画面一个 section -->
-      </div>
-    </div>
+      <button type="button" data-anno="AppHeader.primary">主要操作</button>
+    </header>
+    <main class="p-6">
+      <!-- 每个状态画面一个 section；类名按视觉依据替换 -->
+    </main>
   </div>
 </section>
 

@@ -4,7 +4,7 @@
 
 **目的：** 验证实现是否构建良好（代码整洁、经过测试、易于维护）
 
-**仅在规范合规性审查通过后派发。**
+**在任务组的全部任务完成后派发一次。**
 
 ```
 Task tool (superpowers:code-reviewer):
@@ -128,7 +128,7 @@ Task tool (superpowers:code-reviewer):
   ### 亮点
   - **数据库架构清晰**：数据库模式（Schema）设计简洁，并配有完善的迁移脚本（参考 `db.ts:15-42`）。
   - **测试覆盖全面**：包含 18 项测试用例，完整覆盖了各种边缘情况（Edge Cases）。
-  - **错误处理机制完善**：在 `summarizer.ts:85-92` 中实现了良好的错误处理及降级回退方案。
+  - **错误就地暴露**：`summarizer.ts:85-92` 在出错位置直接抛出异常，并带上出错的输入，便于定位问题。
 
   ### 存在的问题
 
@@ -161,10 +161,10 @@ Task tool (superpowers:code-reviewer):
   """
 
   WHAT_WAS_IMPLEMENTED: [来自实施者的报告]
-  PLAN_OR_REQUIREMENTS: 任务 N 来自 [plan-file]
-  BASE_SHA: [任务前的提交记录]
+  PLAN_OR_REQUIREMENTS: 任务组 N 来自 [plan-file]（本组全部任务的完整文本）
+  BASE_SHA: [本组第一个任务开始前的提交记录]
   HEAD_SHA: [当前提交记录]
-  DESCRIPTION: [任务摘要]
+  DESCRIPTION: [任务组摘要]
 ```
 
 **除了标准的代码质量问题，审查员还应检查：**

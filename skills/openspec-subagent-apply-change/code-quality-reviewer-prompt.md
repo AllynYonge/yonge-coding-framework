@@ -4,7 +4,7 @@ Use this template when dispatching a code quality reviewer subagent.
 
 **Purpose:** Verify implementation is well-built (clean, tested, maintainable)
 
-**Only dispatch after spec compliance review passes.**
+**Dispatch once after all tasks in a task group are complete.**
 
 ```
 Task tool (superpowers:code-reviewer):
@@ -122,7 +122,7 @@ Task tool (superpowers:code-reviewer):
   ### Strengths
   - Clean database schema with proper migrations (db.ts:15-42)
   - Comprehensive test coverage (18 tests, all edge cases)
-  - Good error handling with fallbacks (summarizer.ts:85-92)
+  - Errors surface at the failure point with the offending input attached (summarizer.ts:85-92)
 
   ### Issues
 
@@ -155,10 +155,10 @@ Task tool (superpowers:code-reviewer):
   """
 
   WHAT_WAS_IMPLEMENTED: [from implementer's report]
-  PLAN_OR_REQUIREMENTS: Task N from [plan-file]
-  BASE_SHA: [commit before task]
+  PLAN_OR_REQUIREMENTS: Task group N from [plan-file] (full text of all tasks in the group)
+  BASE_SHA: [commit before the group's first task]
   HEAD_SHA: [current commit]
-  DESCRIPTION: [task summary]
+  DESCRIPTION: [task group summary]
 ```
 
 **In addition to standard code quality concerns, the reviewer should check:**

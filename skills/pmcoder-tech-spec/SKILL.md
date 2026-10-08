@@ -18,11 +18,12 @@ description: |
 1. **一个实现单元 = 一份规范**：不同实现单元的设计不得合并到同一文件。view 单元的规范由 `spec.md` 和 `prototype.html` 两个文件组成，放在同一目录
 2. **聚焦"做什么"**：描述业务逻辑和规则，技术方案由开发者决定；对外能力概要只描述业务能力，不设计 API 端点（后者由 pmcoder5 负责）
 3. **信息不足时必须追问**：宁可多问一句，也不凭猜测填充规范
-4. **同一条信息只写一处**：view 单元的规则、状态、操作只写在 `spec.md`；`prototype.html` 只画布局，其中的说明由脚本从 `spec.md` 生成。两处各写一份会逐渐不一致，而下游技能只读 `spec.md`
+4. **同一条信息只写一处**：view 单元的规则、状态、操作只写在 `spec.md`；`prototype.html` 只画界面，其中的说明由脚本从 `spec.md` 生成。两处各写一份会逐渐不一致，而下游技能只读 `spec.md`
+5. **画面高保真**：`prototype.html` 的画面与生产环境的设计质量一致，样式只来自视觉依据（`design-styles/` 风格或项目已有主题）；两者都没有时停下，先用 `design-style-generator` 生成风格
 
 ---
 
-## 文字规则
+## 文档表述规则
 
 规范的读者（开发者和执行任务的 agent）按字面意思实现。同一件事有两种叫法、同一个约束有两种强度，读者就会写出两种实现。以下规则适用于 view 和 service 两类规范的全部正文与表格：
 
@@ -46,7 +47,7 @@ description: |
 
 ## 产出结构速查
 
-**view 规范（`spec.md` 7 章 + `prototype.html`）：**
+**view 规范（`spec.md` + `prototype.html`）：**
 1. 阅读指引 — 页面目标 + 页面清单（PAGE 编号、打开与关闭条件）
 2. 页面数据需求 — 读取的实体字段 + 只在页面运行时存在的数据
 3. 状态模型 — 状态取值、状态流转、状态画面清单
@@ -55,9 +56,9 @@ description: |
 6. 界面元素 — 每个带规则元素的显示规则，与原型数字标注一一对应
 7. 操作与时序 — 用户操作表 + 页面生命周期与系统事件
 
-`prototype.html`：单文件灰度线框原型，按 1920 宽、用 Tailwind 搭建，每个状态一个画面；点击数字标注查看说明，内含 `spec.md` 全文。
+`prototype.html`：单文件高保真原型，按 1920 宽、用 Tailwind 和视觉依据搭建，每个状态一个画面，画面与生产界面同等质量；点击数字标注查看说明，内含 `spec.md` 全文。
 
-**service 规范（5~6 章）：**
+**service 规范（`spec.md`）：**
 1. 服务概述 — 职责、类型、业务边界
 2. 触发与调度 — 调度表达式、并发策略、超时、重试、幂等（非 API 服务）
 3. 核心业务逻辑 — SVC-xxx + 处理流程表 + 状态变更 + 业务规则 + 事务边界 + 对外能力概要
@@ -125,8 +126,8 @@ flowchart TD
    - 核心业务实体的状态定义缺失或有歧义
    - 功能边界模糊，无法确定归属
 3. 逐个实现单元设计，每个单元按以下顺序产出：
-   1. 按 `references/view-spec-guide.md` 写 `spec.md`：先写 §1–§5，确定状态画面清单和组件树，再写 §6、§7
-   2. 从 `assets/view-prototype/template.html` 复制一份为 `prototype.html`，按 §3.3 为每个状态画一个画面，按 §6 给元素加 `data-anno`。需要布局参考时先调用 `ux-architect` 得到 ASCII 草稿；不可用时参考 `references/design-principles.md`
+   1. 按 `references/view-spec-guide.md` 写 `spec.md`：先写 §1–§5，确定状态画面清单和组件树，再写 §6、§7。写 §1 时按 view-spec-guide §3「视觉依据」确定样式来源，并读完它的规则来源（`style-spec.md` 和 `web/showcase.html`，或项目已有组件的代码）
+   2. 从 `assets/view-prototype/template.html` 复制一份为 `prototype.html`，按 §3.3 为每个状态画一个高保真画面，按 §6 给元素加 `data-anno`。需要布局参考时先调用 `ux-architect` 得到 ASCII 草稿；不可用时参考 `references/design-principles.md`
    3. 按 `references/view-spec-guide.md`「构建与检查」运行构建脚本，按输出中的 `fix` 修改，直到 `ok: true`
 
 **PAGE 编号规则：**
@@ -141,7 +142,7 @@ flowchart TD
 
 #### 2B. View 规范 — Adjust 模式
 
-1. 阅读现有 `spec.md` 和 `prototype.html`，校验修改要求。目录中没有 `prototype.html`，或 `spec.md` 不是按 7 章模板写的，说明是旧格式规范：先询问用户是否转换为新格式，确认后按 2A 重新产出，原有规则、状态、文案、事件编号和 BR 编号全部保留
+1. 阅读现有 `spec.md` 和 `prototype.html`，校验修改要求。目录中没有 `prototype.html`、`spec.md` 不是按 7 章模板写的，或构建脚本报告 `PROTOTYPE_OLD_FORMAT`（灰度线框原型），说明是旧格式规范：先询问用户是否转换为新格式，确认后按 2A 重新产出，原有规则、状态、文案、事件编号和 BR 编号全部保留
 2. 判断是否涉及布局调整：
    - **涉及** → 先修改 `prototype.html` 的画面，展示并等待用户确认，再修改 `spec.md`（布局变更会影响组件契约和界面元素表）
    - **不涉及** → 直接修改 `spec.md`，保持风格一致
@@ -189,7 +190,16 @@ flowchart TD
 | **S4 事件衔接**：§7.1 的前置条件必须和 §6 中触发元素的可用条件一致；成功和失败后的状态必须在 §3.2 的流转中 | **S1 SVC 衔接**：由另一个 SVC 触发的 SVC，前置条件必须和上游 SVC 完成后的状态一致 |
 | **生命周期**：§7.2 覆盖进入和离开页面、订阅与取消订阅、重新进入页面时的状态恢复 | **S2 步骤输入**：处理流程表中每一步的输入，必须来自前置条件或更早步骤的输出 |
 | — | **S3 资源释放**：锁、标记、临时文件这类资源，只能在一个步骤里设置；从这个步骤开始，成功、失败、取消和每一条提前返回的路径都必须写明释放 |
-| 符合「文字规则」全部 6 条 | 符合「文字规则」全部 6 条 |
+| 符合「文档表述规则」全部 6 条 | 符合「文档表述规则」全部 6 条 |
+
+**3.4 view 画面高保真检查：** 逐个画面对照视觉依据的规则来源检查，任一项不满足就修改画面后重新运行构建脚本：
+
+- **样式来源**：画面中没有 `style` 属性，没有用任意值写的颜色、字号、圆角、阴影；用到的主题类都在视觉依据的样式表中有定义
+- **控件一致**：同一种控件在所有画面中类名完全一致，形态符合 `style-spec.md`「组件形态」或项目已有组件
+- **状态表现**：禁用、出错、选中、加载中、空状态、提示气泡的表现方式与视觉依据一致；禁用和出错用 `disabled`、`aria-invalid` 表达
+- **内容真实**：没有占位文字和写着「缩略图」的灰块；图标都是同一个图标集的 `iconify-icon`；示例数据覆盖超长名称、失效项、最后一项
+- **排版细节**：超长文字有截断或换行规则，不会撑开容器；同一区域内的元素对齐到同一条边线；间距只用视觉依据的间距阶梯
+- **三种视口**：在 1920、1440、1280 下布局都成立，差异只用 `@7xl:`、`@8xl:`、`@9xl:` 表达，没有视口变体 `md:`、`lg:`、`xl:`
 
 ---
 
@@ -271,8 +281,8 @@ flowchart TD
 | `dev-reviewer-prompt.md` | 审核子代理指令模板（步骤 4 派发时读取） |
 | `assets/view-prototype/template.html` | `prototype.html` 起始模板 |
 | `assets/view-prototype/viewer.css`、`viewer.js` | 查看器样式与脚本，由构建脚本嵌入原型 |
-| `assets/view-prototype/wireframe.css` | 线框画面的 Tailwind 源码（灰度主题、容器断点、`wf-*` 基础控件），由构建脚本嵌入原型 |
-| `scripts/build-view-spec.mjs` | 核对 `spec.md` 与原型并生成标注；依赖见同目录 `package.json` |
+| `assets/view-prototype/scene.css` | 画面基础样式（容器断点、`.vw-screen` 视口容器），由构建脚本与视觉依据一起嵌入原型 |
+| `scripts/build-view-spec.mjs` | 核对 `spec.md` 与原型，内嵌视觉依据样式并生成标注；依赖见同目录 `package.json` |
 
 ---
 
@@ -284,7 +294,7 @@ flowchart TD
 
 | 场景 | 本技能职责 | ux-architect 职责 | 衔接方式 |
 |------|-----------|-----------------|---------|
-| **view 规范生成 - 画面布局阶段** | 定义状态画面清单、组件契约、界面元素规则 | 提供 ASCII 布局草稿（含 2K 视口规范、布局决策论证） | 本技能在步骤 2A 第 3 点调用 ux-architect，按草稿用线框组件搭建 `prototype.html`；ASCII 草稿不写入规范 |
+| **view 规范生成 - 画面布局阶段** | 定义状态画面清单、组件契约、界面元素规则 | 提供 ASCII 布局草稿（含 2K 视口规范、布局决策论证） | 本技能在步骤 2A 第 3 点调用 ux-architect，按草稿和视觉依据搭建 `prototype.html`；ASCII 草稿不写入规范 |
 | **view 规范调整 - 布局变更** | 判断修改是否涉及布局，协调 `spec.md` 同步 | 执行布局调整，应用十大 UX 原则验证设计合理性 | 本技能检测到布局变更需求时，先调用 ux-architect 得到新草稿，确认后再修改画面与 `spec.md` |
 | **设计粒度判断** | 确定实现单元边界（一个实现单元 = 一个文档） | 识别设计粒度（框架级/页面级/组件级），避免在框架级设计时展开组件细节 | 本技能在步骤 1 时，可参考 ux-architect 的设计粒度识别机制，判断实现单元是否应拆分 |
 | **2K 视口布局约束** | 输出技术实现规范时需要明确布局参数（侧边栏宽度、内容区 max-width、栅格列数） | 提供 2K 宽视口设计规范（内容最大宽度、栅格系统、布局模式速查） | 本技能在设计 view 规范时，参考 ux-architect 的 2K 参考系定义布局约束 |
@@ -293,3 +303,11 @@ flowchart TD
 - 本技能不依赖 ux-architect 即可独立工作（降级方案：参考 `references/design-principles.md` 自行设计画面布局）
 - 联动时 ux-architect 的产出是画面布局的输入，最终以 `prototype.html` 为准
 - 冲突时以本技能的设计决策为准（如 ux-architect 建议的布局方案与业务需求冲突，本技能有权调整或不采用）
+
+### × design-style-generator
+
+| 场景 | 本技能职责 | design-style-generator 职责 | 衔接方式 |
+|------|-----------|-----------------|---------|
+| **view 画面的视觉依据** | 按风格规则画高保真画面，只引用风格提供的类名 | 产出 `style-spec.md`、`build/tailwind-theme.css`、`web/showcase.html` | 本技能在 `spec.md` §1「视觉依据」引用 `design-styles/<slug>/build/tailwind-theme.css`，构建脚本把它嵌入原型 |
+| **项目没有视觉依据** | 停下画面设计，告诉用户先生成风格 | 推导并生成风格 | 风格生成后，本技能从 view-spec-guide §3「视觉依据」第 1 条继续 |
+| **画面需要风格里没有的值** | 不在画面中自造数值 | 在 `tokens.json` 补上该值并重跑 `tokens-convert.mjs` | 补完后本技能重新运行构建脚本 |

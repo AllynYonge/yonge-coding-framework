@@ -5,7 +5,7 @@
 | 文件 | 手写内容 | 由脚本生成的内容 | 主要读者 |
 |:---|:---|:---|:---|
 | `spec.md` | 数据、状态、规则、组件契约、界面元素规则、操作 | 无 | AI、下游技能、评审人 |
-| `prototype.html` | 各状态画面的布局，元素上的 `data-anno` | 数字标注、说明卡片、「规范文档」标签页 | 开发人员、评审人 |
+| `prototype.html` | 各状态画面的高保真界面，元素上的 `data-anno` | 数字标注、说明卡片、「规范文档」标签页、视觉依据样式 | 开发人员、评审人 |
 
 **同一条信息只写在一个地方。** 规则、状态和操作只写在 `spec.md`，原型里的说明全部由脚本从 `spec.md` 生成。这样下游技能只读 `spec.md` 就拿到完整信息，开发人员看原型时读到的说明也和 `spec.md` 一致。
 
@@ -18,10 +18,10 @@
 | 顺序 | 判断 | 放在 |
 |:---|:---|:---|
 | 1 | 同级或上游文档已经负责：业务能力和范围（proposal）、服务端规则和错误码（service 规范、接口规约） | `spec.md` 中写一句引用，不重复内容 |
-| 2 | 能被看到的布局：区域划分、元素位置、层级、各状态下的画面 | `prototype.html` |
+| 2 | 能被看到的界面：区域划分、元素位置、层级、视觉样式、各状态下的画面 | `prototype.html` |
 | 3 | 其余全部：数据、状态、规则、文案、禁用条件、操作、时序 | `spec.md` 对应章节 |
 
-写代码时才决定的内容两边都不写：类型签名、回调如何逐层传递、用哪个库、具体样式数值（颜色、字号由视觉规范负责）。
+写代码时才决定的内容两边都不写：类型签名、回调如何逐层传递、用哪个库。颜色、字号这类样式数值由视觉依据负责，`spec.md` 不写，原型只引用视觉依据提供的类名。
 
 **显示规则和操作的区分：** 问「这条规则由数据变化触发，还是由用户操作触发」。数据驱动画面变化（显示、隐藏、禁用、文案、截断、格式）写进 §6 的「显示规则」列；用户操作驱动的处理流程写进 §7.1。
 
@@ -47,10 +47,14 @@
 
 **两个文件的分工：**（固定文字，照抄）
 - `spec.md`（本文件）：数据、状态、规则、组件契约、界面元素规则、操作。所有规则只在这里定义一次。
-- `prototype.html`：布局和各状态画面。其中的标注说明和「规范文档」标签页由脚本从本文件生成，禁止手工编辑。
+- `prototype.html`：各状态的高保真画面。其中的标注说明、「规范文档」标签页和样式由脚本从本文件与视觉依据生成，禁止手工编辑。
+
+**视觉依据：** `{样式表路径}`（规则见 `{style-spec.md 或项目组件目录}`）
 
 **上游依据：** {proposal 的 CAP 编号；相关 service 规范}
 ```
+
+「视觉依据」一行的写法见 §3「视觉依据」。
 
 ### §2 页面数据需求
 
@@ -108,17 +112,34 @@ BR 编号在本文档内从 BR-01 开始。引用其他文档的规则时带上�
 
 ## 3. prototype.html 设计规范
 
+画面是高保真的生产界面：页面上线后用户看到什么，画面就画什么。质量标准是：把任意一个画面的截图放进生产环境里，看不出差别。开发人员按画面还原视觉，按 `spec.md` 实现逻辑。
+
+### 视觉依据
+
+画面的颜色、字体、字号、圆角、间距、阴影和控件形态全部来自视觉依据。开始画之前按顺序确定视觉依据，命中第一条即停止：
+
+| 顺序 | 判断 | 样式表 | 规则来源 |
+|:---|:---|:---|:---|
+| 1 | 项目根目录有 `design-styles/`。有多个风格目录且上游文档没有指定时，询问用户选哪一个 | `design-styles/<slug>/build/tailwind-theme.css` | 同目录的 `style-spec.md`（五层规则），控件的样子和状态参考 `web/showcase.html` |
+| 2 | 项目代码已有生产样式：全局样式入口（如 `src/styles/globals.css`、`src/index.css`）中的 Tailwind v4 主题或 CSS 变量 | 该入口文件 | 项目中已有页面和组件的代码：同一种控件照抄已有组件渲染出的元素和类名 |
+| 3 | 以上都没有 | 停下，告诉用户先用 `design-style-generator` 生成风格，禁止自造颜色和字号继续画 | — |
+
+确定后写进 `spec.md` §1 的「视觉依据」一行。构建脚本读取这一行中用行内代码写出的样式表，其余内容给作者和评审人看：
+
+- 本地样式表写相对项目根目录（git 仓库根目录）的 `.css` 路径；远程样式表（如 Google Fonts）写完整的 https 地址。可以写多个，按顺序加载
+- 脚本把样式表及其导入的本地文件、字体和图片内嵌进原型，样式规则只在画面内生效。样式表修改后重新运行脚本即可同步
+- 原型里的 Tailwind 浏览器运行时只支持 Tailwind v4 写法，不支持 `@plugin`、`@config` 和 v3 的 `@tailwind`。项目样式用到它们时，另建一个只给原型用的样式表：导入项目样式中兼容的部分，把主题改写为 `@theme`，把插件生成的样式改写为普通 CSS
+
 ### 起步
 
-从 `assets/view-prototype/template.html` 复制一份为 `prototype.html`。手写区只有 `<main id="scenes">`，其余四个空元素（`#viewer-style`、`#wireframe-style`、`#spec-data`、`#viewer-script`）由脚本填充，保留原样。模板通过 CDN 引入 Tailwind 浏览器运行时，打开原型必须联网，否则画面没有样式。
+从 `assets/view-prototype/template.html` 复制一份为 `prototype.html`。手写区只有 `<main id="scenes">`，其余五个空元素（`#viewer-style`、`#scene-fonts`、`#scene-style`、`#spec-data`、`#viewer-script`）由脚本填充，保留原样。模板通过 CDN 引入 Tailwind 浏览器运行时和 Iconify 图标组件，打开原型必须联网，否则画面没有样式和图标。
 
 ### 画面
 
-- §3.3 的每一行对应一个 `<section class="scene" data-scene="PAGE-xxx@状态键">`
-- 页面画面用 `wf-app` 包裹；弹窗画面用 `wf-stage` 包裹 `wf-modal`
-- 页面布局与排版统一基于 **1920px 宽度**进行设计。查看器会自动将画面等比缩放以适配当前舞台宽度展示；同时，顶部栏支持在 1920、1440 和 1280 三种视口规格之间快速切换。
+- §3.3 的每一行对应一个 `<section class="scene" data-scene="PAGE-xxx@状态键">`，里面只有一个 `<div class="vw-screen">`。`.vw-screen` 代表一个浏览器视口，相当于生产页面的 `<body>`：页面背景、正文字体和文字颜色写在它的类上；视觉依据里写给 `html`、`body` 的样式，脚本会自动应用到它上面
+- 页面画面画出完整页面，包括应用外壳（侧栏、顶栏）和内容区，高度由内容决定；需要撑满一屏时加 `min-h-(--vw-min-h)`。弹窗画面的 `.vw-screen` 加 `min-h-(--vw-min-h)`，里面画出弹窗本身和视觉依据规定的遮罩；弹窗下层的页面可以省略
+- 画面按 **1920px 宽度**设计。查看器把画面等比缩小到舞台宽度，顶栏可以在 1920、1440、1280 三种视口之间切换
 - 画面只画这个状态下应该看到的样子，不写脚本逻辑。同一个元素在不同画面中可以重复出现，`data-anno` 相同时会得到相同的数字编号
-- 示例数据使用贴近真实的内容，并覆盖边界情况，例如超长名称、失效项、最后一项
 
 ### 标注
 
@@ -126,23 +147,16 @@ BR 编号在本文档内从 BR-01 开始。引用其他文档的规则时带上�
 - 同一画面里有多个同类元素时，只给最有代表性的那个加 `data-anno`，避免数字过密
 - 每个画面至少有一个标注
 
-### 线框写法
+### 高保真写法
 
-只表达布局、层级和状态，视觉风格由 `design-style-generator` 负责。画面用 Tailwind v4 工具类搭建，样式源码在 `assets/view-prototype/wireframe.css`：
-
-- **布局**：只用 Tailwind 工具类（`flex`、`grid`、`gap-*`、`p-*`、`w-*` 等），禁止写 `style` 属性
-- **响应式**：`wf-app` 和 `wf-stage` 是容器查询的容器。不同视口下的布局差异必须用容器查询变体 `@7xl:`（1280）、`@8xl:`（1440）、`@9xl:`（1920）表达，禁止用 `md:`、`lg:`、`xl:` 这类视口变体——查看器切换视口时浏览器窗口宽度不变，视口变体不会生效。按从小到大的顺序写：不带变体的类是 1280 以下的布局，往上叠加
-- **颜色**：只有灰度色板 `white`、`gray-50` 至 `gray-900`，其余颜色已从主题中移除
-- **基础控件**：下表的 `wf-*` 类跨原型共用，保证按钮、输入框在所有原型里外观一致。尺寸和间距可以再叠加工具类调整
-
-| 用途 | 类名 |
-|:---|:---|
-| 外框 | `wf-app` 页面外框、`wf-header` 顶栏、`wf-body` 内容区、`wf-stage` 弹窗遮罩、`wf-modal` + `wf-modal-head` / `wf-modal-body` / `wf-modal-foot` 弹窗 |
-| 控件 | `wf-btn`（修饰：`primary`、`dashed`、`sm`、`is-disabled`）、`wf-input`（`is-error`、`is-readonly`）、`wf-select`、`wf-x` 关闭按钮、`wf-progress > i` 进度条 |
-| 内容 | `wf-tag` 标签、`wf-thumb` 缩略图、`wf-skeleton` 占位块 |
-| 提示 | `wf-tipwrap` + `wf-tip` 悬停提示、`wf-warn` 警告条 |
-
-卡片、分组容器、空状态、结果说明这类组合结构用工具类搭建，不新增 `wf-*` 类。某种控件在多个原型里反复出现时，再把它加入 `wireframe.css`。
+- **样式来源**：只用视觉依据提供的主题类（如 `bg-surface`、`text-text-muted`、`rounded-md`、`shadow-sm`）、组件类和 Tailwind 布局类（`flex`、`grid`、`gap-*`、`p-*`、`w-*`）。禁止写 `style` 属性，禁止用任意值写颜色、字号、圆角、阴影（如 `bg-[#2563eb]`、`text-[13px]`）。需要的值视觉依据里没有时，先补进视觉依据（风格目录改 `tokens.json` 后重跑 `tokens-convert.mjs`）。固定布局尺寸（侧栏宽度、弹窗宽度）可以用任意值，如 `w-[240px]`
+- **控件形态**：按视觉依据的规则画。风格目录按 `style-spec.md`「组件形态」一节和 `web/showcase.html` 的样张，项目已有主题按已有组件渲染出的结构和类名。同一种控件在所有画面中的类名必须完全一致
+- **语义元素**：用生产代码会用的元素：按钮用 `button`，输入框用 `input` 和关联的 `label`，表格用 `table`，弹窗用 `role="dialog"`。禁用状态加 `disabled`，出错状态加 `aria-invalid="true"`，样式按视觉依据对这些属性的表现来写
+- **状态表现**：禁用、出错、选中、加载中、空状态、悬停提示、Toast 这类状态都按视觉依据规定的表现方式画出来。只在鼠标悬停时出现的内容（提示气泡、悬停菜单），在展示该状态的画面中直接画成展开的样子
+- **图标**：用 `<iconify-icon icon="图标集:图标名">`。风格规范指定了图标风格时，选对应风格的图标集；项目已有图标库时，用 Iconify 中同名的图标集（如 `lucide`、`tabler`、`mdi`）。同一个原型只用一个图标集，禁止用文字符号（← ⚠ ✕）代替图标
+- **图片**：缩略图、头像、封面用真实图片，网络图片地址可以用 `https://picsum.photos/seed/{任意英文词}/{宽}/{高}`，同一个 seed 始终返回同一张图。禁止用写着「缩略图」的灰块占位。加载失败、文件丢失这类状态按视觉依据画出对应的占位样式
+- **示例数据**：用贴近真实的业务内容，数量符合典型使用场景（列表画到一屏有内容），并覆盖边界情况，例如超长名称、失效项、最后一项。禁止用「标题」「文本」「xxx」这类占位文字
+- **响应式**：`.vw-screen` 是容器查询的容器。不同视口下的布局差异必须用容器查询变体 `@7xl:`（1280）、`@8xl:`（1440）、`@9xl:`（1920）表达，禁止用 `md:`、`lg:`、`xl:` 这类视口变体——查看器切换视口时浏览器窗口宽度不变，视口变体不会生效。按从小到大的顺序写：不带变体的类是 1280 以下的布局，往上叠加
 
 ---
 
@@ -157,12 +171,13 @@ node "$SCRIPTS/build-view-spec.mjs" <实现单元目录>
 脚本输出 JSON。`ok: false` 时退出码为 1，不写入文件，`errors` 中每条包含 `code`、`where`、`message`、`fix`，按 `fix` 修改后重新运行。检查项：
 
 - §1、§3.1、§3.3、§4、§5、§6、§7.1 章节存在，表格包含必需的列
+- §1 有「视觉依据」，其中的样式表存在且能内嵌进原型
 - §6 的标注与原型的 `data-anno` 一一对应，组件名都在 §5 组件树中
 - §6、§7.1 引用的事件编号、BR 编号都有定义；§7.1 的每个事件都被 §6 引用
 - §3.3 的画面与原型的 `data-scene` 一一对应，页面编号在 §1 中存在；§3.1 的每个取值都在某个画面中出现
 - 每个画面至少有一个标注
 
-脚本只检查结构是否对应。规则是否完整、正确，由步骤 3 自检和步骤 4 子代理审核负责。重复运行脚本的输出完全一致，修改 `spec.md` 或画面后直接重新运行。
+脚本只检查结构是否对应。规则是否完整、正确，画面是否达到高保真标准，由步骤 3 自检和步骤 4 子代理审核负责。重复运行脚本的输出完全一致，修改 `spec.md`、画面或视觉依据的样式表后直接重新运行。
 
 ---
 
@@ -188,18 +203,24 @@ node "$SCRIPTS/build-view-spec.mjs" <实现单元目录>
 | E-CI-03 | 删除片段 | BR-01 不成立 | `project.deleteClip` | 从该卡槽中移除该片段；执行 BR-03 | 执行 BR-04 |
 ```
 
-**prototype.html**
+**prototype.html**（视觉依据为 `design-style-generator` 生成的风格，类名来自其 `tailwind-theme.css`）
 
 ```html
 <section class="scene" data-scene="PAGE-001@no-slot">
-  <div class="wf-app">
-    <div class="wf-header">
-      <span class="font-semibold">未命名工程 3</span><span class="flex-1"></span>
-      <span class="wf-tipwrap">
-        <span class="wf-btn primary is-disabled" data-anno="EditorHeader.export">导出视频</span>
-        <span class="wf-tip">请先添加卡槽</span>
-      </span>
-    </div>
+  <div class="vw-screen bg-bg font-body text-md text-text">
+    <header class="flex h-14 items-center gap-3 border-b border-border bg-surface px-6">
+      <button type="button" class="inline-flex size-8 items-center justify-center rounded-md text-text-muted" aria-label="返回">
+        <iconify-icon icon="lucide:arrow-left" width="18"></iconify-icon>
+      </button>
+      <h1 class="font-heading text-lg font-bold">未命名工程 3</h1>
+      <span class="flex-1"></span>
+      <div class="relative">
+        <button type="button" disabled class="inline-flex h-9 items-center gap-2 rounded-md bg-accent px-4 font-medium text-text-on-accent disabled:opacity-40" data-anno="EditorHeader.export">
+          <iconify-icon icon="lucide:film" width="16"></iconify-icon>导出视频
+        </button>
+        <div role="tooltip" class="absolute right-0 top-full mt-2 whitespace-nowrap rounded-sm bg-text px-2 py-1 text-xs text-surface shadow-md">请先添加卡槽</div>
+      </div>
+    </header>
   </div>
 </section>
 ```
@@ -209,4 +230,5 @@ node "$SCRIPTS/build-view-spec.mjs" <实现单元目录>
 ## 设计原则与相关技能
 
 - 布局策略、数据展示、表单与反馈状态的设计原则见 `references/design-principles.md`
-- 画面布局可以先调用 `ux-architect` 技能得到 ASCII 布局草稿，再按草稿用线框组件搭建 `prototype.html`；ASCII 草稿不写入任何规范文件
+- 画面布局可以先调用 `ux-architect` 技能得到 ASCII 布局草稿，再按草稿和视觉依据搭建 `prototype.html`；ASCII 草稿不写入任何规范文件
+- 没有视觉依据时用 `design-style-generator` 生成风格，生成后从「视觉依据」第 1 条继续

@@ -9,10 +9,13 @@
 | PAGE-001 | 工程编辑页 | 页面 | 从工程列表页点击卡片进入（携带 `project_id` 路由参数） | 用户点击「← 返回」返回工程列表页 |
 | PAGE-001-001 | 导出设置弹窗 | 弹窗 | 用户点击「导出视频」（E-HDR-02）或导出失败后点击「重新导出」（E-EPM-04） | 用户点击「取消」（E-ESM-04）或开始导出成功（E-ESM-05） |
 | PAGE-001-002 | 导出进度弹窗 | 弹窗 | `exportState.phase` 变为 `queued` 时自动打开 | 用户取消导出（E-EPM-01）或在完成/失败后点击「关闭」（E-EPM-03） |
+| PAGE-001-003 | 删除卡槽确认弹窗 | 弹窗 | 用户点击卡槽「删除」按钮（E-SI-03） | 用户点击「取消」（E-DSC-01）或删除成功（E-DSC-02） |
 
 **两个文件的分工：**
 - `spec.md`（本文件）：数据、状态、规则、组件契约、界面元素规则、操作。所有规则只在这里定义一次。
 - `prototype.html`：布局和各状态画面。其中的标注说明和「规范文档」标签页由脚本从本文件生成，禁止手工编辑。
+
+**视觉依据：** `design-styles/night-studio/build/tailwind-theme.css`、`https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap`
 
 **上游依据：** `local-video-mixer-mvp` 提案 CAP-002（卡槽编排）、CAP-003（片段填充）、CAP-004（视频导出）；后端服务规范 `mixer-service-project` 与 `mixer-service-export`；IPC 规约 `ipc.md`。
 
@@ -49,6 +52,8 @@
 | `exportParams` | 结构体 | 导出配置：`resolution`（分辨率）、`bitrate`（码率）、`output_path`（保存路径） |
 | `exportState` | 结构体 | 导出运行时状态：`phase`（阶段）、`percent`（进度 0~99）、`outputPath`（成功路径）、`errorMessage`（错误摘要） |
 | `isStarting` | 布尔值 | `ExportSettingsModal` 局部状态，防止用户重复点击「开始导出」 |
+| `slotPendingDelete` | `Slot` 或空 | `EditorPage` 局部状态，记录等待确认删除的卡槽；不为空时显示删除卡槽确认弹窗（PAGE-001-003） |
+| `isDeleting` | 布尔值 | `DeleteSlotConfirmModal` 局部状态，防止用户重复点击「删除卡槽」 |
 
 ---
 
@@ -111,6 +116,7 @@
 | 画面 | 名称 | 展示的状态 |
 |:---|:---|:---|
 | `PAGE-001@draft-normal` | 草稿编辑正常状态 | `DRAFT`、`FILLED`、`idle` |
+| `PAGE-001@draft-empty` | 新建工程无卡槽 | `DRAFT`、`idle` |
 | `PAGE-001@draft-invalid` | 存在失效片段与空卡槽 | `DRAFT`、`EMPTY`、`PARTIAL_INVALID`、`ALL_INVALID`、`idle` |
 | `PAGE-001@exported` | 已导出状态 | `EXPORTED`、`FILLED`、`idle` |
 | `PAGE-001@render-failed` | 渲染失败状态 | `RENDER_FAILED`、`FILLED`、`idle` |
@@ -121,6 +127,7 @@
 | `PAGE-001-002@rendering` | 导出渲染进行中 | `RENDERING`、`rendering` |
 | `PAGE-001-002@done` | 导出渲染完成 | `EXPORTED`、`done` |
 | `PAGE-001-002@failed` | 导出渲染失败 | `RENDER_FAILED`、`failed` |
+| `PAGE-001-003@default` | 删除卡槽确认 | `DRAFT`、`FILLED`、`idle` |
 
 ---
 
@@ -146,7 +153,7 @@
 EditorPage
   Props ← 无
   Emits → 无
-  局部状态：isExportSettingsOpen
+  局部状态：isExportSettingsOpen, slotPendingDelete
   订阅 store：editorStore（project, slots, exportState）
 ├── EditorHeader
   Props ← project, slots, slotStatuses, exportState
@@ -176,9 +183,13 @@ EditorPage
   Props ← isOpen, project
   Emits → onClose, onStartExport
   局部状态：params, isStarting
-└── ExportProgressModal
+├── ExportProgressModal
     Props ← isOpen, exportState
     Emits → onCancel, onClose, onRetry
+└── DeleteSlotConfirmModal
+    Props ← slot, clipCount
+    Emits → onCancel, onConfirm
+    局部状态：isDeleting
 ```
 
 **全局状态存储（editorStore）：**
@@ -224,6 +235,9 @@ EditorPage
 | `ExportProgressModal.cancelBtn` | 「取消导出」按钮 | `exportState.phase` | ① `queued` 或 `rendering` → 显示且可以点击<br>② 其他 → 隐藏 | E-EPM-01 | BR-06 |
 | `ExportProgressModal.doneCloseBtn` | 成功后「关闭」按钮 | `exportState.phase` | ① `exportState.phase === 'done'` → 显示且可以点击<br>② 其他 → 隐藏 | E-EPM-03 | — |
 | `ExportProgressModal.retryBtn` | 失败后「重新导出」按钮 | `exportState.phase` | ① `exportState.phase === 'failed'` → 显示且可以点击<br>② 其他 → 隐藏 | E-EPM-04 | — |
+| `DeleteSlotConfirmModal.message` | 删除确认标题与说明 | `slot.name`、`clipCount` | ① 标题显示「删除卡槽」<br>② `clipCount > 0` → 说明显示「删除「{slot.name}」及其中的 {clipCount} 个片段？本地素材文件不会被删除。」<br>③ `clipCount === 0` → 说明显示「删除「{slot.name}」？」 | — | BR-07 |
+| `DeleteSlotConfirmModal.cancelBtn` | 删除确认「取消」按钮 | `isDeleting` | ① `isDeleting === true` 时禁用<br>② 其他 → 可以点击 | E-DSC-01 | — |
+| `DeleteSlotConfirmModal.confirmBtn` | 「删除卡槽」确认按钮 | `isDeleting` | ① `isDeleting === true` 时禁用，文案改为「删除中...」<br>② 其他 → 可以点击 | E-DSC-02 | BR-01、BR-09 |
 
 ---
 
@@ -237,7 +251,7 @@ EditorPage
 | E-HDR-02 | 打开导出设置弹窗 | 满足 BR-02 与 BR-03，且工程不处于 `RENDERING` 或 `VALIDATING` | — | 将 `isExportSettingsOpen` 设为 `true`，弹窗打开 | — |
 | E-SL-01 | 添加新卡槽 | BR-01 不成立 | 调用 `project.addSlot`（传入 `project.id`） | 将返回的新卡槽对象追加至 `slots` 数组末尾；执行 BR-08 | 执行 BR-09；弹出错误提示 Toast |
 | E-SI-01 · E-SI-02 | 调整卡槽排序（上移/下移） | BR-01 不成立，且未处于边界序号 | 调用 `project.moveSlot`（传入 `slot.id` 与移动方向） | 用返回的完整卡槽列表替换当前 `slots` 数据；执行 BR-08 | 执行 BR-09；弹出错误提示 Toast |
-| E-SI-03 | 删除指定卡槽 | BR-01 不成立 | 调用 `project.deleteSlot`（传入 `slot.id`） | 从当前 `slots` 中移除该卡槽及其关联片段；执行 BR-08 | 执行 BR-09；弹出错误提示 Toast |
+| E-SI-03 | 请求删除指定卡槽 | BR-01 不成立 | — | 将 `slotPendingDelete` 设为该卡槽，删除卡槽确认弹窗打开 | — |
 | E-CL-01 | 添加视频素材片段 | BR-01 不成立 | 先调用系统对话框 `dialog.openFiles` 获取本地文件，再调用 `project.addClips` | 后台解析 `duration_ms` 并创建记录（BR-04）；前端追加片段对象至该卡槽末尾；执行 BR-08 | 用户取消时无动作；调用失败时执行 BR-09 并弹出错误 Toast |
 | E-CI-01 · E-CI-02 | 调整片段排序（前移/后移） | BR-01 不成立，且未处于边界序号 | 调用 `project.moveClip`（传入 `clip.id` 与移动方向） | 用返回的卡槽内片段列表更新对应卡槽的数据；执行 BR-08 | 执行 BR-09；弹出错误提示 Toast |
 | E-CI-03 | 删除指定片段 | BR-01 不成立 | 调用 `project.deleteClip`（传入 `clip.id`） | 从对应卡槽中移除该片段对象；执行 BR-08 | 执行 BR-09；弹出错误提示 Toast |
@@ -248,6 +262,8 @@ EditorPage
 | E-ESM-05 | 确认启动导出任务 | `params.output_path` 非空且 `isStarting === false` | 调用 `export.start`（传入 `project.id` 与 `params`） | ① 先将 `isStarting` 设为 `true`<br>② 接口成功后将 `exportState.phase` 设为 `queued`，`project.status` 设为 `RENDERING`（BR-06）<br>③ 将 `isExportSettingsOpen` 设为 `false`，进度弹窗自动展示 | 弹出错误 Toast；将 `isStarting` 重置为 `false` |
 | E-EPM-01 | 取消当前导出任务 | `exportState.phase ∈ {'queued', 'rendering'}` | 调用 `export.cancel`（传入 `project.id`） | 后台终止转码进程；前端将 `project.status` 设为 `DRAFT`，`exportState.phase` 设为 `idle`（BR-06），弹窗关闭 | 弹出错误 Toast；保持当前进度展示不变 |
 | E-EPM-03 | 关闭导出结果弹窗 | `exportState.phase ∈ {'done', 'failed'}` | — | 将 `exportState.phase` 设为 `idle`，进度弹窗关闭 | — |
+| E-DSC-01 | 取消删除卡槽 | `isDeleting === false` | — | 将 `slotPendingDelete` 设为空，弹窗关闭 | — |
+| E-DSC-02 | 确认删除卡槽 | BR-01 不成立，且 `isDeleting === false` | 调用 `project.deleteSlot`（传入 `slot.id`） | ① 先将 `isDeleting` 设为 `true`<br>② 接口成功后从当前 `slots` 中移除该卡槽及其关联片段；执行 BR-08<br>③ 将 `slotPendingDelete` 设为空，弹窗关闭 | 执行 BR-09；将 `isDeleting` 重置为 `false`；弹窗保持打开；弹出错误提示 Toast |
 | E-EPM-04 | 失败后重试导出 | `exportState.phase === 'failed'` | — | ① 先将 `exportState.phase` 设为 `idle`<br>② 再将 `isExportSettingsOpen` 设为 `true`，重新打开导出设置弹窗 | — |
 
 ### 7.2 页面生命周期与系统事件
@@ -261,3 +277,4 @@ EditorPage
 | 接收到 `export.failed` 事件 | ① 校验事件所属工程<br>② 将 `exportState.phase` 设为 `failed`，`exportState.errorMessage` 记录错误摘要信息<br>③ 将 `project.status` 更新为 `RENDER_FAILED`（BR-06） |
 | 接收到 `export.cancelled` 事件 | ① 校验事件所属工程<br>② 将 `exportState.phase` 设为 `idle`<br>③ 将 `project.status` 恢复为 `DRAFT`（BR-06） |
 | 导出设置弹窗打开时 | 从全局配置读取默认分辨率、默认码率及默认输出目录，结合工程名称与时间戳自动拼装初始 `output_path`；将 `isStarting` 重置为 `false` |
+| 删除卡槽确认弹窗打开时 | 将 `isDeleting` 重置为 `false` |

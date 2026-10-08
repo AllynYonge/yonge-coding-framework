@@ -39,87 +39,18 @@ for (const l of lines) {
 }
 const prose = lines.map((l, i) => ({ text: l, no: i + 1 })).filter((_, i) => !inCode[i]);
 
-// ---------- 1. [待确认] 残留 ----------
+// ---------- 1. 模板残留物 ----------
+// [待确认] 和「开放问题」章节是阻断项；{占位符} 只提示，正文里可能有正当的花括号
 const openIdx = prose.findIndex((l) => /^#{2,3}\s.*开放问题/.test(l.text));
-for (const l of lines.map((t, i) => ({ text: t, no: i + 1 })))
+for (const l of prose)
   if (l.text.includes('[待确认')) fail(l.no, '文档出现 [待确认]');
 if (openIdx >= 0) fail(prose[openIdx].no, '文档不应包含「开放问题」章节');
-
-// ---------- 2. 章节编号固定 ----------
-// 编号以模板骨架为准：被裁剪的章节或小节留空编号，后面的编号不前移。
-// 下游技能按固定编号（第五章、5.1、5.6）读取文档，重新编号会让它们读错章节。
-const CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
-const CHAPTERS = ['需求概览', '业务能力全景', '核心业务状态与规则', '各能力详述', '功能拆解与架构方案', '风险事项'];
-const FIXED = {
-  '1.1': '项目背景',
-  '1.2': '需求矩阵',
-  '1.3': '版本范围与边界',
-  '1.4': '成功指标',
-  '1.5': '用户旅程',
-  '2.1': '能力清单',
-  '2.2': '能力间关系',
-  '2.3': '术语表',
-  '5.1': '实现单元拆解',
-  '5.2': '架构总览',
-  '5.3': '数据实体概要',
-  '5.4': '状态管理策略',
-  '5.5': '页面架构与导航',
-  '5.5.1': '全局页面框架',
-  '5.5.2': '关键页面结构',
-  '5.5.3': '视图导航拓扑',
-  '5.6': '架构影响分析',
-  '5.7': '设计决策',
-  '6.1': '待验证技术前提',
-};
-// 第三章按实体逐个编号（3.1、3.2…），没有固定名称，在本章内连续编号
-const SEQ_CHAPTERS = new Set([3]);
-const cut = '；被裁剪的章节留空编号，后面的编号不前移';
-let chapter = 0;
-let sec = 0;
-let sub = 0;
 for (const l of prose) {
-  const h2 = l.text.match(/^##\s+([一二三四五六七八九十]+)、\s*(.*)$/);
-  if (h2) {
-    const n = CN.indexOf(h2[1]) + 1;
-    const name = CHAPTERS[n - 1];
-    if (n <= chapter) fail(l.no, `章编号顺序错误：第${h2[1]}章出现在第${CN[chapter - 1]}章之后`);
-    if (!name) fail(l.no, `模板中没有第${h2[1]}章`);
-    else if (!h2[2].includes(name)) fail(l.no, `第${h2[1]}章应为「${name}」，实际「${h2[2].trim()}」${cut}`);
-    chapter = n;
-    sec = 0;
-    sub = 0;
-    continue;
-  }
-  const h3 = l.text.match(/^###\s+(?:\[[^\]]*\]\s*)?(\d+)\.(\d+)\s+(.*)$/);
-  if (h3) {
-    const [a, b] = [Number(h3[1]), Number(h3[2])];
-    const key = `${a}.${b}`;
-    if (a !== chapter) fail(l.no, `小节 ${key} 不属于所在的第${CN[chapter - 1] ?? '？'}章`);
-    else if (b <= sec) fail(l.no, `小节编号顺序错误：${key} 出现在 ${a}.${sec} 之后`);
-    else if (SEQ_CHAPTERS.has(a)) {
-      if (b !== sec + 1) fail(l.no, `第${CN[a - 1]}章小节编号不连续：期望 ${a}.${sec + 1}，实际 ${key}`);
-    } else if (FIXED[key]) {
-      if (!h3[3].includes(FIXED[key])) fail(l.no, `${key} 应为「${FIXED[key]}」，实际「${h3[3].trim()}」${cut}`);
-    } else warn(l.no, `模板中没有小节 ${key}，请确认是有意新增的小节`);
-    sec = b;
-    sub = 0;
-    continue;
-  }
-  const h4 = l.text.match(/^####\s+(?:\[[^\]]*\]\s*)?(\d+)\.(\d+)\.(\d+)\s+(.*)$/);
-  if (h4) {
-    const [a, b, c] = h4.slice(1, 4).map(Number);
-    const key = `${a}.${b}.${c}`;
-    if (a !== chapter || b !== sec) fail(l.no, `子节 ${key} 不属于所在的 ${chapter}.${sec} 小节`);
-    else if (c <= sub) fail(l.no, `子节编号顺序错误：${key} 出现在 ${a}.${b}.${sub} 之后`);
-    else if (FIXED[key]) {
-      if (!h4[4].includes(FIXED[key])) fail(l.no, `${key} 应为「${FIXED[key]}」，实际「${h4[4].trim()}」${cut}`);
-    } else warn(l.no, `模板中没有子节 ${key}，请确认是有意新增的子节`);
-    sub = c;
-  }
-  if (/^#{2,4}\s+\[(条件|叙事展开)/.test(l.text)) fail(l.no, '标题残留模板标记 [条件…] / [叙事展开]');
+  const m = l.text.match(/\{[^{}\n]{1,24}\}/);
+  if (m) warn(l.no, `疑似残留模板占位符：${m[0]}`);
 }
 
-// ---------- 3. 能力清单 ↔ 能力详述 ↔ 实现单元拆解 ----------
+// ---------- 2. 能力清单 ↔ 能力详述 ↔ 实现单元拆解 ----------
 const cells = (t) => t.split('|').slice(1, -1).map((c) => c.trim());
 const caps = new Map(); // CAP-n -> { no, priority }
 for (const l of prose) {
@@ -168,13 +99,7 @@ if (unitIdx < 0) {
   for (const [cap, info] of caps) if (!covered.has(cap)) fail(info.no, `${cap} 没有被任何实现单元的「需求来源」引用`);
 }
 
-// ---------- 4. 残留模板占位符（提示级） ----------
-for (const l of prose) {
-  const m = l.text.match(/\{[^{}\n]{1,24}\}/);
-  if (m) warn(l.no, `疑似残留模板占位符：${m[0]}`);
-}
-
-// ---------- 5. 模糊词与行业用语（提示级） ----------
+// ---------- 3. 模糊词与行业用语（提示级） ----------
 // 词表只在这里维护；SKILL.md「文档编写规范」只举例，不重复列全
 const VAGUE = [
   ['部分情况', '写明具体是哪些情况'],

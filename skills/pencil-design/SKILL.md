@@ -20,7 +20,7 @@ description: 通过 pencil MCP 服务（pen.dev）在 .pen 画布上新建或修
 |---|---|
 | `get_app_state` | 当前打开的文件路径、选中的节点、顶层节点、可复用组件、内置浏览器状态。每个任务先调用它 |
 | `read_skill` | 读 pencil 自带的设计说明。参数名是 `path`，例如 `read_skill({path: "execute.md"})`；写成 `name` 等其他参数名不报错，而是一律返回 SKILL.md |
-| `execute` | 运行一段 JavaScript 读写文档：`Insert`、`Copy`、`Update`、`Replace`、`Move`、`Delete`、`Get`、`SetVariables`、`GetVariables`、`FindEmptySpace`、`TakeScreenshot`、`Export`、`Generate`。每次都显式传 `filePath`。调用失败时用 `editId` + `edits` 修补原片段，不要整段重发 |
+| `execute` | 运行一段 JavaScript 读写文档，代码参数名为 `input`（调用签名：`execute({ filePath, input: "..." })`）。操作基于扁平实体引擎，而非传统浏览器 DOM：父级容器在前，数据在后（如 `Insert(parent, data)`）。调用失败时用 `editId` + `edits` 修补原片段，不要整段重发 |
 | `get_style` | pencil 自带的风格原型（字体、配色、图片方向）。只在用户没有品牌或风格要求、项目里也没有 `design-styles/` 时使用 |
 | `browser` | 在内置浏览器打开网页、截图、把网页或其中一个元素导入成可编辑图层、读取 DOM。先 `load-page` 再做其他动作；优先用 `target: "query"` 只处理一个区域 |
 
@@ -67,6 +67,15 @@ Get(document, (n, c) => { if (c.depth === 1) { Print(n.id, n.type, n.name, c.bou
 - 已有变量和组件时，优先引用变量、使用组件实例，不另造颜色和控件。
 - 项目根目录有 `design-styles/` 时，按其中 `style-spec.md` 的规则设计，数值用它的变量；不要再调用 `get_style`。
 - 画布是多人协作的，文档可能在你工作时被改动。节点找不到或和记忆不符时，重新读取，不要重建，也不要撤销用户的改动。
+- **修改或参考既有结构时，先做「结构探针」**：不要凭外部经验臆测节点属性。改动已有页面、列表项或新增同类卡片前，先用只读探针提取目标父容器及一个同级范例节点的真实数据切片：
+  ```js
+  // 结构探针：读取父级排版模式，并获取一个同级既有子节点的完整字段定义
+  Get(targetParentId, (node, ctx) => {
+    Print("Parent Layout:", node.layout, "Padding:", node.padding, "Gap:", node.gap);
+    if (ctx.depth === 1) { Print("Sample Child:", JSON.stringify(node)); ctx.skipChildren(); }
+  });
+  ```
+  以探针返回的真实属性键名（如 `fontFamily`、`library`、`fill`）作为唯一镜像契约，杜绝使用通用 CSS 简写属性（如 `font`、`margin`）。
 
 ### 4. 确定界面类型和 frame 尺寸
 
@@ -93,12 +102,22 @@ pencil 没有百分比尺寸，每个 frame 都要给固定宽度，高度根据
 
 ### 5. 分区域构建
 
+- **沙箱核心操作签名速查**（父容器在前，数据在后；根节点必须传 `"document"`）：
+  - 插入节点：`Insert(parent: string, nodeData: Child): string`
+  - 遍历读取：`Get(nodeIdOrDocument, (node, ctx) => { ... })`（通过上下文 `ctx` 读取几何边界与深度，非标准浏览器 DOM 方法）
+  - 复制节点：`Copy(sourceNodeId: string, parentId: string): string`
+  - 查找空白：`FindEmptySpace({ width, height, direction, padding, nodeId }): { x, y }`
+- **感知父容器排版上下文（Layout Context）**：
+  - 当父容器 `layout` 为 `"horizontal"` 或 `"vertical"` 时，子节点 `x` 与 `y` 会被引擎自动忽略，位置由其在数组中的顺序决定，尺寸受 `"fill_container"` 或 `"fit_content"` 驱动；
+  - 当父容器未设置 `layout` 时，子节点脱离流式排版，必须显式计算并设置数字坐标 `x` 与 `y`。
 - 新建的顶层 frame 先设 `placeholder: true`，这个 frame 做完立即去掉，不要等全部做完。放置位置用 `FindEmptySpace` 找，连续多屏时把上一屏的 id 传给 `nodeId`，不要随手写坐标。
 - 屏幕 frame 加 `clip: true`。文档根节点下只放屏幕、组件区这类大容器，不直接放文字、按钮、图标。
 - 有重复出现的控件时，先做成可复用组件（`reusable: true`），再在屏幕里用 `ref` 实例。已有类似屏幕时，用 `Copy` 复制后改，比从头画快。
 - 按设计师的顺序一块一块做：先外框和导航，再主区域，再细节。用户在画布上实时看到进度，尽快让画面出现内容。
 
-已知的不报错失败，写的时候避开：
+已知的不报错失败与严格 Schema 陷阱，写的时候避开：
+
+- **严格遵守私有 Schema 字段命名**：文本字体属性必须使用全称 `fontFamily`，严禁使用层叠样式表简写 `font`；文本节点必须显式设置 `fill`；通用图标节点标准结构为 `{ type: "icon", icon: "图标名称", library: "lucide", fill: "十六进制颜色" }`。
 
 - **`width`、`height` 不能引用变量。** 写成 `height: "$size-topbar"` 时 pencil 不报错，而是丢掉这个属性，frame 退回 `fit_content` 并坍缩。宽高写数字；能引用变量的数值属性是 `gap`、`padding`、`cornerRadius`、`strokeWidth`、`fontSize`、`lineHeight`。拿不准时用 `Get(id, {depth: 0})` 读回确认属性还在。
 - **需要随父元素拉伸的色条、分隔条用带 `fill` 的 `frame`，不用 `rectangle`。** 横向排列的行里，`rectangle` 设 `height: "fill_container"` 会位置偏下、被裁掉一截。
