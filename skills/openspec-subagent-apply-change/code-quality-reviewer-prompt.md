@@ -7,7 +7,7 @@ Use this template when dispatching a code quality reviewer subagent.
 **Dispatch once after all tasks in a task group are complete.**
 
 ```
-Task tool (superpowers:code-reviewer):
+Task tool (code-reviewer):
 
   You are reviewing code changes for production readiness.
 
