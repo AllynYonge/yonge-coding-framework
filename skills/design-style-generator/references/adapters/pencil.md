@@ -1,6 +1,6 @@
 # pencil 转换规则
 
-把 `style-spec.md` + `build/pencil-variables.json` 转成 `design-styles/<slug>/pencil/<slug>.pen`：主题变量、组件库（带状态变体）、骨架模板、关键流程分镜、示例屏幕。每个风格一个 `.pen` 文件，放在自己风格目录的 `pencil/` 下。
+把 `style-spec.md` + `build/pencil-variables.json` 转成 `design-styles/<slug>/pencil/<slug>.pen`：主题变量、组件库（带状态变体）、骨架模板、交互关键帧、示例屏幕。每个风格一个 `.pen` 文件，放在自己风格目录的 `pencil/` 下。
 
 ## 1. 写入前的安全检查（MUST）
 
@@ -41,29 +41,38 @@ SetVariables(<pencil-variables.json 的 variables 对象>)
 - **需要随父元素拉伸的色条、分隔条用 `frame`，不要用 `rectangle`。** 实测在横向排列的行里放 `rectangle` 并设置 `height: "fill_container"`，它的位置会偏下，被父元素裁掉一截；换成带 `fill` 的 `frame` 后正常。
 - **衍生方向的变量**：pencil 的变量属于整个文件，不能只在某个 frame 里生效。衍生方向与草稿 tokens 不同的值，写成带方向前缀的新变量，例如方向 A 用 `a-bg`、`a-radius`。新 frame 只引用这些前缀变量，原有的 `color-*` 等变量不动，当前代表页不受影响。
 
-  做衍生页时，先用 `Copy` 复制当前代表页 frame，再用一次遍历把变量引用整体换成前缀变量，最后只手动修改这个方向要改的组件形态和骨架。中改基本只需要换变量再改组件；大改时可以删掉要重做的区域，其他区域保留。替换变量的写法：
+  做候选设计风格时,先用 `Copy` 复制当前代表页 frame,再用一次遍历把变量引用整体换成前缀变量,最后只手动修改这个方向要改的组件形态和骨架。中改基本只需要换变量再改组件;大改时可以删掉要重做的区域,其他区域保留。替换变量的写法:
   ```js
   SetVariables({"a-bg":{type:"color",value:"#..."}, /* 这个方向的前缀变量 */});
   A=Copy("<代表页id>",document,{name:"Screens/<方向名>",x,y,placeholder:true});
   const M={"$color-bg":"$a-bg" /* 原变量 → 前缀变量 */};
   Get(A,n=>{const u={};
-    for(const k of ["fill","stroke","cornerRadius"]) if(typeof n[k]==="string"&&M[n[k]]) u[k]=M[n[k]];
+    for(const k of ["fill","stroke","cornerRadius","gap","padding","fontSize","lineHeight","strokeWidth"]) 
+      if(typeof n[k]==="string"&&M[n[k]]) u[k]=M[n[k]];
+    // 阴影 effect 里的颜色变量也要换
+    if(n.effect) {
+      const ef=n.effect.map(e=>{
+        if(e.color&&typeof e.color==="string"&&M[e.color]) return {...e,color:M[e.color]};
+        return e;
+      });
+      if(JSON.stringify(ef)!==JSON.stringify(n.effect)) u.effect=ef;
+    }
     Object.keys(u).length&&Update(n.id,u);});
   ```
 
-  用户选定方向后，按顺序做四件事：
-  1. 把选定方向的值写回 `tokens.json`，重跑脚本。
+  用户选定方向后,按顺序做四件事:
+  1. 把选定方向的值写回 `tokens.json`,重跑脚本。
   2. 重新写入变量。
-  3. 把选定 frame 里的前缀引用换成正式变量名。
+  3. 把选定 frame 里的前缀引用换成正式变量名(用上面相同的遍历逻辑,映射方向相反)。
   4. 删除这个方向的前缀变量。
 
   没选中的 frame 如果要保留，它们的前缀变量也要保留，否则画面会失去颜色。
 
-  用户选择把某个方向**另存为新风格**时，按顺序做：
-  1. 新建风格目录，用这个方向的值写它的 `tokens.json`（`meta.slug` 换成新名字），重跑脚本。
-  2. 按第 1 节新建并检查新风格的 `.pen`，写入新风格的变量。
-  3. 请用户在 pencil 里把原文件中这个方向的 frame 复制、粘贴到新文件。粘贴后重新做第 1 节第 2、3 步确认当前文件，再用上面替换变量的遍历写法，把前缀变量引用换成正式变量名，frame 改名为 `Screens/<页面名>`。粘贴不成功时，在新文件里照着原 frame 的截图重画。
-  4. 截图对比两边画面一致后，问用户是否删除原文件里这个方向的 frame 和它的前缀变量。
+  用户选择把某个方向**另存为新风格**时,按顺序做:
+  1. 新建风格目录,用这个方向的值写它的 `tokens.json`(`meta.slug` 换成新名字),重跑脚本。
+  2. 按第 1 节新建并检查新风格的 `.pen`,写入新风格的变量。
+  3. 请用户在 pencil 里把原文件中这个方向的 frame 复制、粘贴到新文件。粘贴后重新做第 1 节第 2、3 步确认当前文件,再用上面替换变量的遍历写法(映射方向相反,包括 effect 中的颜色),把前缀变量引用换成正式变量名,frame 改名为 `Screens/<页面名>`。粘贴不成功时,在新文件里照着原 frame 的截图重画。
+  4. 截图对比两边画面一致后,问用户是否删除原文件里这个方向的 frame 和它的前缀变量。
 
 ## 4. 画布布局
 
@@ -72,7 +81,7 @@ SetVariables(<pencil-variables.json 的 variables 对象>)
 1. **Overview**：风格名、一句话定位；色板（每个颜色角色一个色块，标注 token 名）、字体与字号阶梯样张、圆角/间距/描边/阴影样张。
 2. **Components**：所有可复用组件（`reusable: true`）。
 3. **Skeletons**：每种指定的界面类型一个骨架模板，宽度按下面的宽度表，用组件实例拼成，内容区用插槽（`slot`）或占位 frame。
-4. **Flows**：关键流程分镜，每个流程一行，2～4 个画面从左到右排列，画面之间放编号和箭头，下方放 `note` 节点写交互规则。
+4. **Flows**：交互关键帧，每个流程一行，2～4 个画面从左到右排列，画面之间放编号和箭头，下方放 `note` 节点写交互规则。
 5. **Screens**：示例屏幕，宽度按下面的宽度表，用示例内容填充。`meta.modes` 里的每种模式各一张（如深色用 `theme: {mode: "dark"}`）；只有一种模式时只做一张。SKILL.md 第 3 步已经作为代表页做好。衍生的代表页 frame 放在它右侧，命名为 `Screens/<方向名>`。
 
 ### 各界面类型的 frame 宽度
@@ -102,7 +111,7 @@ pencil 没有百分比尺寸，每个 frame 都要给固定宽度，高度根据
 pencil 没有原型或交互属性（已核对 schema），所以交互惯例这样表达：
 
 - **状态**：组件状态变体（见上）。
-- **流程**：Flows 区的分镜。按界面类型选 2～4 个：删除确认、表单出错与恢复、筛选或搜索、空状态与加载、从列表进入详情（后台/工具）；首屏到行动按钮、表单提交（落地页）；主要任务流程、返回与手势（移动端）。每个流程的步骤与规范第 3 节「关键流程」一致。
+- **流程**：Flows 区的交互关键帧。按界面类型选 2～4 个：删除确认、表单出错与恢复、筛选或搜索、空状态与加载、从列表进入详情（后台/工具）；首屏到行动按钮、表单提交（落地页）；主要任务流程、返回与手势（移动端）。每个流程的步骤与规范第 3 节「关键流程」一致。
 - **规则说明**：用 `note` 节点写动效时长、缓动、触发条件等画面表达不了的规则，引用 token 名。
 
 规范中的规则在 pencil 里画不出来时（如复杂网格、折线图），在对应位置放一个 `note` 说明，并写进规范「已知取舍」，不要悄悄省略。

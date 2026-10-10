@@ -26,7 +26,7 @@ SKILL.md 第 3 步的代表页只做第 4、5 部分，第 5 步再补第 1～3 
 ## 3. 交互状态
 
 - 用真实的 `:hover`、`:active`、`:focus-visible`、`:disabled`、`[aria-invalid="true"]`、`[aria-busy="true"]` 实现，表现方式严格按规范第 3 节。
-- 过渡使用 `var(--ds-motion-duration-*)` 和 `var(--ds-motion-ease-*)`，并支持 `@media (prefers-reduced-motion: reduce)` 时关闭动效。
+- 过渡使用 `var(--ds-motion-duration-*)` 和 `var(--ds-motion-ease-*)`，并支持 `@media (prefers-reduced-motion: reduce)`：去掉或减少位移、缩放这类空间移动，保留表达状态的透明度和颜色变化。
 - 灰度开关：给 `<html>` 加 `filter: grayscale(1)`；URL 带 `?gray` 时默认开启，供自检截图使用。
 
 ## 4. 可访问性
@@ -61,7 +61,7 @@ node <skill-dir>/scripts/web-qa.mjs design-styles/<slug>
 
 ## 6. 衍生方向
 
-只在 SKILL.md 第 3 步和「修改已存档的风格」的衍生里用。所有方向都写在 `showcase.html` 里，不新建 html，用户在同一个页面里切换对比。
+只在做候选设计风格时用（见 [derive.md](../derive.md)）。所有方向都写在 `showcase.html` 里，不新建 html，用户在同一个页面里切换对比。
 
 - **方向名**：用英文小写短名，如 `base`（当前代表页）、`newspaper`。切换条的按钮上显示中文名和一句话差异。
 - **切换方式**：在 `<body>` 末尾加一个切换条 `<nav data-direction-switcher aria-label="风格方向">`，用 `position:fixed` 悬浮在视口底部居中，原有页面的结构和样式都不改。条里一个方向一个按钮（用 `aria-pressed` 标明当前方向），点击后把 `<html>` 的 `data-direction` 设为对应方向名。页面加载时读取 URL 的 `?direction=`，没有时用 `base`。与深浅色切换、灰度开关互不影响。

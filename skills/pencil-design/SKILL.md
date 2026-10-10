@@ -1,6 +1,6 @@
 ---
 name: pencil-design
-description: 通过 pencil MCP 服务（pen.dev）在 .pen 画布上新建或修改具体的设计稿：Web 应用和后台页面、落地页、移动端屏幕、幻灯片、文档页、组件、流程分镜，以及从网页导入画布、从 .pen 导出图片或代码。负责写入前确认目标文件、先读 pencil 自带说明、按统一规范设置各类界面的 frame 宽度、逐个区域截图检查。当用户提到 pencil、pen.dev、.pen 文件、"在画布上画""用 pencil 做一版""把这个页面画出来""改一下 pencil 里的 XX"，或要在 pencil 里做任何界面设计时使用，即使没有点名本技能。只负责按需求画具体设计稿；要从零推导一整套设计风格时改用 design-style-generator。
+description: 通过 pencil MCP 服务（pen.dev）在 .pen 画布上新建或修改具体的设计稿。当用户提到 pencil、pen.dev、.pen 文件、"在画布上画""用 pencil 做一版""把这个页面画出来""改一下 pencil 里的 XX"，或要在 pencil 里做任何界面设计时使用，调用此技能。要设计一整套设计风格时改用 design-style-generator。
 ---
 
 # pencil 设计
@@ -37,19 +37,7 @@ description: 通过 pencil MCP 服务（pen.dev）在 .pen 画布上新建或修
 
 ### 2. 读 pencil 自带说明
 
-每个任务开始时读：`read_skill()`（SKILL.md）、`execute.md`、`pen-schema.md`。再按本次内容加读：
-
-| 内容 | 加读 |
-|---|---|
-| Web 应用、后台、工具 | `guide/web-app.md` |
-| 表格、数据看板 | `guide/table.md` |
-| 落地页、营销页 | `guide/landing-page.md` |
-| 移动端 | `guide/mobile-app.md` |
-| 幻灯片 | `guide/slides.md` |
-| 组件、实例 | `guide/components.md`、`guide/design-system.md` |
-| 图片、SVG 插画 | `generate.md` |
-| 调研、对比、规划（交付的是信息，不是产品界面） | `whiteboard.md` |
-| 从设计稿生成代码 | `guide/code.md`、`guide/tailwind.md` |
+每个任务开始时读：`read_skill()`（SKILL.md）、`execute.md`、`pen-schema.md`。再根据需要加读其他内容。
 
 排版规则（没有百分比尺寸、文字必须设置 `fill`、`textGrowth` 的用法、`fit_content` 与 `fill_container` 不能互相依赖等）以 pencil 说明为准，本技能不重复。
 
