@@ -161,7 +161,7 @@ const declared = findings.filter((f) => f.declared);
 const specNote = tradeoffs === null ? '规范还没写，全部记为未声明' : tradeoffs === '' ? 'style-spec.md 里没有「已知取舍」一节，全部记为未声明' : '规则名出现在 style-spec.md「已知取舍」里的记为已声明';
 const line = (f) => `- \`${f.antipattern}\`（${f.name}，${f.source}扫描）：${f.snippet}${f.selector ? `　位置：\`${f.selector}\`` : ''}`;
 let md = `# 检测报告\n\n- 页面：\`${path.relative(process.cwd(), pagePath)}\`${direction ? `\n- 方向：${direction}` : ''}${scope ? `\n- 范围：${scope}` : ''}\n- 结果：${undeclared.length} 条未声明，${declared.length} 条已声明（${specNote}）\n\n`;
-md += '未声明的问题按 design-principles.md 第六节「重要」级处理：修改设计，或确认是有意为之后写进「已知取舍」，并带上规则名。检测干净不代表设计质量合格，仍要按 extensions/references/ 人工检查。\n';
+md += '未声明的问题按「有意的设计取舍」处理：修改设计，或确认是有意为之后写进「已知取舍」，并带上规则名。检测干净不代表设计质量合格，仍要按 extensions/references/ 人工检查。\n';
 md += `\n## 未声明\n\n${undeclared.length ? undeclared.map(line).join('\n') : '无'}\n`;
 md += `\n## 已声明\n\n${declared.length ? declared.map(line).join('\n') : '无'}\n`;
 md += `\n## 截图（需要人工查看）\n\n${shots.map((s) => `- ${s.label}：\`${s.file}\``).join('\n')}\n\n色觉模拟图：靠颜色区分的信息（状态、图表分类、选中）在每一张里都还能分出来。眯眼测试图：仍能按先后认出主要元素、次要元素和主要分组。\n`;

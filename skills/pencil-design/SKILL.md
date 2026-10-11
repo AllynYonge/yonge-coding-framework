@@ -24,6 +24,17 @@ description: 通过 pencil MCP 服务（pen.dev）在 .pen 画布上新建或修
 | `get_style` | pencil 自带的风格原型（字体、配色、图片方向）。只在用户没有品牌或风格要求、项目里也没有 `design-styles/` 时使用 |
 | `browser` | 在内置浏览器打开网页、截图、把网页或其中一个元素导入成可编辑图层、读取 DOM。先 `load-page` 再做其他动作；优先用 `target: "query"` 只处理一个区域 |
 
+## 设计规则文件
+
+本技能只管"怎么在 pencil 里落笔"。设计本身好不好，看 `references/` 下的规则文件，索引和加载时机见 [references/README.md](references/README.md)。
+
+- 每个任务开始时读一次 [references/design-principles.md](references/design-principles.md)，它是判断好坏的总纲。
+- 按第 4 步的界面类型读 [references/surfaces/](references/surfaces/) 下对应的文件：后台/工具读 `operate.md`，落地页/营销、作品集/展示读 `persuade.md`，文档与帮助中心读 `read.md`，移动端读 `mobile.md`。幻灯片没有对应文件。
+- 涉及具体主题时读对应的文件：字体 `typography.md`、色彩 `color.md`、版式 `layout.md`、动效 `motion.md`、文案 `copy.md`、边界情况 `boundary.md`、易用性 `usability.md`。每次做质量复核都读 `craft.md`。
+- 用户只给了整体感受（"太平淡""太吵""太乱"）时，先读 [references/intensity.md](references/intensity.md)，再按它指向的主题文件动手。
+
+冲突时的优先级：用户项目里已有的设计规范（如 `design-styles/<slug>/style-spec.md`）优先；其次是本 SKILL.md 的硬性约束；再次才是这些规则文件。标了「底线」的条目任何设计都不能打破，没标的是质量原则，可以有意打破，但要把"在哪里打破、换来了什么"告诉用户。
+
 ## 工作流程
 
 ### 1. 确认目标文件
@@ -102,6 +113,7 @@ pencil 没有百分比尺寸，每个 frame 都要给固定宽度，高度根据
 - 屏幕 frame 加 `clip: true`。文档根节点下只放屏幕、组件区这类大容器，不直接放文字、按钮、图标。
 - 有重复出现的控件时，先做成可复用组件（`reusable: true`），再在屏幕里用 `ref` 实例。已有类似屏幕时，用 `Copy` 复制后改，比从头画快。
 - 按设计师的顺序一块一块做：先外框和导航，再主区域，再细节。用户在画布上实时看到进度，尽快让画面出现内容。
+- 画面的结构与习惯按第 4 步选定的界面类型做，读 `references/surfaces/` 下对应的文件。重复的卡片、栏、区块、指标组合这些最常退回默认做法的结构，见 [references/craft.md](references/craft.md)「常见的默认做法」。
 
 已知的不报错失败与严格 Schema 陷阱，写的时候避开：
 
@@ -128,6 +140,8 @@ Get(screenId, (n, c) => c.problems && Print(n.id, n.name, c.problems))
 ```
 
 检查项：布局没有塌陷、内容没有被裁到 frame 外、文字与背景对比度足够、对齐和间距一致、frame 宽度符合上表。发现问题直接改现有节点，不要删掉重画。
+
+除了这几项，还要按 [references/README.md](references/README.md) 的加载索引做设计质量复核：每次都读 [references/craft.md](references/craft.md)，再按本次涉及的主题和界面类型读对应文件。发现的问题按严重程度处理：影响使用的（底线）必须修，有意保留的要把"在哪里打破、换来了什么"告诉用户。
 
 ### 7. 收尾
 

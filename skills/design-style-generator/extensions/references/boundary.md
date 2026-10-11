@@ -2,7 +2,7 @@
 
 来源：impeccable 的 harden、audit（部分）。补充 [design-principles.md](../../references/design-principles.md) 第五节「边界内容测试」没有覆盖的情况。只检查代表页和示例屏幕上看得到的部分，不涉及接口、服务端和数据层。
 
-## 检查
+## 设计规范
 
 ### 内容
 

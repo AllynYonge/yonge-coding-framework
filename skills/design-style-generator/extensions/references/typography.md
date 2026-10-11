@@ -2,7 +2,7 @@
 
 来源：impeccable 的 typeset、optimize（字体加载）、quieter 与 bolder（字体部分）。
 
-## 检查
+## 设计规范
 
 先看页面，逐条回答，每条都指出对应的选择器、token 或计算值：
 

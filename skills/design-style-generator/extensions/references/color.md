@@ -2,7 +2,7 @@
 
 来源：impeccable 的 colorize、quieter（色彩部分）。
 
-## 检查
+## 设计规范
 
 ### 角色是否齐全
 
