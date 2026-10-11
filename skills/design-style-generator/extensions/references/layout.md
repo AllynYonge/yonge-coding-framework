@@ -1,6 +1,6 @@
 # 版式
 
-来源：impeccable 的 layout、distill（版式部分）、quieter（构图部分）。只处理固定宽度骨架内部的结构，不处理不同屏幕宽度之间的重排。
+来源：impeccable 的 layout、distill（版式部分）、quieter（构图部分）。只处理固定宽度结构模板内部的结构，不处理不同屏幕宽度之间的重排。
 
 ## 设计规范
 

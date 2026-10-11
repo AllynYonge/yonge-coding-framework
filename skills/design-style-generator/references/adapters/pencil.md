@@ -1,6 +1,6 @@
 # pencil 转换规则
 
-把 `style-spec.md` + `build/pencil-variables.json` 转成 `design-styles/<slug>/pencil/<slug>.pen`：主题变量、组件库（带状态变体）、骨架模板、交互关键帧、示例屏幕。每个风格一个 `.pen` 文件，放在自己风格目录的 `pencil/` 下。
+把 `style-spec.md` + `build/pencil-variables.json` 转成 `design-styles/<slug>/pencil/<slug>.pen`：主题变量、组件库（带状态变体）、结构模板、交互关键帧、示例屏幕。每个风格一个 `.pen` 文件，放在自己风格目录的 `pencil/` 下。
 
 ## 1. 写入前的安全检查（MUST）
 
@@ -80,13 +80,13 @@ SetVariables(<pencil-variables.json 的 variables 对象>)
 
 1. **Overview**：风格名、一句话定位；色板（每个颜色角色一个色块，标注 token 名）、字体与字号阶梯样张、圆角/间距/描边/阴影样张。
 2. **Components**：所有可复用组件（`reusable: true`）。
-3. **Skeletons**：每种指定的界面类型一个骨架模板，宽度按下面的宽度表，用组件实例拼成，内容区用插槽（`slot`）或占位 frame。
+3. **Frameworks**：每种页面框架一个结构模板，宽度按下面的宽度表。用组件实例画出每个区的容器（面板、边界），容器里只放这个区承担什么职责的文字，不填内容。它是页面框架图，不是填好内容的页面；具体内容、数据、条目文字只出现在 Screens 里。
 4. **Flows**：交互关键帧，每个流程一行，2～4 个画面从左到右排列，画面之间放编号和箭头，下方放 `note` 节点写交互规则。
 5. **Screens**：示例屏幕，宽度按下面的宽度表，用示例内容填充。`meta.modes` 里的每种模式各一张（如深色用 `theme: {mode: "dark"}`）；只有一种模式时只做一张。SKILL.md 第 3 步已经作为代表页做好。衍生的代表页 frame 放在它右侧，命名为 `Screens/<方向名>`。
 
 ### 各界面类型的 frame 宽度
 
-pencil 没有百分比尺寸，每个 frame 都要给固定宽度，高度根据内容自适应。新建代表页和 Screens 的 frame 按下表取值，不要自己另定：
+pencil 没有百分比尺寸，每个 frame 都要给固定宽度，高度根据内容自适应。新建 Frameworks、Screens 和代表页的 frame 按下表取值，不要自己另定：
 
 | 界面类型 | frame 宽度 |
 |---|---|
@@ -100,11 +100,11 @@ pencil 没有百分比尺寸，每个 frame 都要给固定宽度，高度根据
 
 ## 5. 组件
 
-- 基础组件清单和每个组件的状态以 `style-spec.md` 第 2 节表格为准，另外做规范里的标志性组件。
-- 每个状态做成独立的可复用组件，按 `组件/变体/状态` 命名：`Button/Primary/Default`、`Button/Primary/Hover`、`Button/Primary/Pressed`、`Button/Primary/Disabled`、`Button/Primary/Focus`、`Button/Primary/Loading`、`Input/Default/Error`……同一组件的所有状态横向排成一行，行首放组件名文字。
+- 组件清单和每个组件的状态以 `style-spec.md` 第 2 节表格为准，另外做规范里的标志性组件。组件库内部按规范第 2 节的五类分区，区名与规范一致：表单与输入、数据展示、导航、反馈、浮层。同一区内的组件顺序也与规范一致。
+- 每个状态做成独立的可复用组件，用中文名按 `组件/变体/状态` 三层命名：`按钮/主要/默认`、`按钮/主要/悬停`、`按钮/主要/按下`、`按钮/主要/禁用`、`按钮/主要/聚焦`、`按钮/主要/加载中`、`输入框/默认/出错`……同一组件的所有状态横向排成一行，行首放组件名文字。
 - 状态的表现方式严格按规范第 3 节「状态表现」（例如规范写"按下位移并去掉投影"，Pressed 状态就是 y 偏移 + `effect: []`，而不是换个颜色）。
 - 所有颜色、圆角、间距、描边、字体、字号、字重都引用变量。需要的值 tokens 里没有时，先加进 `tokens.json` 并重跑脚本，再使用。
-- 骨架、流程、示例屏幕里的控件一律用组件实例（`type: "ref"`），通过 `descendants` 改文字和图标，不要重新画。
+- Frameworks、Flows、Screens 里的控件一律用组件实例（`type: "ref"`），通过 `descendants` 改文字和图标，不要重新画。
 
 ## 6. 交互的表达
 
@@ -148,7 +148,7 @@ pencil 没有原型或交互属性（已核对 schema），所以交互惯例这
     if(Object.keys(u).length){ changed++; DRY||Update(n.id,u); } });
   Print((DRY?"可替换":"已替换")+"节点：",changed); Print("对不上 token 的值：",JSON.stringify(left));
   ```
-- 组件都是 `reusable: true`；Skeletons、Flows、Screens 里的控件都是 `ref` 实例。
+- 组件都是 `reusable: true`；Frameworks、Flows、Screens 里的控件都是 `ref` 实例。
 - 深色屏幕截图检查（有深色模式时）：文字清晰、没有漏改成浅色的区域。
 - 灰度区分度测试：看截图时忽略颜色，只凭骨架、组件形态、层级判断是否认得出这个风格。
 - 完成后去掉所有 `placeholder: true`。
