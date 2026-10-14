@@ -15,8 +15,10 @@
 - `meta.modes`：默认只有一种模式 `["light"]`（或 `["dark"]`）；用户要求深色模式时才写 `["light", "dark"]`。下文示例是要求了深色模式的情况。
 - `meta.styleFreedom`：风格自由度，取值 `high` / `medium` / `low`。为 `low` 时，对比度不达标按错误处理。
 - `meta.contrastPairs`（可选）：额外要检查对比度的颜色组合，见下文「对比度检查」。
-- `primitive`：基础值（色板、原始数值），可以任意分组，只被 `semantic` 引用，不直接输出。
-- `semantic`：按用途命名的值，全部输出。token 名 = 去掉 `semantic` 后的路径用 `-` 连接，如 `semantic.color.text-muted` → `color-text-muted`，`semantic.motion.duration.fast` → `motion-duration-fast`。
+- `primitive`：基础值（色板、原始数值），可以任意分组，全部导出为 `--ds-primitive-<路径>`，供语义 token 引用或直接使用。
+- `semantic`：按用途命名的值，全部导出为 `--ds-<路径>`，页面开发优先使用。路径用 `-` 连接，如 `semantic.color.text-muted` → `--ds-color-text-muted`，`semantic.motion.duration.fast` → `--ds-motion-duration-fast`。
+- 路径键使用字母、数字、下划线和连字符。展平后的 CSS 变量名与 Tailwind 映射名必须唯一，冲突时报错并列出涉及的 token。
+- `meta` 用于生成控制和校验，字段本身不输出为 CSS 变量。
 
 ## 单个 token
 
@@ -92,9 +94,34 @@
 
 | 输出 | token → 变量 |
 |---|---|
-| `build/tokens.css` | 全部 semantic token → `--ds-<name>`；默认模式写在 `:root`，其他模式只写有变化的值，放在 `[data-theme="<mode>"]` |
-| `build/tailwind-theme.css` | `color-*` → `--color-*`；`font-*`（字体）→ `--font-*`；`font-size-*` → `--text-*`；`font-weight-*` → `--font-weight-*`；`line-height-*` → `--leading-*`；`radius-*` → `--radius-*`；`shadow-*` → `--shadow-*`（值为 `var(--ds-shadow-*)`，因为 Tailwind 会把阴影值直接展开进类名，不间接引用则深色模式覆盖无效）；`motion-ease-*` → `--ease-*`；`space-1` → `--spacing`（Tailwind 按倍数计算，其他间距值需为它的整数倍，否则报告警告）；其余写进普通 `:root`；另附 `dark` 变体跟随 `data-theme` |
+| `build/tokens.css` | 全部 primitive 与 semantic token → 完整的 `--ds-*` 变量。默认模式写在 `:root, [data-theme="<默认模式>"]`，其他模式写在 `[data-theme="<mode>"]`。每种模式均包含完整取值，支持切换和嵌套主题。 |
+| `build/tailwind-theme.css` | 包含与 `tokens.css` 完全相同的 `--ds-*` 变量，另加下表的 Tailwind v4 主题映射和自定义工具类。独立引入即可使用；支持的所有模式由同一组变量控制，`dark` 变体跟随 `data-theme="dark"`。 |
 | `build/pencil-variables.json` | `variables`：颜色 → color；尺寸、行高 → number；字重 → string；字体 → string（取数组第一个），另生成 `font-*-cjk`（数组中第一个中文字体）；多模式值 → 主题数组 `{value, theme: {mode}}`。`shadows`：每个阴影一组 pencil effect，颜色引用生成的 `shadow-*-color` 变量。动效不输出（pencil 不支持） |
+
+## Tailwind 映射与完整性
+
+以下表格中的名称省略 `semantic` 前缀，映射同时要求 token 类型匹配。所有主题变量通过 `@theme inline static` 引用对应的 `--ds-*` 变量，使工具类直接读取元素所在主题的取值，且编译后保留完整主题变量。
+
+| token 路径 | 类型 | Tailwind 输出 | 使用示例 |
+|---|---|---|---|
+| `color.<名称>` | color | `--color-<名称>` | `bg-accent`、`text-text-muted` |
+| `font.<名称>` | fontFamily | `--font-<名称>` | `font-body` |
+| `font-size.<名称>` | dimension | `--text-<名称>` | `text-md` |
+| `font-weight.<名称>` | fontWeight | `--font-weight-<名称>` | `font-medium` |
+| `line-height.<名称>` | number | `--leading-<名称>` | `leading-body` |
+| `radius.<名称>` | dimension | `--radius-<名称>` | `rounded-md` |
+| `shadow.<名称>` | shadow | `--shadow-<名称>` | `shadow-md` |
+| `motion.ease.<名称>` | cubicBezier | `--ease-<名称>` | `ease-standard` |
+| `space.<名称>` | dimension | `--spacing-<名称>`；`space.1` 另提供基础步长 `--spacing` | `p-3`、`gap-compact` |
+| `size.<名称>` | dimension | `--spacing-size-<名称>` | `w-size-sidebar`、`h-size-control` |
+| `border-width.<名称>` | dimension | `@utility border-<名称>`，设置 `border-width` | `border-thin`、`hover:border-thick` |
+| `motion.duration.<名称>` | duration | `@utility duration-<名称>`，设置 `transition-duration` | `duration-fast` |
+
+- 基础 token 按相同的路径与类型规则映射，并在名称前加 `primitive-`，如 `primitive.color.ink.900` → `--color-primitive-ink-900` → `bg-primitive-ink-900`。
+- 已定义的每个间距都按自身数值映射；数值可以不等差。未定义的数字间距由 `space.1` 作为步长计算。
+- 额外分组只要使用受支持的 `$type`，都会导出完整 CSS 变量。例如 `semantic.component.navigation.gutter` → `--ds-component-navigation-gutter`，可用 `var()` 或 Tailwind 的自定义值语法引用。
+- 每个基础 token 都接受与语义 token 相同的类型、别名和模式校验，包括未被引用的基础值。`build/report.md` 列出数量、每个 token 的来源、CSS 变量及 Tailwind 映射；存在冲突或无效值时生成失败。标准输出末尾提供 JSON 结果，包含 `step`、`outcome`、已生成文件、导出数量、错误与警告，供自动化调用方判断结果。
+- 转换回归测试：在技能的 `scripts/` 目录运行 `npm ci`，再运行 `npm test`。测试使用 Tailwind v4 真实编译和本机 Chrome；可通过 `CHROME_PATH` 指定浏览器可执行文件。
 
 ## 完整示例
 

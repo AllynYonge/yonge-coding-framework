@@ -292,10 +292,10 @@ ls openspec/specs/poc/ openspec/specs/architecture/ openspec/specs/knowledge/ 2>
 
 | 路径 | 作用域 |
 |------|--------|
-| `<cwd>/.yonge/.yonge-skills/pmcoder-poc/EXTEND.md` | 项目 |
-| `~/.yonge/.yonge-skills/pmcoder-poc/EXTEND.md` | 用户 |
+| `<cwd>/.yonge/.yonge-skills/.pmcoder-poc/EXTEND.md` | 项目 |
+| `~/.yonge/.yonge-skills/.pmcoder-poc/EXTEND.md` | 用户 |
 
-**优先级**：`--library` 参数 > EXTEND.md 的 `library_dir` > 环境变量 `PMCODER_POC_LIBRARY_DIR` > 项目 `.yonge/.yonge-skills/.env` > 用户 `.yonge/.yonge-skills/.env` > 内置默认值 `~/.yonge/.yonge-skills/pmcoder-poc/library`。EXTEND.md 写了 `library_dir` 时，环境变量不生效。执行器从启动时的当前目录找项目级配置，在项目根目录运行。
+**优先级**：`--library` 参数 > EXTEND.md 的 `library_dir` > 环境变量 `PMCODER_POC_LIBRARY_DIR` > 项目 `.yonge/.yonge-skills/.env` > 用户 `.yonge/.yonge-skills/.env` > 内置默认值 `~/.yonge/.yonge-skills/.pmcoder-poc/library`。EXTEND.md 写了 `library_dir` 时，环境变量不生效。执行器从启动时的当前目录找项目级配置，在项目根目录运行。
 
 - 搜索验证库不需要配置：没有配置时用默认位置，目录不存在就当作没有存档
 - **第一次保存前**运行 `uv run poc/runner.py library info`。`config` 为 `null` 时（还没有 EXTEND.md）走首次设置 [first-time-setup.md](references/config/first-time-setup.md)，确认位置后再保存。字段说明见 [preferences-schema.md](references/config/preferences-schema.md)

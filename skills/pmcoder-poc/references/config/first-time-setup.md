@@ -22,13 +22,13 @@ description: pmcoder-poc 的首次设置流程
 
 **Q1 验证库放在哪里？**
 
-- 默认位置（推荐）— `~/.yonge/.yonge-skills/pmcoder-poc/library`，本机所有项目共用
+- 默认位置（推荐）— `~/.yonge/.yonge-skills/.pmcoder-poc/library`，本机所有项目共用
 - 自定义位置 — 用户给出绝对路径，如同步盘或团队共享目录，换电脑时可以带走
 
 **Q2 配置保存位置**
 
-- 用户级（推荐）— `~/.yonge/.yonge-skills/pmcoder-poc/EXTEND.md`，所有项目共用同一个验证库
-- 项目级 — `<cwd>/.yonge/.yonge-skills/pmcoder-poc/EXTEND.md`，只对当前项目生效
+- 用户级（推荐）— `~/.yonge/.yonge-skills/.pmcoder-poc/EXTEND.md`，所有项目共用同一个验证库
+- 项目级 — `<cwd>/.yonge/.yonge-skills/.pmcoder-poc/EXTEND.md`，只对当前项目生效
 
 ### A2 写入 EXTEND.md
 

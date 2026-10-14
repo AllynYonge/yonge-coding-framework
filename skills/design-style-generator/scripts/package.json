@@ -1,0 +1,14 @@
+{
+  "name": "design-style-generator-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tokens-convert.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.0.0",
+    "postcss": "^8.0.0",
+    "postcss-selector-parser": "7.1.1",
+    "tailwindcss": "^4.0.0"
+  }
+}

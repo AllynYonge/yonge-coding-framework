@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// web-qa.mjs — 用本机 Chrome 自检 design-styles/<slug>/web/showcase.html。
+// web-qa.mjs — 用本机 Chrome 自检 design-styles/<slug>/web/ui-guidelines.html。
 // 用法：node web-qa.mjs <风格目录> [--flows <流程文件>] [--page <相对风格目录的 html 路径>] [--direction <方向名>]
-//   默认页面 web/showcase.html；默认流程文件 web/qa-flows.mjs（存在时自动运行）。
+//   默认页面 web/ui-guidelines.html；默认流程文件 web/qa-flows.mjs（存在时自动运行）。
 //   --direction：检查展示页里的某个衍生方向，用 ?direction=<方向名> 打开页面，产出写在 build/qa/<方向名>/。
 // 依赖：playwright-core（不自带浏览器，使用本机 Chrome）。找不到时打印安装命令并以退出码 3 退出，由 agent 询问用户是否安装。
 // 产出：<风格目录>/build/qa/*.png 与 build/qa/report.md（指定 --direction 时在 build/qa/<方向名>/ 下）。
@@ -29,7 +29,7 @@ if (!dir) {
   console.error('用法：node web-qa.mjs <风格目录> [--flows <流程文件>] [--page <html 路径>] [--direction <方向名>]');
   process.exit(2);
 }
-const pagePath = path.resolve(dir, opt('--page') || 'web/showcase.html');
+const pagePath = path.resolve(dir, opt('--page') || 'web/ui-guidelines.html');
 const flowsPath = opt('--flows') ? path.resolve(opt('--flows')) : path.resolve(dir, 'web/qa-flows.mjs');
 const direction = opt('--direction');
 if (direction !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(direction)) {

@@ -100,17 +100,27 @@ const extraFields = (row, skip) =>
 const sec1 = section('1');
 const pageRows = tables('1', sec1)[0] ?? [];
 
-// §1 视觉依据：行内代码写出的样式表（.css 文件或 https 地址），其余行内代码（如 style-spec.md）是给作者看的依据，脚本不读取
+// §1 视觉依据：提取「样式表」字段后的行内代码（.css 文件或 https 地址），向后兼容直接跟在「视觉依据」后的 .css / https 行内代码；「设计基准」字段仅供编写者与审核人查阅，脚本不读取
 // 本地文件写相对项目根目录（git 仓库根目录）的路径
 const visualRefs = [];
+let hasVisualLine = false;
 for (const n of sec1) {
   if (n.type !== 'paragraph' || !mdText(n).trim().startsWith('视觉依据')) continue;
-  visit(n, 'inlineCode', (c) => {
-    const v = c.value.trim();
-    if (/^https?:\/\//i.test(v) || v.endsWith('.css')) visualRefs.push(v);
+  hasVisualLine = true;
+  let inBaseline = false;
+  visit(n, (child) => {
+    if (child.type === 'text' && /设计基准|规则见/.test(child.value)) inBaseline = true;
+    if (child.type === 'inlineCode' && !inBaseline) {
+      const v = child.value.trim();
+      if (/^https?:\/\//i.test(v) || v.endsWith('.css')) visualRefs.push(v);
+    }
   });
 }
-if (!visualRefs.length) fail('VISUAL_SOURCE_MISSING', 'spec.md §1', '没有「视觉依据」一行，或其中没有用行内代码写出的样式表（.css 文件或 https 地址）', '按 view-spec-guide §3「视觉依据」确定样式来源，在 §1 写「**视觉依据：** `样式表路径`」');
+if (!hasVisualLine) {
+  fail('VISUAL_SOURCE_MISSING', 'spec.md §1', '缺少「视觉依据」声明行', '按 view-spec-guide §3「视觉依据规范」确定样式资产与设计基准，在 §1 写「**视觉依据：** 样式表 `样式表路径` · 设计基准 `基准路径`」');
+} else if (!visualRefs.length) {
+  fail('VISUAL_SOURCE_MISSING', 'spec.md §1', '「视觉依据」行中没有声明有效的样式资产（.css 文件或 https 地址）', '按 view-spec-guide §3「视觉依据规范」在「样式表」后用行内代码写出 .css 路径或远程 URL');
+}
 const pages = pageRows.filter((r) => RE.page.test(r.key)).map((r) => ({ id: r.key, name: r.text('名称') }));
 
 // §3.1 状态枚举的全部取值；§3.3 状态画面
@@ -209,7 +219,7 @@ for (const ref of visualRefs.filter((r) => !REMOTE.test(r))) {
       remoteSheets.push(uri);
       at.remove();
     } else if (at.name === 'source') at.remove(); // 只影响 Tailwind 扫描源码的范围，与画面无关
-    else if (['plugin', 'config', 'tailwind'].includes(at.name)) fail('VISUAL_UNSUPPORTED', where, `原型中的 Tailwind v4 浏览器运行时不能执行 @${at.name} ${at.params}`, '另建一个样式文件作为视觉依据：导入原样式中除该指令外的内容，把插件或 tailwind.config 中的主题改写为 @theme，插件生成的样式改写为普通 CSS');
+    else if (['plugin', 'config', 'tailwind'].includes(at.name)) fail('VISUAL_UNSUPPORTED', where, `原型中的 Tailwind v4 浏览器运行时不能执行 @${at.name} ${at.params}`, '按 view-spec-guide §3.2 另建原型专用适配样式表作为样式资产：导入兼容部分，把主题改写为 @theme，插件或组件库样式改写为普通 CSS');
   });
   result.root.walkDecls((d) => {
     for (const [, u] of d.value.matchAll(/url\(\s*['"]?([^'")]+)/g)) {

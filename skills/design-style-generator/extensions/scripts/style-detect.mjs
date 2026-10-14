@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// style-detect.mjs — 用 impeccable 检测程序扫描 design-styles/<slug>/web/showcase.html，并截取色觉模拟图和眯眼测试图。
+// style-detect.mjs — 用 impeccable 检测程序扫描 design-styles/<slug>/web/ui-guidelines.html，并截取色觉模拟图和眯眼测试图。
 // 用法：node style-detect.mjs <风格目录> [--page <相对风格目录的 html 路径>] [--direction <方向名>] [--scope type,layout]
-//   默认页面 web/showcase.html。--direction 用 ?direction=<方向名> 打开页面，产出写在 build/qa/<方向名>/。
+//   默认页面 web/ui-guidelines.html。--direction 用 ?direction=<方向名> 打开页面，产出写在 build/qa/<方向名>/。
 //   --scope 只报告指定领域的规则（type、layout，逗号分隔），原样传给检测程序。
 // 判定：检测到的每条问题，规则名（如 `side-tab`）出现在 style-spec.md「已知取舍」一节里记为「已声明」，否则记为「未声明」。
 //   规范还没写（第 3 步）时全部记为「未声明」，给用户看代表页时逐条说明。
@@ -24,7 +24,7 @@ if (!dir) {
   console.error('用法：node style-detect.mjs <风格目录> [--page <html 路径>] [--direction <方向名>] [--scope type,layout]');
   process.exit(2);
 }
-const pagePath = path.resolve(dir, opt('--page') || 'web/showcase.html');
+const pagePath = path.resolve(dir, opt('--page') || 'web/ui-guidelines.html');
 const direction = opt('--direction');
 const scope = opt('--scope');
 if (direction !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(direction)) {

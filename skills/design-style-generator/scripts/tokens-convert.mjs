@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 // tokens-convert.mjs — 把 design-styles/<slug>/tokens.json 转成 CSS 变量、Tailwind v4 主题、pencil 变量，并做结构与对比度校验。
-// 用法：node tokens-convert.mjs <风格目录>（如 design-styles/blueprint-console，每个风格单独运行一次）
+// 用法：node tokens-convert.mjs <风格目录> [--activate]（如 design-styles/blueprint-console，每个风格单独运行一次）
 // 无第三方依赖。结构约定见 ../references/tokens-schema.md。
 // 退出码：0 通过（可能有警告）；1 有错误（只写 report.md，不写其他产物）；2 用法或文件错误。
 
 import fs from 'node:fs';
 import path from 'node:path';
 
-const dir = process.argv[2];
+const args = process.argv.slice(2).filter((a) => !a.startsWith('-'));
+const flags = new Set(process.argv.slice(2).filter((a) => a.startsWith('-')));
+const dir = args[0];
 if (!dir) {
-  console.error('用法：node tokens-convert.mjs <风格目录>');
+  console.error('用法：node tokens-convert.mjs <风格目录> [--activate]');
   process.exit(2);
 }
 const tokensPath = path.join(dir, 'tokens.json');
@@ -44,19 +46,31 @@ if (freedom === undefined && meta.invariantTier !== undefined) {
 }
 if (!(freedom in FREEDOM_LABEL)) err('meta.styleFreedom 必须是 "high"、"medium" 或 "low"');
 
-// ---------- 展开 semantic ----------
+// ---------- 展开 token ----------
 const TYPES = ['color', 'dimension', 'fontFamily', 'fontWeight', 'number', 'duration', 'cubicBezier', 'shadow'];
-const tokens = []; // {name, type, raw}
-function walk(node, trail) {
+const tokens = [];
+const primitiveTokens = [];
+function walk(node, trail, target, source) {
   if (!node || typeof node !== 'object') return;
   if ('$value' in node || '$type' in node) {
-    tokens.push({ name: trail.join('-'), type: node.$type, raw: node.$value });
+    if (trail.some((part) => !/^[a-zA-Z0-9_-]+$/.test(part))) err(`${source}：token 路径只能包含字母、数字、下划线和连字符`);
+    target.push({ name: trail.join('-'), type: node.$type, raw: node.$value, source });
     return;
   }
-  for (const [k, v] of Object.entries(node)) walk(v, [...trail, k]);
+  for (const [k, v] of Object.entries(node)) walk(v, [...trail, k], target, `${source}.${k}`);
 }
 if (!root.semantic || typeof root.semantic !== 'object') err('缺少 semantic');
-else walk(root.semantic, []);
+else walk(root.semantic, [], tokens, 'semantic');
+if (root.primitive !== undefined) {
+  if (!root.primitive || typeof root.primitive !== 'object') err('primitive 必须是对象');
+  else walk(root.primitive, ['primitive'], primitiveTokens, 'primitive');
+}
+const allTokens = [...primitiveTokens, ...tokens];
+const sources = new Map();
+for (const t of allTokens) {
+  if (sources.has(t.name)) err(`CSS 变量名称冲突：${sources.get(t.name)} 与 ${t.source} 都输出 --ds-${t.name}`);
+  sources.set(t.name, t.source);
+}
 const byName = new Map(tokens.map((t) => [t.name, t]));
 
 // ---------- 解析别名与模式 ----------
@@ -146,7 +160,7 @@ function normalize(type, v) {
 
 // resolved: name -> {type, values: {mode: value}}
 const resolved = new Map();
-for (const t of tokens) {
+for (const t of allTokens) {
   if (!TYPES.includes(t.type)) {
     err(`${t.name}：未知或缺少 $type「${t.type}」`);
     continue;
@@ -169,6 +183,8 @@ for (const t of tokens) {
   if (ok) resolved.set(t.name, { type: t.type, values });
 }
 
+const semanticResolved = new Map(tokens.filter((t) => resolved.has(t.name)).map((t) => [t.name, resolved.get(t.name)]));
+
 // ---------- 必需 token ----------
 const REQUIRED = {
   color: [['bg', 'surface', 'surface-alt', 'text', 'text-muted', 'text-on-accent', 'border', 'border-strong', 'accent', 'accent-hover', 'focus-ring', 'success', 'warning', 'danger', 'info'], 'color'],
@@ -190,21 +206,6 @@ for (const [group, [keys, type]] of Object.entries(REQUIRED)) {
     const t = byName.get(name);
     if (!t) err(`缺少必需 token：${name}（${want}）`);
     else if (t.type !== want) err(`${name}：$type 应为 ${want}，实际为 ${t.type}`);
-  }
-}
-
-// 间距应为 space-1 的整数倍（Tailwind 按倍数计算）
-const s1 = resolved.get('space-1');
-if (s1) {
-  for (const [name, t] of resolved) {
-    const m = name.match(/^space-(\d+)$/);
-    if (!m) continue;
-    for (const mode of allModes) {
-      if (t.values[mode] !== Number(m[1]) * s1.values[mode]) {
-        warn(`${name}（${mode}）= ${t.values[mode]}，不等于 ${m[1]} × space-1；Tailwind 的 p-${m[1]} 等类名将与它不一致`);
-        break;
-      }
-    }
   }
 }
 
@@ -314,7 +315,6 @@ function css(type, v) {
       return String(v);
   }
 }
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const otherModes = allModes.filter((m) => m !== defaultMode);
 const schemeOf = (m) => (m === 'dark' || m === 'light' ? `  color-scheme: ${m};\n` : '');
 
@@ -325,17 +325,43 @@ function block(selector, entries, mode) {
 
 // Tailwind 命名空间映射
 function twName(name, type) {
-  if (name.startsWith('color-')) return `--${name}`;
-  if (name.startsWith('font-size-')) return `--text-${name.slice(10)}`;
-  if (name.startsWith('font-weight-')) return `--font-weight-${name.slice(12)}`;
-  if (name.startsWith('font-') && type === 'fontFamily') return `--${name}`;
-  if (name.startsWith('line-height-')) return `--leading-${name.slice(12)}`;
-  if (name.startsWith('radius-')) return `--${name}`;
-  if (name.startsWith('shadow-')) return `--${name}`;
-  if (name.startsWith('motion-ease-')) return `--ease-${name.slice(12)}`;
-  if (name === 'space-1') return '--spacing';
+  const primitive = name.startsWith('primitive-');
+  const key = primitive ? name.slice(10) : name;
+  const suffix = (value) => primitive ? `primitive-${value}` : value;
+  if (key.startsWith('color-') && type === 'color') return `--color-${suffix(key.slice(6))}`;
+  if (key.startsWith('font-size-') && type === 'dimension') return `--text-${suffix(key.slice(10))}`;
+  if (key.startsWith('font-weight-') && type === 'fontWeight') return `--font-weight-${suffix(key.slice(12))}`;
+  if (key.startsWith('font-') && type === 'fontFamily') return `--font-${suffix(key.slice(5))}`;
+  if (key.startsWith('line-height-') && type === 'number') return `--leading-${suffix(key.slice(12))}`;
+  if (key.startsWith('radius-') && type === 'dimension') return `--radius-${suffix(key.slice(7))}`;
+  if (key.startsWith('shadow-') && type === 'shadow') return `--shadow-${suffix(key.slice(7))}`;
+  if (key.startsWith('motion-ease-') && type === 'cubicBezier') return `--ease-${suffix(key.slice(12))}`;
+  if (key.startsWith('space-') && type === 'dimension') return `--spacing-${suffix(key.slice(6))}`;
+  if (key.startsWith('size-') && type === 'dimension') return `--spacing-${suffix(key)}`;
   return null;
 }
+
+function utility(name, type) {
+  const primitive = name.startsWith('primitive-');
+  const key = primitive ? name.slice(10) : name;
+  const suffix = (value) => primitive ? `primitive-${value}` : value;
+  if (key.startsWith('border-width-') && type === 'dimension') return { name: `border-${suffix(key.slice(13))}`, property: 'border-width' };
+  if (key.startsWith('motion-duration-') && type === 'duration') return { name: `duration-${suffix(key.slice(16))}`, property: 'transition-duration' };
+  return null;
+}
+
+const themeTokens = new Map();
+const utilityTokens = new Map();
+for (const [name, t] of resolved) {
+  const tw = twName(name, t.type);
+  const custom = utility(name, t.type);
+  const target = tw || custom?.name;
+  const mapping = tw ? themeTokens : utilityTokens;
+  if (!target) continue;
+  if (mapping.has(target)) err(`Tailwind 名称冲突：${mapping.get(target)} 与 ${name} 都映射到 ${target}`);
+  mapping.set(target, name);
+}
+if (resolved.size !== allTokens.length && !errors.length) err('token 导出数量与输入数量不一致');
 
 const written = [];
 if (errors.length) {
@@ -343,37 +369,22 @@ if (errors.length) {
   for (const f of ['tokens.css', 'tailwind-theme.css', 'pencil-variables.json']) fs.rmSync(path.join(buildDir, f), { force: true });
 } else {
   // tokens.css
-  const entries = (mode, onlyChanged) =>
-    [...resolved]
-      .filter(([, t]) => !onlyChanged || !same(t.values[mode], t.values[defaultMode]))
-      .map(([n, t]) => [`--ds-${n}`, css(t.type, t.values[mode])]);
-  let out = HEADER + '\n\n' + block(':root', entries(defaultMode, false), defaultMode);
-  for (const m of otherModes) out += '\n' + block(`[data-theme="${m}"]`, entries(m, true), m);
-  fs.writeFileSync(path.join(buildDir, 'tokens.css'), out);
+  const entries = (mode) =>
+    [...resolved].map(([n, t]) => [`--ds-${n}`, css(t.type, t.values[mode])]);
+  let variablesCss = block(`:root, [data-theme="${defaultMode}"]`, entries(defaultMode), defaultMode);
+  for (const m of otherModes) variablesCss += '\n' + block(`[data-theme="${m}"]`, entries(m), m);
+  fs.writeFileSync(path.join(buildDir, 'tokens.css'), HEADER + '\n\n' + variablesCss);
   written.push('build/tokens.css');
 
   // tailwind-theme.css
-  const themeEntries = [];
-  const rootEntries = [];
-  // Tailwind 会把阴影值直接展开进类名，模式覆盖无效；因此阴影在主题里引用 --ds-shadow-*，真实值放在 :root 和各模式块
-  const indirect = (t) => t.type === 'shadow';
-  for (const [n, t] of resolved) {
-    const tw = twName(n, t.type);
-    const v = css(t.type, t.values[defaultMode]);
-    if (tw && indirect(t)) {
-      themeEntries.push([tw, `var(--ds-${n})`]);
-      rootEntries.push([`--ds-${n}`, v]);
-    } else (tw ? themeEntries : rootEntries).push([tw || `--ds-${n}`, v]);
-  }
-  let tw = HEADER + '\n/* 用法：在主样式文件 @import "tailwindcss"; 之后引入本文件。深色模式：根元素设置 data-theme="dark"。 */\n\n';
-  if (otherModes.includes('dark')) tw += '@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));\n\n';
-  tw += `@theme static {\n${themeEntries.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}\n\n`;
-  tw += block(':root', rootEntries, null);
-  for (const m of otherModes) {
-    const changed = [...resolved]
-      .filter(([, t]) => !same(t.values[m], t.values[defaultMode]))
-      .map(([n, t]) => [!indirect(t) && twName(n, t.type) ? twName(n, t.type) : `--ds-${n}`, css(t.type, t.values[m])]);
-    tw += '\n' + block(`[data-theme="${m}"]`, changed, m);
+  const themeEntries = [...themeTokens].map(([tw, name]) => [tw, `var(--ds-${name})`]);
+  themeEntries.push(['--spacing', 'var(--ds-space-1)']);
+  let tw = HEADER + '\n/* 用法：在主样式文件 @import "tailwindcss"; 之后引入本文件。主题：设置 data-theme 为 tokens.json 声明的模式名。 */\n\n';
+  if (allModes.includes('dark')) tw += '@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));\n\n';
+  tw += variablesCss + '\n';
+  tw += `@theme inline static {\n${themeEntries.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}\n`;
+  for (const [className, name] of utilityTokens) {
+    tw += `\n@utility ${className} {\n  ${utility(name, resolved.get(name).type).property}: var(--ds-${name});\n}\n`;
   }
   fs.writeFileSync(path.join(buildDir, 'tailwind-theme.css'), tw);
   written.push('build/tailwind-theme.css');
@@ -386,7 +397,7 @@ if (errors.length) {
   };
   const variables = {};
   const shadows = {};
-  for (const [n, t] of resolved) {
+  for (const [n, t] of semanticResolved) {
     switch (t.type) {
       case 'color':
         variables[n] = { type: 'color', value: themed(t.values) };
@@ -448,18 +459,51 @@ if (errors.length) {
   };
   fs.writeFileSync(path.join(buildDir, 'pencil-variables.json'), JSON.stringify(pencil, null, 2) + '\n');
   written.push('build/pencil-variables.json');
+
+  // 更新父级目录的 manifest.json（如 design-styles/manifest.json）
+  const parentDir = path.dirname(path.resolve(dir));
+  const manifestPath = path.join(parentDir, 'manifest.json');
+  let manifest = { active: meta.slug, styles: [] };
+  if (fs.existsSync(manifestPath)) {
+    try {
+      manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      if (!Array.isArray(manifest.styles)) manifest.styles = [];
+    } catch {
+      manifest = { active: meta.slug, styles: [] };
+    }
+  }
+  const activateArg = flags.has('--activate') || flags.has('-a');
+  if (activateArg || !manifest.active) {
+    manifest.active = meta.slug;
+  }
+  const parentBase = path.basename(parentDir);
+  const usageRelPath = `${parentBase}/${meta.slug}/USAGE.md`;
+  const existingIdx = manifest.styles.findIndex((s) => s.slug === meta.slug);
+  const styleEntry = {
+    slug: meta.slug,
+    name: meta.name,
+    usage: usageRelPath,
+  };
+  if (existingIdx >= 0) {
+    manifest.styles[existingIdx] = { ...manifest.styles[existingIdx], ...styleEntry };
+  } else {
+    manifest.styles.push(styleEntry);
+  }
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 }
 
 // report.md
 const list = (arr) => (arr.length ? arr.map((x) => `- ${x}`).join('\n') : '- 无');
 let report = `# tokens 校验报告：${meta.name || '(未命名)'}\n\n`;
-report += `- 风格目录：\`${dir}\`\n- 模式：${allModes.join(' / ')}（默认 ${defaultMode}）\n- 风格自由度：${FREEDOM_LABEL[freedom] ?? '未设置'}\n- semantic token 数：${tokens.length}\n\n`;
+report += `- 风格目录：\`${dir}\`\n- 模式：${allModes.join(' / ')}（默认 ${defaultMode}）\n- 风格自由度：${FREEDOM_LABEL[freedom] ?? '未设置'}\n- primitive token 数：${primitiveTokens.length}\n- semantic token 数：${tokens.length}\n- CSS 变量数（每种模式）：${resolved.size}\n\n`;
+report += `## 导出覆盖\n\n| 来源 | CSS 变量（两份文件均包含） | Tailwind 主题变量 / 工具类 |\n|---|---|---|\n`;
+report += allTokens.map((t) => `| ${t.source} | --ds-${t.name} | ${twName(t.name, t.type) || utility(t.name, t.type)?.name || '通过 CSS 变量使用'} |`).join('\n') + '\n\n';
 report += `## 错误（${errors.length}）\n\n${list(errors)}\n\n## 警告（${warnings.length}）\n\n${list(warnings)}\n\n`;
 report += `## 对比度\n\n| 模式 | 前景 | 背景 | 对比度 | 要求 | 结果 | 来源 |\n|---|---|---|---|---|---|---|\n`;
 report += contrastRows.map((r) => `| ${r.mode} | color-${r.fg} | color-${r.bg} | ${r.ratio.toFixed(2)} | ≥ ${r.min} | ${r.pass ? '通过' : '不达标'} | ${r.source} |`).join('\n') + '\n\n';
 report += `## 生成的文件\n\n${errors.length ? '- 有错误，未生成其他产物' : list(written.map((w) => `\`${w}\``))}\n`;
 // pencil 的 width/height 引用变量会被静默丢弃，这些 token 在 pencil 里只能写成数字
-const sizeTokens = [...resolved].filter(([n]) => n.startsWith('size-')).map(([n, t]) => `\`${n}\` = ${t.values[defaultMode]}`);
+const sizeTokens = [...semanticResolved].filter(([n]) => n.startsWith('size-')).map(([n, t]) => `\`${n}\` = ${t.values[defaultMode]}`);
 if (!errors.length && sizeTokens.length) {
   report += `\n## pencil 使用提示\n\n以下 token 通常用作宽高。pencil 的 \`width\`/\`height\` 引用变量会被静默丢弃，在 pencil 里请直接写数字（默认模式的值）：\n\n${list(sizeTokens)}\n`;
 }
@@ -468,4 +512,13 @@ fs.writeFileSync(path.join(buildDir, 'report.md'), report);
 console.log(`${errors.length ? '失败' : '通过'}：${errors.length} 个错误，${warnings.length} 个警告。报告：${path.join(buildDir, 'report.md')}`);
 for (const e of errors) console.log('  错误 ' + e);
 for (const w of warnings) console.log('  警告 ' + w);
+console.log(JSON.stringify({
+  step: 'tokens-convert',
+  outcome: errors.length ? 'failed' : 'passed',
+  completed: [...written, 'build/report.md'],
+  counts: { primitive: primitiveTokens.length, semantic: tokens.length, cssVariables: errors.length ? 0 : resolved.size },
+  errors,
+  warnings,
+  report: path.join(buildDir, 'report.md'),
+}));
 process.exit(errors.length ? 1 : 0);

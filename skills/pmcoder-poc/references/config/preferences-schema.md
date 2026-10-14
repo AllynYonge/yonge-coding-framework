@@ -10,7 +10,7 @@ description: pmcoder-poc 的 EXTEND.md 字段说明
 | 字段 | 类型 | 默认值 | 等价环境变量 | 说明 |
 |------|------|--------|--------------|------|
 | `version` | 整数 | `1` | — | 配置格式版本，写在第一行。不是 1 时执行器报错 |
-| `library_dir` | 字符串 \| null | `~/.yonge/.yonge-skills/pmcoder-poc/library` | `PMCODER_POC_LIBRARY_DIR` | 验证库位置，写绝对路径或以 `~` 开头的路径。改位置前先用 `library migrate` 迁移已有存档 |
+| `library_dir` | 字符串 \| null | `~/.yonge/.yonge-skills/.pmcoder-poc/library` | `PMCODER_POC_LIBRARY_DIR` | 验证库位置，写绝对路径或以 `~` 开头的路径。改位置前先用 `library migrate` 迁移已有存档 |
 
 `null` 表示未设置，使用默认值列的值。
 

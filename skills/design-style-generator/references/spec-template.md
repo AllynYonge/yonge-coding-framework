@@ -45,8 +45,9 @@
 - 视觉重心：…
 - 区块分隔：…
 
-### 各页面框架结构模板
-（每种页面框架一张 ASCII 图 + 2～3 句说明，图上标出每个区承担什么职责）
+### 各页面框架
+（从 style-grammar.md 的八大核心框架拓扑谱系中选择 2～3 个核心拓扑。每个框架包含：一张宏观大区块线框 ASCII 图 + 分区职能与尺寸规则说明 + 对应屏幕。
+ASCII 图只画宏观功能大区块容器的位置与宽度比例，严禁画模拟正文条、图标小圆点或逐行表格线。图内每个大区块居中包含纯粹的结构语义标签（如 `[ 一级导航轨 ]`、`[ 筛选项与控制区 ]`、`[ 核心内容工作区 ]`、`[ 侧边抽屉栏 ]`，内容块中严禁标注像素单位 px）。图下按四大维度（导航、控制、主载荷、辅助）逐一列出各功能大区块的边界与自适应职责。每种框架末尾注明「对应屏幕：…」，明确产物里哪些示例屏幕使用的是这个骨架）
 
 ### 禁止
 - …
@@ -55,7 +56,7 @@
 
 ### 规则
 - 造型语言：转角 / 边界 / 层次
-- 容器观：…
+- 容器使用原则：…
 - 控件基调：…
 - 数据呈现：…
 - 图标：…
@@ -157,12 +158,14 @@
 
 ## 网页代码
 - 非 Tailwind 项目：引入 `build/tokens.css`，使用 `var(--ds-*)`。
-- Tailwind v4 项目：在主样式文件 `@import "tailwindcss";` 之后 `@import "<路径>/build/tailwind-theme.css";`，使用 `bg-bg`、`text-text-muted`、`rounded-md` 等类名。
-- 深色模式：在根元素上设置 `data-theme="dark"`。
-- 组件的样子和交互状态参考 `web/showcase.html`。
+- Tailwind v4 项目：在主样式文件 `@import "tailwindcss";` 之后 `@import "<路径>/build/tailwind-theme.css";`，使用 `bg-bg`、`text-text-muted`、`rounded-md` 等类名；此文件同时包含完整的 `--ds-*` 变量，单独引入即可。
+- 两份 CSS 均完整包含语义值 `--ds-<路径>` 与基础值 `--ds-primitive-<路径>`，优先使用语义值。只有 `tokens.json` 中定义的 token 会生成对应变量与映射。
+- 间距按每个 token 的实际值提供 `p-3`、`gap-compact` 等类名；尺寸使用 `w-size-sidebar`、`h-size-control`，边框粗细使用 `border-thin`，动效时长使用 `duration-fast`。类名取决于本风格实际定义的 token。
+- 主题：设置 `data-theme` 为 `tokens.json` 声明的模式名，如 `data-theme="dark"`；支持在局部容器中切换主题。
+- 组件的样子和交互状态参考 `web/ui-guidelines.html`。
 
 ## pencil
-- 组件库在 `pencil/<style-slug>.pen` 顶部的「Components」区。pencil 不能跨文件引用组件：在其他 .pen 文件里使用时，把需要的组件复制过去，并同时复制变量（`build/pencil-variables.json`）。
+- 组件库在 `pencil/ui-guidelines.pen` 顶部的「Components」区。pencil 不能跨文件引用组件：在其他 .pen 文件里使用时，把需要的组件复制过去，并同时复制变量（`build/pencil-variables.json`）。
 - 深浅色：给屏幕 frame 设置 `theme: {mode: "dark"}`。
 
 ## 修改这个风格

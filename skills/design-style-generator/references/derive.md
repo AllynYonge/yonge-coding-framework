@@ -45,7 +45,7 @@
 
 ## 5. 候选设计风格放在哪里
 
-不覆盖当前代表页。pencil 在 `.pen` 里新建一个 frame，变量写法见 [pencil.md](adapters/pencil.md) 第 3 节。网页在 `showcase.html` 里加衍生方向和底部切换条，当前代表页也是其中一个方向，写法见 [web.md](adapters/web.md) 第 6 节。
+不覆盖当前代表页。pencil 在 `.pen` 里新建一个 frame，变量写法见 [pencil.md](adapters/pencil.md) 第 3 节。网页在 `ui-guidelines.html` 里加衍生方向和底部切换条，当前代表页也是其中一个方向，写法见 [web.md](adapters/web.md) 第 6 节。
 
 ## 6. 选定方向之后
 
