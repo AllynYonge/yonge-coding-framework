@@ -55,17 +55,6 @@
 - **方案A - HTML 加粗标签:** `A["用户点击 <b>提交</b> 按钮"]`
 - **方案B - 节点拆分:** 将关键判断或动作拆分为独立节点
 
-### 3. 连接线/路径样式 (Link Style)
-
-使用 `linkStyle` 命令高亮关键路径：
-
-| 路径类型 | 样式定义 |
-|:---|:---|
-| **成功/主路径** | `stroke:#009688,stroke-width:2.5px` |
-| **失败/异常路径** | `stroke:#f44336,stroke-width:2px,stroke-dasharray:5` |
-
-语法: `linkStyle <linkIndex> stroke:#009688,stroke-width:2.5px` (linkIndex 从 0 开始)
-
 ---
 
 ## 输出结构模板
@@ -77,7 +66,7 @@
 
 * **Mermaid 图:**
     ```mermaid
-    [Mermaid 代码，包含节点样式、文字颜色、连接线样式]
+    [Mermaid 代码，包含节点样式与文字颜色]
     ```
 
 * **关键节点/决策点/状态说明:**
@@ -142,11 +131,10 @@ sequenceDiagram
 
 ---
 
-### 示例2: 订单状态流转 - 状态机图
+### 示例2: 状态机图与活动图 Mermaid 语法骨架（实际输出时按上方模板补齐概述与节点说明表）
 
-* **核心逻辑概述:** 此状态机定义了一个订单从创建到最终完成（或取消/退款）的完整生命周期。它是电商/交易类产品的核心业务模型。
+**状态机图（`stateDiagram-v2`）：**
 
-* **Mermaid 图:**
 ```mermaid
 stateDiagram-v2
     classDef success fill:#e6fffa,stroke:#009688,stroke-width:2px,color:#00695c
@@ -155,88 +143,32 @@ stateDiagram-v2
     classDef milestone fill:#e1f5fe,stroke:#0277bd,stroke-width:3px,color:#01579b
 
     [*] --> 待支付: 用户提交订单
-
     待支付 --> 已支付:::milestone: 完成支付
     待支付 --> 已取消:::failure: 取消或超时
-
-    已支付 --> 待发货: 商家确认接单
     已支付 --> 退款中:::warning: 申请退款
-
-    待发货 --> 已发货: 商家发货
-    待发货 --> 退款中:::warning: 申请退款
-
-    已发货 --> 已完成:::success: 确认收货
-    已发货 --> 退款中:::warning: 申请退货
-
-    退款中 --> 已退款:::failure: 退款审核通过
-    退款中 --> 已支付: 退款审核拒绝
-
+    已支付 --> 已完成:::success: 确认收货
+    退款中 --> 已退款:::failure: 审核通过
+    退款中 --> 已支付: 审核拒绝
     已取消 --> [*]
     已完成 --> [*]
     已退款 --> [*]
 ```
 
-* **关键节点/决策点/状态说明:**
+**活动图（`flowchart TD`）：**
 
-| 节点/状态名称 | 业务含义/触发条件/关键规则 |
-| :--- | :--- |
-| `待支付` → `已取消` | **超时自动取消规则。** 订单支付超时时长必须设为 **30 分钟**。当超过 **30 分钟** 未完成支付时，系统必须自动将订单状态变更为"已取消"，同时**释放已锁定的库存**。 |
-| `退款中` 状态 | **人工审核节点。** 进入此状态后，必须由客服或商家在后台完成审核。当审核通过时，订单状态变更为"已退款"；当审核拒绝时，订单状态必须**回退**至申请退款时的原状态（"已支付"或"待发货"），同时通知用户拒绝原因。 |
-| `已发货` → `已完成` | **自动确认收货规则。** 当商家发货满 **15 天** 且用户未主动点击"确认收货"时，系统必须自动将订单状态转为"已完成"，同时触发商家结算流程。 |
-| `退款中` → `已支付` | **退款拒绝回退逻辑。** 回退的目标状态取决于用户申请退款时订单所处的状态。系统必须记录"申请退款时的原状态"字段以支持回退。 |
-
----
-
-### 示例3: 文档审批发布流程 - 活动图
-
-* **核心逻辑概述:** 此流程定义了内容管理系统中，一篇文档从草稿创建到最终发布上线所需经历的完整审批链路。
-
-* **Mermaid 图:**
 ```mermaid
 flowchart TD
     A["开始: 作者<b>创建</b>文档"] --> B{"文档内容<b>完整</b>?"}
     B -- 否 --> A
     B -- 是 --> C["<b>提交</b>审核"]
-    C --> D[系统通知审核人]
-    D --> E{"一级<b>审核</b>"}
-    E -- 通过 --> F{满足二级审核条件?}
-    E -- 拒绝 --> G["通知作者: <b>拒绝原因</b>"]
-    G --> A
-
-    F -- 是 --> H[通知二级审核人]
-    H --> I{"二级<b>审核</b>"}
-    I -- 通过 --> J["文档<b>已发布</b>"]
-    I -- 拒绝 --> G
-
-    F -- 否 --> J
-
-    J --> K[通知作者发布成功]
-    K --> L[结束: 文档上线]
+    C --> D{"一级<b>审核</b>"}
+    D -- 通过 --> E["文档<b>已发布</b>"]
+    D -- 拒绝 --> F["通知作者: <b>拒绝原因</b>"]
+    F --> A
 
     style A fill:#e1f5fe,stroke:#0277bd,color:#01579b
-    style J fill:#e6fffa,stroke:#009688,stroke-width:3px,color:#00695c
-    style G fill:#ffebee,stroke:#f44336,color:#c62828
+    style E fill:#e6fffa,stroke:#009688,stroke-width:3px,color:#00695c
+    style F fill:#ffebee,stroke:#f44336,color:#c62828
     style B fill:#fff8e1,stroke:#ffc107
-    style E fill:#fff8e1,stroke:#ffc107
-    style I fill:#fff8e1,stroke:#ffc107
-
-    linkStyle 2 stroke:#009688,stroke-width:2.5px
-    linkStyle 3 stroke:#009688,stroke-width:2.5px
-    linkStyle 4 stroke:#009688,stroke-width:2.5px
-    linkStyle 5 stroke:#009688,stroke-width:2.5px
-    linkStyle 11 stroke:#009688,stroke-width:2.5px
-    linkStyle 12 stroke:#009688,stroke-width:2.5px
-
-    linkStyle 1 stroke:#f44336,stroke-width:2px,stroke-dasharray:5
-    linkStyle 6 stroke:#f44336,stroke-width:2px,stroke-dasharray:5
-    linkStyle 10 stroke:#f44336,stroke-width:2px,stroke-dasharray:5
+    style D fill:#fff8e1,stroke:#ffc107
 ```
-
-* **关键节点/决策点/状态说明:**
-
-| 节点/状态名称 | 业务含义/触发条件/关键规则 |
-| :--- | :--- |
-| 文档内容完整? | **前端校验规则。** 提交前系统校验：① 标题不为空且长度 ≤ 100 字符；② 正文不为空且长度 ≥ 50 字符；③ 至少选择一个分类标签。校验失败时阻止提交并高亮错误字段。 |
-| 满足二级审核条件? | **业务规则配置。** 当满足以下任一条件时，系统必须触发二级审核：① 文档类型为"公告"或"政策"；② 作者角色为"实习编辑"；③ 内容包含敏感关键词。 |
-| G: 通知作者拒绝原因 | **审核闭环规约。** 当审核人拒绝文档时，审核人**必须**填写不少于 **10 字符** 的拒绝理由，系统必须将该理由通过站内信和邮件通知作者。 |
-| J: 文档已发布 | **发布后行为。** 当状态变更为"已发布"时，系统必须依次执行：① 更新文档的 `published_at` 时间戳；② 将文档推送至 CDN 与搜索索引；③ 当配置开启首页推荐时，将文档推送至首页推荐位。 |

@@ -59,6 +59,7 @@ const RE = {
   page: /^PAGE-\d+(?:-\d+)*$/,
   scene: /^PAGE-\d+(?:-\d+)*@[a-z][a-z0-9-]*$/,
   anno: /^[A-Z][A-Za-z0-9]*(?:\.[a-z][A-Za-z0-9]*)?$/,
+  vpVariant: /^(?:max-)?(?:sm|md|lg|xl|2xl):/,
 };
 
 const md = await readFile(specPath, 'utf8');
@@ -268,8 +269,19 @@ for (const s of scenes) {
 for (const id of htmlScenes) if (!scenes.some((s) => s.id === id)) fail('SCENE_MISSING_IN_SPEC', `prototype.html data-scene="${id}"`, '§3.3 状态画面清单没有这个画面', '在 §3.3 补一行，或删除该画面');
 for (const v of enumValues) if (!shownStates.has(v)) fail('STATE_NOT_SHOWN', `spec.md §3.1「${v}」`, '没有任何状态画面展示这个取值', '在 §3.3 某个画面的「展示的状态」中用行内代码写出该取值，并在原型中画出');
 for (const el of sceneEls) {
+  const sceneWhere = `prototype.html data-scene="${el.properties.dataScene}"`;
   const annos = selectAll('[data-anno]', el).map((n) => n.properties.dataAnno);
-  if (!annos.length) fail('SCENE_WITHOUT_ANNO', `prototype.html data-scene="${el.properties.dataScene}"`, '画面中没有任何标注', '给画面里有规则的元素加 data-anno');
+  if (!annos.length) fail('SCENE_WITHOUT_ANNO', sceneWhere, '画面中没有任何标注', '给画面里有规则的元素加 data-anno');
+  visit(el, 'element', (n) => {
+    if (n.properties?.style !== undefined) {
+      fail('SCENE_INLINE_STYLE', `${sceneWhere} <${n.tagName}>`, '画面元素使用了禁用的行内 style 属性', '删除 style 属性，改用视觉依据样式表提供的类名');
+    }
+    for (const cls of n.properties?.className ?? []) {
+      if (RE.vpVariant.test(String(cls))) {
+        fail('SCENE_VIEWPORT_VARIANT', `${sceneWhere} <${n.tagName}>「${cls}」`, '画面使用了浏览器视口断点变体，查看器切换视口时不会生效', '改用容器查询变体 @7xl:（1280）、@8xl:（1440）、@9xl:（1920）');
+      }
+    }
+  });
 }
 
 const report = {
