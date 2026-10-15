@@ -13,7 +13,6 @@
     "mdast-util-to-string": "4.0.0",
     "postcss": "8.5.29",
     "postcss-import": "17.0.0",
-    "postcss-prefix-selector": "2.2.1",
     "postcss-url": "10.1.4",
     "rehype-parse": "9.0.1",
     "rehype-slug": "6.0.0",

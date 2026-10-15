@@ -145,7 +145,7 @@
 
   function sceneAnnos() {
     const ids = new Set([...(current.dataset.anno ? [current.dataset.anno] : []), ...[...current.querySelectorAll('[data-anno]')].map((e) => e.dataset.anno)]);
-    return [...ids].map((id) => annoById.get(id)).sort((a, b) => a.n - b.n);
+    return [...ids].map((id) => annoById.get(id)).filter(Boolean).sort((a, b) => a.n - b.n);
   }
 
   function renderMarkers() {
@@ -383,6 +383,7 @@
 
   function gotoAnno(id) {
     const scene = sceneEls.find((s) => annoEls(s, id).length);
+    if (!scene) return;
     setTab('proto');
     showScene(scene.dataset.scene);
     select(id);

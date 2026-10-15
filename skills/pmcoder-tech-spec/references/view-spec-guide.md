@@ -48,8 +48,6 @@
 **上游依据：** {proposal 的 CAP 编号；相关服务规范}
 ```
 
-「视觉依据」的定义、查找优先级与语法规则见 §3「视觉依据规范」。
-
 ### §2 页面数据需求
 
 下游 `pmcoder-data-model` 从这一节识别实体和字段，所以每个字段写清含义和取值范围。
@@ -71,12 +69,27 @@ BR 编号在本文档内从 BR-01 开始。引用其他文档的规则时带上�
 
 ### §5 组件结构与分工
 
-一个代码块写组件树，每行以组件名开头，下面缩进写：
+一个代码块写组件树，每行以 PascalCase 组件名开头（子组件用 `├── ` 或 `└── ` 缩进），组件行下方用 `- ` 缩进写属性、事件与状态：
 
 - `传入属性（Props） ←` 属性名列表
 - `触发事件（Emits） →` 事件名列表
 - `局部状态：` 状态名列表
 - 订阅的全局状态（`store`）及字段
+
+```text
+EditorPage
+  - 局部状态：isExportSettingsOpen
+  - 订阅全局状态（store）：projectStore（status, slots）
+  ├── EditorHeader
+  │   - 传入属性（Props） ← projectTitle, isRendering
+  │   - 触发事件（Emits） → openExport
+  └── ExportModal（当 isExportSettingsOpen = true 时显示）
+      - 传入属性（Props） ← defaultPreset
+      - 触发事件（Emits） → confirmExport, close
+
+projectStore
+  - 字段：status, slots
+```
 
 括号里可以注明显示条件和 key。不写类型。全局状态（`store`）写在组件树之后，以小写名称开头（如 `projectStore`）；多个页面共用的组件也写进本页组件树，并注明「共用组件」。这一节约定组件边界，让多人或多个子代理并行实现时能够对接。
 
@@ -127,10 +140,10 @@ BR 编号在本文档内从 BR-01 开始。引用其他文档的规则时带上�
 | 2 | 项目已有生产样式：全局样式入口（如 `src/styles/globals.css`、`src/index.css`）含 Tailwind v4 主题或 CSS 变量 | 该全局样式入口文件（若含不兼容指令则建原型专用适配样式表） | 项目已有页面和组件源码目录（如 `src/components/`）：同类控件复用已有组件的 DOM 结构与类名 |
 | 3 | 以上均不满足 | **立即终止**，告知用户先用 `design-style-generator` 生成风格，严禁自造颜色和字号继续绘制 | — |
 
-#### 3.2 声明语法与构建规则
+#### 3.2 样式表加载与构建规则
 
-- **解析规则**：构建脚本解析「样式表」字段后的行内代码（支持多个，按顺序加载；本地路径相对于 git 仓库根目录，远程字体/样式表写完整 `https://` 地址），将其及本地 `@import`、字体与图片内嵌进原型，并通过 `@scope (.vw-screen)` 隔离在画面内生效。「风格规范」字段仅供编写者与审核人查阅，脚本不读取。
-- **Tailwind v4 浏览器运行时兼容限制**：原型内嵌的 Tailwind 浏览器运行时仅支持 Tailwind v4 语法，不支持 `@plugin`、`@config` 及 v3 的 `@tailwind`。当项目生产样式包含上述指令，或依赖第三方复合组件库样式时，需另建一个供原型使用的适配样式表：导入兼容的变量与样式，将主题配置改写为 `@theme`，将插件或组件库样式提取为普通 CSS。
+- **自动定位与注入规则**：构建脚本按 §3.1 优先级自动定位样式表（优先读取 `design-styles/manifest.json` 的 `active` 字段加载 `design-styles/<active>/build/tailwind-theme.css`，其次查找项目常见全局样式入口；特殊路径或远程字体地址可通过 `--style <相对仓库根路径或远程 https 地址>` 传入），将其及本地 `@import`、字体与图片内嵌进原型，并通过 `@scope (.vw-screen)` 隔离在画面内生效。
+- **Tailwind v4 浏览器运行时兼容限制**：原型内嵌的 Tailwind 浏览器运行时仅支持 Tailwind v4 语法，不支持 `@plugin`、`@config` 及 v3 的 `@tailwind`。当项目生产样式包含上述指令，或依赖第三方复合组件库样式时，必须另建一个供原型使用的适配样式表（导入兼容的变量与样式，将主题配置改写为 `@theme`，将插件或组件库样式提取为普通 CSS），并在运行构建脚本时通过 `--style <适配样式表路径>` 传入。
 
 #### 3.3 样式编写与补充缺失的样式变量
 
@@ -172,13 +185,13 @@ BR 编号在本文档内从 BR-01 开始。引用其他文档的规则时带上�
 ```bash
 SCRIPTS=<本技能目录>/scripts                  # 即 SKILL.md 所在目录下的 scripts
 [ -d "$SCRIPTS/node_modules" ] || npm ci --prefix "$SCRIPTS"
-node "$SCRIPTS/build-view-spec.mjs" <实现单元目录>
+node "$SCRIPTS/build-view-spec.mjs" <实现单元目录> [--style <样式表路径或远程URL>]
 ```
 
 脚本输出 JSON。`ok: false` 时退出码为 1，不写入文件，`errors` 中每条包含 `code`、`where`、`message`、`fix`，按 `fix` 修改后重新运行。检查项：
 
-- §1、§3.1、§3.3、§4、§5、§6、§7.1 章节存在，表格包含必需的列
-- §1 有「视觉依据」，其中的样式表存在且能内嵌进原型
+- §1、§2、§3.1、§3.2、§3.3、§4、§5、§6、§7.1、§7.2 章节存在，表格包含必需的列
+- 项目存在可用的视觉依据样式表，且能内嵌进原型
 - §6 的标注与原型的 `data-anno` 一一对应，组件名都在 §5 组件树中
 - §6、§7.1 引用的事件编号、BR 编号都有定义；§7.1 的每个事件都被 §6 引用
 - §3.3 的画面与原型的 `data-scene` 一一对应，页面编号在 §1 中存在；§3.1 的每个取值都在某个画面中出现

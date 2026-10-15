@@ -20,12 +20,23 @@ import { toString as hastText } from 'hast-util-to-string';
 import { select, selectAll } from 'hast-util-select';
 import { visit } from 'unist-util-visit';
 
-// 用法：node build-view-spec.mjs <实现单元目录>
+// 用法：node build-view-spec.mjs <实现单元目录> [--style <样式表路径或远程URL>...]
 // 读取 <目录>/spec.md 与 <目录>/prototype.html，核对引用，通过后把视觉依据样式、标注数据、文档和查看器写回 prototype.html
 // 输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1，不写入文件
 const here = path.dirname(fileURLToPath(import.meta.url));
 const viewerDir = path.join(here, '..', 'assets', 'view-prototype');
-const unitDir = path.resolve(process.argv[2] ?? '');
+const argv = process.argv.slice(2);
+const styleArgs = [];
+let unitArg = '';
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === '--style' && argv[i + 1]) styleArgs.push(argv[++i]);
+  else if (!argv[i].startsWith('--') && !unitArg) unitArg = argv[i];
+}
+if (!unitArg) {
+  console.log(JSON.stringify({ ok: false, unit: '', errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: '用法：node build-view-spec.mjs <实现单元目录> [--style <样式表路径或远程URL>]' }], written: false }, null, 2));
+  process.exit(1);
+}
+const unitDir = path.resolve(unitArg);
 const specPath = path.join(unitDir, 'spec.md');
 const protoPath = path.join(unitDir, 'prototype.html');
 
@@ -96,35 +107,15 @@ function requireCols(rows, num, names) {
 const extraFields = (row, skip) =>
   row.cols.filter((c) => !skip.includes(c) && !['', '—', '-'].includes(row.text(c))).map((c) => [c, cellHtml(row.cell(c))]);
 
-// §1 页面清单
+// §1 页面清单；§2 页面数据需求
 const sec1 = section('1');
+section('2');
 const pageRows = tables('1', sec1)[0] ?? [];
-
-// §1 视觉依据：提取「样式表」字段后的行内代码（.css 文件或 https 地址），向后兼容直接跟在「视觉依据」后的 .css / https 行内代码；「设计基准」字段仅供编写者与审核人查阅，脚本不读取
-// 本地文件写相对项目根目录（git 仓库根目录）的路径
-const visualRefs = [];
-let hasVisualLine = false;
-for (const n of sec1) {
-  if (n.type !== 'paragraph' || !mdText(n).trim().startsWith('视觉依据')) continue;
-  hasVisualLine = true;
-  let inBaseline = false;
-  visit(n, (child) => {
-    if (child.type === 'text' && /设计基准|规则见/.test(child.value)) inBaseline = true;
-    if (child.type === 'inlineCode' && !inBaseline) {
-      const v = child.value.trim();
-      if (/^https?:\/\//i.test(v) || v.endsWith('.css')) visualRefs.push(v);
-    }
-  });
-}
-if (!hasVisualLine) {
-  fail('VISUAL_SOURCE_MISSING', 'spec.md §1', '缺少「视觉依据」声明行', '按 view-spec-guide §3「视觉依据规范」确定样式资产与设计基准，在 §1 写「**视觉依据：** 样式表 `样式表路径` · 设计基准 `基准路径`」');
-} else if (!visualRefs.length) {
-  fail('VISUAL_SOURCE_MISSING', 'spec.md §1', '「视觉依据」行中没有声明有效的样式资产（.css 文件或 https 地址）', '按 view-spec-guide §3「视觉依据规范」在「样式表」后用行内代码写出 .css 路径或远程 URL');
-}
 const pages = pageRows.filter((r) => RE.page.test(r.key)).map((r) => ({ id: r.key, name: r.text('名称') }));
 
-// §3.1 状态枚举的全部取值；§3.3 状态画面
+// §3.1 状态枚举的全部取值；§3.2 状态流转；§3.3 状态画面
 const enumValues = tables('3.1').flatMap((rows) => rows.map((r) => r.key.replace(/`/g, '')));
+section('3.2');
 const sceneRows = tables('3.3')[0] ?? [];
 requireCols(sceneRows, '3.3', ['画面', '名称', '展示的状态']);
 const scenes = sceneRows.map((r) => ({ id: r.key, page: r.key.split('@')[0], title: r.text('名称'), states: cellHtml(r.cell('展示的状态')) }));
@@ -136,13 +127,14 @@ for (const r of sceneRows) if (r.cell('展示的状态')) visit(r.cell('展示�
 const ruleRows = tables('4')[0] ?? [];
 const rules = Object.fromEntries(ruleRows.filter((r) => /^BR-\d+$/.test(r.key)).map((r) => [r.key, cellHtml(r.cell('规则'))]));
 
-// §5 组件树：根节点行和「├──」「└──」后的标识符是组件名，其余行是说明
+// §5 组件树：根节点行与缩进子组件行的 PascalCase 标识符是组件名，其余行是说明
 const tree = section('5').find((n) => n.type === 'code')?.value ?? '';
-const components = new Set(tree.split('\n').map((l) => l.match(/^(?:[│\s]*[├└]──\s*)?([A-Z][A-Za-z0-9]+)/)?.[1]).filter(Boolean));
+const components = new Set(tree.split('\n').map((l) => l.match(/^(?:[│├└─\s])*([A-Z][A-Za-z0-9]*)/)?.[1]).filter(Boolean));
 if (!components.size) fail('COMPONENT_TREE_MISSING', 'spec.md §5', '§5 没有组件树代码块', '在 §5 写一个代码块，每行以组件名开头');
 
-// §7.1 用户操作
+// §7.1 用户操作；§7.2 页面生命周期与系统事件
 const opRows = tables('7.1')[0] ?? [];
+section('7.2');
 requireCols(opRows, '7.1', ['事件', '操作']);
 const events = {};
 for (const r of opRows) {
@@ -194,10 +186,25 @@ const projectRoot = (() => {
     if (path.dirname(d) === d) return null;
   }
 })();
+const GLOBAL_CSS_CANDIDATES = ['src/styles/globals.css', 'src/index.css', 'src/app/globals.css', 'app/globals.css', 'styles/globals.css'];
+const visualRefs = await (async () => {
+  if (styleArgs.length) return styleArgs;
+  if (!projectRoot) return [];
+  const manifestPath = path.join(projectRoot, 'design-styles', 'manifest.json');
+  if (existsSync(manifestPath)) {
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    if (manifest.active) return [`design-styles/${manifest.active}/build/tailwind-theme.css`];
+  }
+  const found = GLOBAL_CSS_CANDIDATES.find((rel) => existsSync(path.join(projectRoot, rel)));
+  return found ? [found] : [];
+})();
+if (!visualRefs.length) {
+  fail('VISUAL_SOURCE_MISSING', projectRoot ?? unitDir, '找不到可用的视觉依据样式表', '按 view-spec-guide §3.1 先用 design-style-generator 生成风格（产出 design-styles/manifest.json 与 build/tailwind-theme.css），或在项目中提供全局样式入口，或通过 --style <样式表路径或远程URL> 显式指定');
+}
 const remoteSheets = visualRefs.filter((r) => REMOTE.test(r));
 const visualCss = [];
 for (const ref of visualRefs.filter((r) => !REMOTE.test(r))) {
-  const where = `spec.md §1 视觉依据「${ref}」`;
+  const where = `视觉依据样式表「${ref}」`;
   if (!projectRoot) {
     fail('PROJECT_ROOT_NOT_FOUND', where, '实现单元目录向上找不到 git 仓库根目录，无法解析本地路径', '把实现单元目录放在项目的 git 仓库内，本地路径写相对仓库根目录的路径');
     break;

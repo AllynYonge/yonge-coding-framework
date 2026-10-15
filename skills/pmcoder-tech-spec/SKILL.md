@@ -16,8 +16,10 @@ description: |
 ## 核心约束
 
 1. **一个实现单元 = 一份规范**：不同实现单元的设计不得合并到同一文件。`view` 单元的页面规范由 `spec.md` 和 `prototype.html` 两个文件组成，放在同一目录
-2. **信息不足时必须追问**：宁可多问一句，也不凭猜测填充规范
-3. **同一条信息只写一处**：页面规范的规则、状态、操作只写在 `spec.md`；`prototype.html` 只画界面，其中的说明由脚本从 `spec.md` 生成。
+2. **严守职责边界**：只描述业务逻辑、界面状态与对外能力概要；具体接口端点与报文交由 `pmcoder-interface-design` 设计，数据库物理表结构与索引交由 `pmcoder-data-model` 设计
+3. **信息不足时必须追问**：宁可多问一句，也不凭猜测填充规范
+4. **同一条信息只写一处**：页面规范的规则、状态、操作只写在 `spec.md`；`prototype.html` 只画界面，其中的说明由脚本从 `spec.md` 生成
+5. **原型画面高保真**：`prototype.html` 的画面必须与生产环境设计质量一致，样式只引用视觉依据提供的类名（严格遵循 `references/view-spec-guide.md` §3「视觉依据规范」）
 
 ---
 
@@ -126,7 +128,7 @@ ls design-styles/ 2>/dev/null
 | 上游方案与同批变更 | 当前变更的 `proposal.md` + 同批已产出的关联单元 `spec.md` |
 | 迭代已有功能模块 | 该模块的 `requirement.md`、`feature-arch.md`、`api.md`/`ipc.md` |
 | 共享实体与状态流转 | 当前变更或相关模块的 `data-model.md` |
-| 全局架构与技术边界 | `openspec/specs/architecture/` 下的 `project-arch-spec.md`、`system-arch-spec.md` |
+| 全局架构与技术边界 | `openspec/specs/architecture/` 下的 `project/project-arch-spec.md`、`system/system-arch-spec.md` |
 | 页面视觉与共用组件（`view` 单元） | `design-styles/manifest.json` 及激活风格的 `style-spec.md`（或项目全局样式与组件目录）、相关模块的 `ui-wireframe.md` |
 | 已有踩坑记录 | `openspec/specs/knowledge/` 下相关主题文档 |
 
@@ -138,6 +140,7 @@ ls design-styles/ 2>/dev/null
 |:---|:---|:---|
 | 新建模式 | 基于业务与方案设计文档生成规范 | 业务与方案设计文档 |
 | 修改模式 | 调整现有规范文档 | 现有规范文档 + 修改要求 |
+| 专项 UML 模式 | 仅为核心业务流程补充或重绘 UML 图 | 现有规范文档或业务流程描述（读取 `references/uml-guide.md` 判定并绘制） |
 
 **实现单元类型路由：** 从输入文档中提取实现单元类型，路由到对应分支：
 - `view` → 读取 `references/view-spec-guide.md` 设计页面规范
@@ -166,9 +169,9 @@ ls design-styles/ 2>/dev/null
    - 功能边界模糊，无法确定归属
    - 与已有规范或同批实现单元存在冲突（含步骤 1.1 标记的 `[待确认: 与 X 冲突]`）
 3. 逐个实现单元设计，每个单元按以下顺序产出：
-   1. 按 `references/view-spec-guide.md` 写 `spec.md`：先写 §1–§5，确定状态画面清单和组件树，再写 §6、§7。写 §1 时按 view-spec-guide §3「视觉依据规范」确定样式表与风格规范，并读完风格规范（`style-spec.md` 及控件样张：优先使用 `pencil` MCP 访问 `pencil/*.pen`，若缺失才访问 `web/ui-guidelines.html`；或项目已有组件源码）
-   2. 从 `assets/view-prototype/template.html` 复制一份为 `prototype.html`，按 §3.3 为每个状态画一个高保真画面。绘制画面时同步为关键元素添加 `data-anno` 标注，确保每个画面绘制完成后至少包含一个标注。需要布局参考时先调用 `ux-architect` 得到 ASCII 草稿；不可用时参考 `references/design-principles.md`
-   3. 按 `references/view-spec-guide.md`「构建与检查」运行构建脚本，按输出中的 `fix` 修改，直到 `ok: true`。如果构建脚本报告 `SCENE_WITHOUT_ANNO` 错误，执行标注修正循环（见下文）
+   1. 按 `references/view-spec-guide.md` 写 `spec.md`：先写 §1–§5，确定状态画面清单和组件树，再写 §6、§7
+   2. 按 `references/view-spec-guide.md` §3「视觉依据规范」确定视觉依据并读完风格规范（`style-spec.md` 及控件样张：优先使用 `pencil` MCP 访问 `pencil/*.pen`，若缺失才访问 `web/ui-guidelines.html`；或项目已有组件源码）。从 `assets/view-prototype/template.html` 复制一份为 `prototype.html`，按 §3.3 为每个状态画一个高保真画面，并按 §6 为画面元素同步添加 `data-anno` 标注（每个画面至少包含一个标注）。需要布局参考时先调用 `ux-architect` 得到 ASCII 草稿；不可用时参考 `references/design-principles.md`
+   3. 按 `references/view-spec-guide.md`「构建与检查」运行构建脚本，按输出中的 `fix` 修改，直到 `ok: true`
 
 **PAGE 编号规则：**
 
@@ -180,28 +183,11 @@ ls design-styles/ 2>/dev/null
 
 > 一个实现单元可包含 1 个核心页面 + N 个附属页（弹窗、抽屉等临时性视图），共同属于同一份规范。
 
-**标注修正循环：**
+**标注与画面双向对齐原则：**
 
-当构建脚本报告 `SCENE_WITHOUT_ANNO` 错误时，按以下流程修正：
-
-1. 记录所有缺少标注的画面列表（从构建脚本输出的 `errors` 数组中提取 `data-scene` 值）
-2. 对于每个缺少标注的画面：
-   - 用 `read` 工具读取该画面区域（从 `data-scene="画面ID"` 到对应的 `</section>`）
-   - 按以下优先级识别关键元素并选择第一个存在的元素：
-     * 表单头部（显示标题、状态、错误提示的 `<header>` 元素）
-     * 列表头部（显示统计信息的 `<header>` 元素）
-     * 主操作按钮（保存、删除、提交等操作按钮）
-     * 出错的输入框（带 `aria-invalid="true"` 的表单控件）
-     * 加载指示器（骨架屏、loading 动画容器）
-   - 用 `edit` 工具为选中的关键元素添加对应的 `data-anno` 属性。必须包含完整的上下文（该元素的开始标签及其内部的至少 2-3 行内容）作为 `oldText`，确保匹配的唯一性
-3. 重新运行构建脚本验证
-4. 重复步骤 1-3 直到 `ok: true`
-
-**修改 HTML 的工具选择原则：**
-
-- 优先使用 `edit` 工具进行精确的文本替换，通过包含足够的上下文（多行内容、画面特有的文案）确保定位的唯一性
-- 禁止使用基于行号的 `sed` 命令修改 HTML（HTML 的嵌套结构和多行标签使得行号定位不可靠）
-- 只有在批量修改简单属性（如全局替换类名）且能用内容模式匹配时才考虑 `sed`，但仍需验证匹配的唯一性
+当构建脚本报告 `SCENE_WITHOUT_ANNO` 或 `ANNO_MISSING_IN_*` 错误时，必须保持 `spec.md` §6 与 `prototype.html` 双向同步：
+- 若画面已画出 `spec.md` §6 中定义的元素但漏标属性，使用 `edit` 工具（包含完整开始标签与内部 2–3 行上下文以确保唯一匹配）在对应 DOM 元素上补齐 `data-anno`
+- 若某个状态画面独有的带规则元素（如空状态容器、加载骨架屏、错误提示横幅）尚未收录进 `spec.md` §6，先在 `spec.md` §6 补齐该元素行，再使用 `edit` 工具在画面对应元素上添加 `data-anno`（严禁填入未在 §6 定义的标注 ID，或将其他元素的标注贴在无关元素上）
 
 #### 2B. 修改已有页面规范
 
@@ -215,7 +201,7 @@ ls design-styles/ 2>/dev/null
 #### 2C. 创建新的服务规范
 
 1. 提取所有 `service` 类型实现单元
-2. 服务分类——判断类型（API 服务 / 定时任务 / 消息消费者 / 数据管道），参照 `references/service-spec-guide.md` 中的「服务类型差异化指南」确定模板侧重
+2. 服务分类——判断类型（API 服务 / 定时任务 / 消息消费者与事件驱动 / 数据管道 / 复合型），参照 `references/service-spec-guide.md` 中的「服务类型差异化指南」确定模板侧重
 3. 问题澄清——关键疑问及步骤 1.1 标记的 `[待确认: 与 X 冲突]` 使用 `AskUserQuestion` 等待解答
 4. 逐服务设计——为每个服务输出完整规范文档
 5. UML 图绘制——参照 `references/uml-guide.md` 中的「核心业务流程判断标准」，仅为满足条件的核心流程绘制 UML 图；简单 CRUD 或无复杂状态的流程无需绘制
@@ -238,9 +224,10 @@ ls design-styles/ 2>/dev/null
 
 **3.1 全局审阅：** 通读完整文档，确保内部逻辑自洽
 
-**3.2 跨文档一致性（仅在全部实现单元文档均已完成后执行）：**
+**3.2 跨文档一致性（在全部目标实现单元完成初稿与单单元检查后、派发子代理审核前执行）：**
 - 跨文档页面导航引用是否正确
-- 共享业务实体定义是否一致
+- 共享业务实体定义与枚举取值是否一致
+- 页面规范 §7.1 引用的后端能力是否与服务规范的对外能力概要对齐
 - 相同组件在不同文档中的行为是否一致
 
 **3.3 类型特定检查：**
@@ -371,6 +358,15 @@ ls design-styles/ 2>/dev/null
 
 | 场景 | 本技能职责 | design-style-generator 职责 | 衔接方式 |
 |------|-----------|-----------------|---------|
-| **提供视觉依据** | 按风格规范绘制高保真画面，只引用样式表提供的类名 | 产出风格规范 `style-spec.md` 与样式表 `build/tailwind-theme.css` | 按 `view-spec-guide.md` §3.2 在 `spec.md` §1 声明样式表与风格规范，由构建脚本将样式表内嵌进原型 |
+| **提供视觉依据** | 按风格规范绘制高保真画面，只引用样式表提供的类名 | 产出风格规范 `style-spec.md` 与样式表 `build/tailwind-theme.css` | 按 `view-spec-guide.md` §3.2 由构建脚本自动读取 `design-styles/manifest.json` 中的 `active` 风格并将 `build/tailwind-theme.css` 内嵌进原型 |
 | **缺失视觉依据** | 终止画面设计，提示用户先生成风格 | 推导并生成风格目录 | 风格生成后，按 `view-spec-guide.md` §3.1 优先级第 1 条继续 |
 | **补充缺失的样式变量** | 禁止在原型中写死的样式数值 | 在 `tokens.json` 补充 Token 并重跑 `tokens-convert.mjs` | 样式表更新后，重新运行构建脚本同步至原型 |
+
+---
+
+## 交付前底线核验
+
+每次完成规范编写或修订准备交付前，确认满足以下三条底线：
+1. **单单元单规范且边界清晰**：每个实现单元独立成文，只写业务规则、状态流转与对外能力概要，不越界编写具体接口协议或数据库索引实现。
+2. **页面规范通过构建校验且高保真**：`build-view-spec.mjs` 运行结果为 `ok: true`，`prototype.html` 只用视觉依据类名与 `@7xl:/@8xl:/@9xl:` 容器查询，无行内 `style` 与占位假数据。
+3. **完成独立子代理盲审闭环**：全部实现单元均经不带历史上下文的子代理审核，且 🔴 阻塞问题清零。
