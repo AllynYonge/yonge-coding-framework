@@ -58,7 +58,7 @@ description: 通过 pencil MCP 服务（pen.dev）在 .pen 画布上新建或修
 
 ```js
 Print(GetVariables())
-Get(document, (n, c) => { if (c.depth === 1) { Print(n.id, n.type, n.name, c.bounds.width + "x" + c.bounds.height); c.skipChildren(); } })
+Get(document, (n, c) => { if (c.depth === 0 && n.id !== "document") { Print(n.id, n.type, n.name, c.bounds.width + "x" + c.bounds.height); c.skipChildren(); } })
 ```
 
 `get_app_state` 已经列出可复用组件。据此决定：
