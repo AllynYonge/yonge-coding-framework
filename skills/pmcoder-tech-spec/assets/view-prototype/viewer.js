@@ -3,7 +3,7 @@
   const annoById = new Map(data.annotations.map((a) => [a.id, a]));
   const sceneById = new Map(data.scenes.map((s) => [s.id, s]));
   const known = new Set([...data.pages.map((p) => p.id), ...sceneById.keys(), ...Object.keys(data.rules), ...Object.keys(data.events)]);
-  const ID_RE = /(BR-\d+|E-[A-Z]+-\d+|PAGE-\d+(?:-\d+)*(?:@[a-z][a-z0-9-]*)?|待确认)/;
+  const ID_RE = /((?:CAP-\d+\/)?BR-\d+|E-[A-Z]+-\d+|PAGE-\d+(?:-\d+)*(?:@[a-z][a-z0-9-]*)?|待确认)/;
 
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
@@ -43,6 +43,8 @@
   // —— 外框 ——
   const tabProto = h('button', { role: 'tab', 'aria-selected': 'true', onclick: () => setTab('proto') }, '原型');
   const tabDoc = h('button', { role: 'tab', 'aria-selected': 'false', onclick: () => setTab('doc') }, '规范文档');
+  // 「业务方案」标签页：展示上游 proposal.md；没有 proposal.md 时不显示
+  const tabProposal = data.proposalHtml ? h('button', { role: 'tab', 'aria-selected': 'false', onclick: () => setTab('proposal') }, '业务方案') : null;
   const markerToggle = h('button', { class: 'vw-toggle', 'aria-pressed': 'true', onclick: toggleMarkers }, '标注 开');
   const navToggle = h('button', { class: 'vw-toggle', 'aria-pressed': 'true', title: '快捷键 [', onclick: () => toggleSide('nav') }, '导航 开');
   const panelToggle = h('button', { class: 'vw-toggle', 'aria-pressed': 'true', title: '快捷键 ]', onclick: () => toggleSide('panel') }, '说明 开');
@@ -53,10 +55,9 @@
   document.body.prepend(
     h('header', { class: 'vw-top' },
       h('span', { class: 'vw-unit' }, data.unit),
-      h('div', { class: 'vw-tabs', role: 'tablist' }, tabProto, tabDoc),
+      h('div', { class: 'vw-tabs', role: 'tablist' }, tabProto, tabDoc, tabProposal),
       h('div', { class: 'vw-viewports', role: 'group', 'aria-label': '视口宽度' }, ...viewportBtns),
       h('span', { class: 'vw-spacer' }),
-      h('span', { class: 'vw-hint' }, '点击数字查看说明 · Esc 取消选中 · [ ] 收起侧栏'),
       navToggle,
       panelToggle,
       markerToggle,
@@ -126,6 +127,12 @@
   const doc = h('article', { class: 'vw-doc' });
   const toc = h('nav', { class: 'vw-toc', 'aria-label': '文档目录' });
   document.body.append(h('div', { class: 'vw-docwrap' }, toc, doc));
+  const propDoc = h('article', { class: 'vw-doc' });
+  const propToc = h('nav', { class: 'vw-toc', 'aria-label': '业务方案目录' });
+  // 从其他标签页跳到某条规则时显示「返回」按钮，回到跳转前的位置
+  let returnTo = null;
+  const backBtn = h('button', { class: 'vw-back', hidden: '', onclick: goBack }, '');
+  if (data.proposalHtml) document.body.append(h('div', { class: 'vw-propwrap' }, propToc, propDoc, backBtn));
   document.body.dataset.tab = 'proto';
 
   // —— 原型 ——
@@ -180,7 +187,7 @@
     }
     return h('div', { class: 'vw-ref is-rule' },
       h('h4', {}, h('a', { class: 'vw-id', href: `#${id}`, 'data-ref': id }, id), '业务规则'),
-      h('div', { html: data.rules[id] }),
+      data.rules[id] ? h('div', { html: data.rules[id] }) : null,
     );
   }
 
@@ -225,9 +232,9 @@
       class: 'vw-btn',
       onclick: () => {
         closePopover();
-        openDoc(id);
+        openProposal(id);
       },
-    }, '查看文档');
+    }, data.proposalHtml ? '在业务方案中查看' : '查看文档');
 
     popoverEl = h('div', { class: 'vw-popover', role: 'dialog', 'aria-label': `${id} 业务规则`, 'data-rule-id': id },
       h('div', { class: 'vw-popover-head' },
@@ -362,13 +369,50 @@
     docReady = true;
   }
 
-  function setTab(tab) {
+  let proposalReady = false;
+  function buildProposal() {
+    propDoc.innerHTML = data.proposalHtml;
+    for (const hd of propDoc.querySelectorAll('h2, h3')) propToc.append(h('a', { href: `#${hd.id}`, class: hd.tagName === 'H3' ? 'l3' : 'l2', onclick: (e) => { e.preventDefault(); hd.scrollIntoView({ behavior: 'smooth' }); } }, hd.textContent));
+    linkify(propDoc);
+    proposalReady = true;
+  }
+
+  function setTab(tab, { keepReturn = false } = {}) {
     closePopover();
+    if (tab === 'proposal' && !data.proposalHtml) tab = 'doc';
     if (tab === 'doc' && !docReady) buildDoc();
+    if (tab === 'proposal' && !proposalReady) buildProposal();
+    if (!keepReturn) { returnTo = null; backBtn.hidden = true; }
     document.body.dataset.tab = tab;
     tabProto.setAttribute('aria-selected', String(tab === 'proto'));
     tabDoc.setAttribute('aria-selected', String(tab === 'doc'));
+    tabProposal?.setAttribute('aria-selected', String(tab === 'proposal'));
     if (tab === 'proto') requestAnimationFrame(renderMarkers);
+  }
+
+  // 规则编号跳到「业务方案」中对应的 BR 条目；记下来源位置供「返回」使用
+  function openProposal(id) {
+    if (!data.proposalHtml) return openDoc(id);
+    const from = { tab: document.body.dataset.tab, y: window.scrollY };
+    setTab('proposal');
+    const target = document.getElementById(`rule-${id.replace('/', '-')}`);
+    if (!target) return;
+    if (from.tab !== 'proposal') {
+      returnTo = from;
+      backBtn.textContent = `← 返回${from.tab === 'doc' ? '规范文档' : '原型'}`;
+      backBtn.hidden = false;
+    }
+    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    target.classList.remove('vw-flash');
+    void target.offsetWidth;
+    target.classList.add('vw-flash');
+  }
+
+  function goBack() {
+    const to = returnTo;
+    if (!to) return;
+    setTab(to.tab);
+    requestAnimationFrame(() => window.scrollTo({ top: to.y }));
   }
 
   function openDoc(id) {
@@ -393,7 +437,7 @@
     const link = e.target.closest('a[data-ref]');
     if (!link) return;
     const id = link.dataset.ref;
-    if (id.startsWith('BR-')) {
+    if (id.includes('BR-')) {
       cancelHide();
       clearTimeout(popoverTimer);
       popoverTimer = setTimeout(() => {
@@ -406,7 +450,7 @@
     const link = e.target.closest('a[data-ref]');
     if (!link) return;
     const id = link.dataset.ref;
-    if (id.startsWith('BR-')) {
+    if (id.includes('BR-')) {
       clearTimeout(popoverTimer);
       scheduleHide();
     }
@@ -421,6 +465,8 @@
     if (sceneById.has(id)) {
       setTab('proto');
       showScene(id);
+    } else if (data.rules[id]) {
+      openProposal(id);
     } else {
       openDoc(id);
     }

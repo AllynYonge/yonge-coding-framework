@@ -28,12 +28,15 @@ const viewerDir = path.join(here, '..', 'assets', 'view-prototype');
 const argv = process.argv.slice(2);
 const styleArgs = [];
 let unitArg = '';
+// --spec-only：只核对 spec.md 自身与 proposal.md 的引用，不读取也不写入 prototype.html（用于原型绘制前的规范审核阶段）
+let specOnly = false;
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--style' && argv[i + 1]) styleArgs.push(argv[++i]);
+  else if (argv[i] === '--spec-only') specOnly = true;
   else if (!argv[i].startsWith('--') && !unitArg) unitArg = argv[i];
 }
 if (!unitArg) {
-  console.log(JSON.stringify({ ok: false, unit: '', errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: '用法：node build-view-spec.mjs <实现单元目录> [--style <样式表路径或远程URL>]' }], written: false }, null, 2));
+  console.log(JSON.stringify({ ok: false, unit: '', errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: '用法：node build-view-spec.mjs <实现单元目录> [--spec-only] [--style <样式表路径或远程URL>]' }], written: false }, null, 2));
   process.exit(1);
 }
 const unitDir = path.resolve(unitArg);
@@ -45,7 +48,7 @@ const fail = (code, where, message, fix) => errors.push({ code, where, message, 
 
 for (const [file, fix] of [
   [specPath, '先按 references/view-spec-guide.md 写出 spec.md'],
-  [protoPath, '从 assets/view-prototype/template.html 复制一份为 prototype.html 再绘制画面'],
+  ...(specOnly ? [] : [[protoPath, 'spec.md 审核通过后，从 assets/view-prototype/template.html 复制一份为 prototype.html 再绘制画面；审核前请加 --spec-only 只核对 spec.md']]),
 ]) {
   if (!existsSync(file)) {
     console.log(JSON.stringify({ ok: false, unit: path.basename(unitDir), errors: [{ code: 'FILE_MISSING', where: file, message: '文件不存在', fix }], written: false }, null, 2));
@@ -55,7 +58,7 @@ for (const [file, fix] of [
 
 const RE = {
   event: /E-[A-Z]+-\d+/g,
-  rule: /BR-\d+/g,
+  rule: /(?:CAP-\d+\/)?BR-\d+/g,
   page: /^PAGE-\d+(?:-\d+)*$/,
   scene: /^PAGE-\d+(?:-\d+)*@[a-z][a-z0-9-]*$/,
   anno: /^[A-Z][A-Za-z0-9]*(?:\.[a-z][A-Za-z0-9]*)?$/,
@@ -63,25 +66,34 @@ const RE = {
 };
 
 const md = await readFile(specPath, 'utf8');
-const html = await readFile(protoPath, 'utf8');
+const html = specOnly ? '' : await readFile(protoPath, 'utf8');
+// 旧版 7 章模板（含 3.3「状态画面」、第 4 章「业务规则」、第 7 章「操作与时序」）与当前 6 章模板的章节编号不兼容：直接给出迁移提示，不在解析中途崩溃
+if (/^###\s+3\.3\s/m.test(md) || /^##\s+7\.\s/m.test(md)) {
+  console.log(JSON.stringify({ ok: false, unit: path.basename(unitDir), errors: [{ code: 'SPEC_OLD_FORMAT', where: specPath, message: 'spec.md 仍是旧版 7 章结构（含 3.3「状态画面」、第 4 章「业务规则」、第 7 章「操作与时序」）', fix: '按 SKILL.md 步骤 2B 第 1 点询问用户后迁移：删除 2.2「只在页面运行时存在的数据」、3.2「状态流转」、第 4 章「业务规则」，其余章节前移（组件结构与分工 5→4、界面元素 6→5、操作与时序 7→6），规则引用改为 proposal.md 的 CAP-x/BR-xx' }], written: false }, null, 2));
+  process.exit(1);
+}
 const mdTree = unified().use(remarkParse).use(remarkGfm).parse(md);
 
-// 按编号取章节内容：'6' 对应「## 6. xxx」，'3.3' 对应「### 3.3 xxx」
+// 章节编号 → 章名：错误信息统一写成「spec.md 第 N 章「章名」」，不使用裸 §N
+const SEC = { '1': '阅读指引', '2': '页面数据需求', '3': '状态模型', '3.1': '状态取值', '3.2': '状态画面', '4': '组件结构与分工', '5': '界面元素', '6': '操作与时序', '6.1': '用户操作', '6.2': '页面生命周期与系统事件' };
+const sec = (num) => `spec.md ${num.includes('.') ? `第 ${num} 节` : `第 ${num} 章`}「${SEC[num]}」`;
+// 按编号取章节内容：'6' 对应「## 6. xxx」，'3.2' 对应「### 3.2 xxx」
 function section(num) {
   const depth = num.includes('.') ? 3 : 2;
   const head = new RegExp(`^${num.replace('.', '\\.')}[.\\s]`);
   const kids = mdTree.children;
   const start = kids.findIndex((n) => n.type === 'heading' && n.depth === depth && head.test(mdText(n).trim()));
   if (start < 0) {
-    fail('SECTION_MISSING', `spec.md §${num}`, `找不到 ${'#'.repeat(depth)} ${num} 章节`, '按 view-spec 模板补齐章节标题，标题编号必须保留');
+    fail('SECTION_MISSING', sec(num), `找不到以「${'#'.repeat(depth)} ${num}」开头的「${SEC[num]}」标题`, '按 view-spec 模板补齐章节标题，标题编号必须保留');
     return [];
   }
   const end = kids.findIndex((n, i) => i > start && n.type === 'heading' && n.depth <= depth);
   return kids.slice(start + 1, end < 0 ? undefined : end);
 }
 
+// 单元格不存在（必需列缺失）时返回空串，让 requireCols 记录的 COLUMN_MISSING 能正常输出，而不是在这里崩溃
 const cellHtml = (cell) =>
-  toHtml(toHast({ type: 'root', children: cell.children }, { allowDangerousHtml: true }), { allowDangerousHtml: true }).trim();
+  !cell ? '' : toHtml(toHast({ type: 'root', children: cell.children }, { allowDangerousHtml: true }), { allowDangerousHtml: true }).trim();
 
 function tables(num, nodes = section(num)) {
   return nodes
@@ -100,7 +112,7 @@ function tables(num, nodes = section(num)) {
 
 function requireCols(rows, num, names) {
   const cols = rows[0]?.cols ?? [];
-  for (const n of names) if (!cols.includes(n)) fail('COLUMN_MISSING', `spec.md §${num}`, `表格缺少「${n}」列`, `表头必须包含：${names.join('、')}`);
+  for (const n of names) if (!cols.includes(n)) fail('COLUMN_MISSING', sec(num), `表格缺少「${n}」列`, `表头必须包含：${names.join('、')}`);
   return names.every((n) => cols.includes(n));
 }
 
@@ -108,52 +120,78 @@ function requireCols(rows, num, names) {
 const extraFields = (row, skip) =>
   row.cols.filter((c) => !skip.includes(c) && !['', '—', '-'].includes(row.text(c))).map((c) => [c, cellHtml(row.cell(c))]);
 
-// §1 页面清单；§2 页面数据需求
+// 阅读指引章的页面清单；页面数据需求章
 const sec1 = section('1');
 section('2');
 const pageRows = tables('1', sec1)[0] ?? [];
 const pages = pageRows.filter((r) => RE.page.test(r.key)).map((r) => ({ id: r.key, name: r.text('名称') }));
 
-// §3.1 状态枚举的全部取值；§3.2 状态流转；§3.3 状态画面
+// 状态取值节的全部枚举值；状态画面节
 const enumValues = tables('3.1').flatMap((rows) => rows.map((r) => r.key.replace(/`/g, '')));
-section('3.2');
-const sceneRows = tables('3.3')[0] ?? [];
-requireCols(sceneRows, '3.3', ['画面', '名称', '展示的状态']);
+const sceneRows = tables('3.2')[0] ?? [];
+requireCols(sceneRows, '3.2', ['画面', '名称', '展示的状态']);
 const scenes = sceneRows.map((r) => ({ id: r.key, page: r.key.split('@')[0], title: r.text('名称'), states: cellHtml(r.cell('展示的状态')) }));
 // 「展示的状态」列中用行内代码写出的枚举值
 const shownStates = new Set();
 for (const r of sceneRows) if (r.cell('展示的状态')) visit(r.cell('展示的状态'), 'inlineCode', (n) => shownStates.add(n.value));
 
-// §4 业务规则
-const ruleRows = tables('4')[0] ?? [];
-const rules = Object.fromEntries(ruleRows.filter((r) => /^BR-\d+$/.test(r.key)).map((r) => [r.key, cellHtml(r.cell('规则'))]));
+// 自动从同变更目录的上游 ../../proposal.md 提取 CAP-x/BR-xx 规则内容（若存在），供查看器展示与引用核对
+const rules = {};
+const proposalPath = path.resolve(unitDir, '..', '..', 'proposal.md');
+let hasProposalRules = false;
+if (existsSync(proposalPath)) {
+  try {
+    const propMd = await readFile(proposalPath, 'utf8');
+    let curCap = '';
+    for (const line of propMd.split(/\r?\n/)) {
+      const capMatch = line.match(/^###\s+(CAP-\d+)/);
+      if (capMatch) {
+        curCap = capMatch[1];
+        continue;
+      }
+      if (curCap) {
+        const brMatch = line.match(/^\s*-\s*(BR-\d+)[：:]\s*(.+)$/);
+        if (brMatch) {
+          const inlineHtml = String(
+            await unified().use(remarkParse).use(remarkGfm).use(remarkRehype, { allowDangerousHtml: true }).use(rehypeStringify, { allowDangerousHtml: true }).process(brMatch[2].trim()),
+          ).trim();
+          rules[`${curCap}/${brMatch[1]}`] = inlineHtml;
+        }
+      }
+    }
+    hasProposalRules = Object.keys(rules).length > 0;
+  } catch (e) {
+    // proposal.md 不存在或解析失败时不影响构建，仅不进行规则引用核对
+  }
+}
 
-// §5 组件树：根节点行与缩进子组件行的 PascalCase 标识符是组件名，其余行是说明
-const tree = section('5').find((n) => n.type === 'code')?.value ?? '';
+// 组件结构与分工章的组件树：根节点行与缩进子组件行的 PascalCase 标识符是组件名，其余行是说明
+const tree = section('4').find((n) => n.type === 'code')?.value ?? '';
 const components = new Set(tree.split('\n').map((l) => l.match(/^(?:[│├└─\s])*([A-Z][A-Za-z0-9]*)/)?.[1]).filter(Boolean));
-if (!components.size) fail('COMPONENT_TREE_MISSING', 'spec.md §5', '§5 没有组件树代码块', '在 §5 写一个代码块，每行以组件名开头');
+if (!components.size) fail('COMPONENT_TREE_MISSING', sec('4'), '没有组件树代码块', '在「组件结构与分工」章写一个代码块，每行以组件名开头');
 
-// §7.1 用户操作；§7.2 页面生命周期与系统事件
-const opRows = tables('7.1')[0] ?? [];
-section('7.2');
-requireCols(opRows, '7.1', ['事件', '操作']);
+// 操作与时序章：用户操作表；页面生命周期与系统事件节
+const opRows = tables('6.1')[0] ?? [];
+section('6.2');
+requireCols(opRows, '6.1', ['事件', '操作']);
 const events = {};
 for (const r of opRows) {
   const ids = r.key.match(RE.event) ?? [];
-  if (!ids.length) fail('EVENT_ID_INVALID', `spec.md §7.1「${r.key}」`, '「事件」列没有合法的事件编号', '事件编号格式为 E-组件缩写-两位序号，例如 E-ESM-05');
+  if (!ids.length) fail('EVENT_ID_INVALID', `${sec('6.1')}「${r.key}」`, '「事件」列没有合法的事件编号', '事件编号格式为 E-组件缩写-两位序号，例如 E-ESM-05');
   for (const id of ids) events[id] = { title: r.text('操作'), fields: extraFields(r, ['事件', '操作']) };
 }
 
-// §6 界面元素表
-const annoRows = tables('6')[0] ?? [];
-requireCols(annoRows, '6', ['标注', '元素', '操作', '规则']);
+// 界面元素章的表格
+const annoRows = tables('5')[0] ?? [];
+const ruleColName = annoRows[0]?.cols.includes('关联规则') ? '关联规则' : '规则';
+requireCols(annoRows, '5', ['标注', '元素', '操作', ruleColName]);
 const annotations = annoRows.map((r, i) => ({
   id: r.key,
   n: i + 1,
   element: r.text('元素'),
-  fields: extraFields(r, ['标注', '元素', '操作', '规则']),
+  fields: extraFields(r, ['标注', '元素', '操作', ruleColName]),
   actions: r.text('操作').match(RE.event) ?? [],
-  rules: r.text('规则').match(RE.rule) ?? [],
+  rules: r.text(ruleColName).match(RE.rule) ?? [],
 }));
 
 // —— 视觉依据样式 ——
@@ -200,7 +238,7 @@ const visualRefs = await (async () => {
   return found ? [found] : [];
 })();
 if (!visualRefs.length) {
-  fail('VISUAL_SOURCE_MISSING', projectRoot ?? unitDir, '找不到可用的视觉依据样式表', '按 view-spec-guide §3.1 先用 design-style-generator 生成风格（产出 design-styles/manifest.json 与 build/tailwind-theme.css），或在项目中提供全局样式入口，或通过 --style <样式表路径或远程URL> 显式指定');
+  fail('VISUAL_SOURCE_MISSING', projectRoot ?? unitDir, '找不到可用的视觉依据样式表', '按 view-spec-guide.md 的「视觉依据规范」节先用 design-style-generator 生成风格（产出 design-styles/manifest.json 与 build/tailwind-theme.css），或在项目中提供全局样式入口，或通过 --style <样式表路径或远程URL> 显式指定');
 }
 const remoteSheets = visualRefs.filter((r) => REMOTE.test(r));
 const visualCss = [];
@@ -227,7 +265,7 @@ for (const ref of visualRefs.filter((r) => !REMOTE.test(r))) {
       remoteSheets.push(uri);
       at.remove();
     } else if (at.name === 'source') at.remove(); // 只影响 Tailwind 扫描源码的范围，与画面无关
-    else if (['plugin', 'config', 'tailwind'].includes(at.name)) fail('VISUAL_UNSUPPORTED', where, `原型中的 Tailwind v4 浏览器运行时不能执行 @${at.name} ${at.params}`, '按 view-spec-guide §3.2 另建原型专用适配样式表作为样式资产：导入兼容部分，把主题改写为 @theme，插件或组件库样式改写为普通 CSS');
+    else if (['plugin', 'config', 'tailwind'].includes(at.name)) fail('VISUAL_UNSUPPORTED', where, `原型中的 Tailwind v4 浏览器运行时不能执行 @${at.name} ${at.params}`, '按 view-spec-guide.md 的「样式表加载与构建规则」另建原型专用适配样式表作为样式资产：导入兼容部分，把主题改写为 @theme，插件或组件库样式改写为普通 CSS');
   });
   result.root.walkDecls((d) => {
     for (const [, u] of d.value.matchAll(/url\(\s*['"]?([^'")]+)/g)) {
@@ -239,7 +277,7 @@ for (const ref of visualRefs.filter((r) => !REMOTE.test(r))) {
 
 // —— 核对 ——
 const htmlTree = unified().use(rehypeParse).parse(html);
-if (select('#wireframe-style', htmlTree)) fail('PROTOTYPE_OLD_FORMAT', 'prototype.html', '原型是旧版灰度线框（含 #wireframe-style）', '按 SKILL.md 步骤 2B 第 1 点询问用户是否转换为新格式；确认后从 assets/view-prototype/template.html 重新复制并按视觉依据重画画面');
+if (!specOnly && select('#wireframe-style', htmlTree)) fail('PROTOTYPE_OLD_FORMAT', 'prototype.html', '原型是旧版灰度线框（含 #wireframe-style）', '按 SKILL.md 步骤 2B 第 1 点询问用户是否转换为新格式；确认后从 assets/view-prototype/template.html 重新复制并按视觉依据重画画面');
 const sceneEls = selectAll('[data-scene]', htmlTree);
 const htmlScenes = new Set(sceneEls.map((n) => n.properties.dataScene));
 const htmlAnnos = new Set(selectAll('[data-anno]', htmlTree).map((n) => n.properties.dataAnno));
@@ -247,27 +285,27 @@ const specAnnos = new Set(annotations.map((a) => a.id));
 const pageIds = new Set(pages.map((p) => p.id));
 
 for (const a of annotations) {
-  const where = `spec.md §6「${a.id}」`;
+  const where = `${sec('5')}「${a.id}」`;
   if (!RE.anno.test(a.id)) fail('ANNO_ID_INVALID', where, '标注编号格式不合法', '格式为「组件名」或「组件名.元素键」，元素键用小驼峰');
-  if (!components.has(a.id.split('.')[0])) fail('ANNO_UNKNOWN_COMPONENT', where, `组件 ${a.id.split('.')[0]} 不在 §5 组件树中`, '修正标注编号的组件名，或在组件树中补上该组件');
-  if (!htmlAnnos.has(a.id)) fail('ANNO_MISSING_IN_HTML', where, '原型中没有 data-anno 为该编号的元素', `在 prototype.html 对应元素上加 data-anno="${a.id}"`);
-  for (const e of a.actions) if (!events[e]) fail('REF_UNKNOWN_EVENT', where, `引用的 ${e} 不在 §7.1 中`, `在 §7.1 补上 ${e}，或修正引用`);
-  for (const b of a.rules) if (!rules[b]) fail('REF_UNKNOWN_RULE', where, `引用的 ${b} 不在 §4 中`, `在 §4 补上 ${b}，或修正引用`);
+  if (!components.has(a.id.split('.')[0])) fail('ANNO_UNKNOWN_COMPONENT', where, `组件 ${a.id.split('.')[0]} 不在「组件结构与分工」章的组件树中`, '修正标注编号的组件名，或在该组件树中补上该组件');
+  if (!specOnly && !htmlAnnos.has(a.id)) fail('ANNO_MISSING_IN_HTML', where, '原型中没有 data-anno 为该编号的元素', `在 prototype.html 对应元素上加 data-anno="${a.id}"`);
+  for (const e of a.actions) if (!events[e]) fail('REF_UNKNOWN_EVENT', where, `引用的 ${e} 不在「用户操作」表中`, `在「用户操作」表补上 ${e}，或修正引用`);
+  if (hasProposalRules) for (const b of a.rules) if (!rules[b]) fail('REF_UNKNOWN_RULE', where, `引用的 ${b} 不在上游 proposal.md 中`, `核对 proposal.md 第四章对应的 CAP-x/BR-xx 编号，或修正引用`);
 }
-for (const id of htmlAnnos) if (!specAnnos.has(id)) fail('ANNO_MISSING_IN_SPEC', `prototype.html data-anno="${id}"`, '§6 界面元素表没有这个标注', '在 §6 补一行，或删除该 data-anno');
+for (const id of htmlAnnos) if (!specAnnos.has(id)) fail('ANNO_MISSING_IN_SPEC', `prototype.html data-anno="${id}"`, '「界面元素」章的表格没有这个标注', '在「界面元素」章补一行，或删除该 data-anno');
 
 const referenced = new Set(annotations.flatMap((a) => a.actions));
-for (const id of Object.keys(events)) if (!referenced.has(id)) fail('EVENT_UNREFERENCED', `spec.md §7.1「${id}」`, '没有任何界面元素触发这个操作', `在 §6 触发它的元素行「操作」列写上 ${id}；系统触发的事件写到 §7.2`);
-for (const [id, e] of Object.entries(events)) for (const b of e.fields.map((f) => f[1]).join(' ').match(RE.rule) ?? []) if (!rules[b]) fail('REF_UNKNOWN_RULE', `spec.md §7.1「${id}」`, `引用的 ${b} 不在 §4 中`, `在 §4 补上 ${b}，或修正引用`);
+for (const id of Object.keys(events)) if (!referenced.has(id)) fail('EVENT_UNREFERENCED', `${sec('6.1')}「${id}」`, '没有任何界面元素触发这个操作', `在「界面元素」章触发它的元素行「操作」列写上 ${id}；系统触发的事件写到「页面生命周期与系统事件」节`);
+if (hasProposalRules) for (const [id, e] of Object.entries(events)) for (const b of e.fields.map((f) => f[1]).join(' ').match(RE.rule) ?? []) if (!rules[b]) fail('REF_UNKNOWN_RULE', `${sec('6.1')}「${id}」`, `引用的 ${b} 不在上游 proposal.md 中`, `核对 proposal.md 第四章对应的 CAP-x/BR-xx 编号，或修正引用`);
 
 for (const s of scenes) {
-  const where = `spec.md §3.3「${s.id}」`;
+  const where = `${sec('3.2')}「${s.id}」`;
   if (!RE.scene.test(s.id)) fail('SCENE_ID_INVALID', where, '画面编号格式不合法', '格式为「页面编号@状态键」，例如 PAGE-001@rendering');
-  if (!pageIds.has(s.page)) fail('SCENE_UNKNOWN_PAGE', where, `页面 ${s.page} 不在 §1 页面清单中`, '修正画面编号，或在 §1 补上该页面');
-  if (!htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, '原型中没有该画面', `在 prototype.html 加 <section class="scene" data-scene="${s.id}">`);
+  if (!pageIds.has(s.page)) fail('SCENE_UNKNOWN_PAGE', where, `页面 ${s.page} 不在「阅读指引」章的页面清单中`, '修正画面编号，或在「阅读指引」章补上该页面');
+  if (!specOnly && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, '原型中没有该画面', `在 prototype.html 加 <section class="scene" data-scene="${s.id}">`);
 }
-for (const id of htmlScenes) if (!scenes.some((s) => s.id === id)) fail('SCENE_MISSING_IN_SPEC', `prototype.html data-scene="${id}"`, '§3.3 状态画面清单没有这个画面', '在 §3.3 补一行，或删除该画面');
-for (const v of enumValues) if (!shownStates.has(v)) fail('STATE_NOT_SHOWN', `spec.md §3.1「${v}」`, '没有任何状态画面展示这个取值', '在 §3.3 某个画面的「展示的状态」中用行内代码写出该取值，并在原型中画出');
+for (const id of htmlScenes) if (!scenes.some((s) => s.id === id)) fail('SCENE_MISSING_IN_SPEC', `prototype.html data-scene="${id}"`, '「状态画面」表没有这个画面', '在「状态画面」表补一行，或删除该画面');
+for (const v of enumValues) if (!shownStates.has(v)) fail('STATE_NOT_SHOWN', `${sec('3.1')}「${v}」`, '没有任何状态画面展示这个取值', '在「状态画面」表某个画面的「展示的状态」中用行内代码写出该取值，并在原型中画出');
 for (const el of sceneEls) {
   const sceneWhere = `prototype.html data-scene="${el.properties.dataScene}"`;
   const annos = selectAll('[data-anno]', el).map((n) => n.properties.dataAnno);
@@ -284,8 +322,18 @@ for (const el of sceneEls) {
   });
 }
 
+const viewerScript = specOnly ? '' : await readFile(path.join(viewerDir, 'viewer.js'), 'utf8');
+if (!specOnly) {
+  try {
+    new Function(viewerScript);
+  } catch (e) {
+    fail('VIEWER_SCRIPT_SYNTAX_ERROR', 'assets/view-prototype/viewer.js', `查看器脚本语法错误：${e.message}`, '修复 assets/view-prototype/viewer.js 中的 JavaScript 语法错误');
+  }
+}
+
 const report = {
   ok: errors.length === 0,
+  mode: specOnly ? 'spec-only' : 'build',
   unit: path.basename(unitDir),
   stats: { pages: pages.length, scenes: scenes.length, annotations: annotations.length, events: Object.keys(events).length, rules: Object.keys(rules).length },
   errors,
@@ -295,9 +343,20 @@ if (errors.length) {
   console.log(JSON.stringify(report, null, 2));
   process.exit(1);
 }
+if (specOnly) {
+  console.log(JSON.stringify(report, null, 2));
+  process.exit(0);
+}
 
 // —— 生成 ——
 const known = new Set([...pageIds, ...scenes.map((s) => s.id), ...Object.keys(rules), ...Object.keys(events), ...specAnnos]);
+// 表格外包一层可横向滚动的容器，列内容过宽时不再撑破文档卡片
+const wrapTables = () => (tree) => {
+  visit(tree, 'element', (node, index, parent) => {
+    if (node.tagName !== 'table' || !parent || parent.properties?.className?.includes('vw-table-wrap')) return;
+    parent.children[index] = { type: 'element', tagName: 'div', properties: { className: ['vw-table-wrap'] }, children: [node] };
+  });
+};
 // 给文档中以编号开头的表格行加锚点，供查看器从标注跳转到文档
 const rowAnchors = () => (tree) => {
   const used = new Set();
@@ -313,10 +372,31 @@ const rowAnchors = () => (tree) => {
   });
 };
 const docHtml = String(
-  await unified().use(remarkParse).use(remarkGfm).use(remarkRehype, { allowDangerousHtml: true }).use(rehypeSlug).use(rowAnchors).use(rehypeStringify, { allowDangerousHtml: true }).process(md),
+  await unified().use(remarkParse).use(remarkGfm).use(remarkRehype, { allowDangerousHtml: true }).use(rehypeSlug).use(rowAnchors).use(wrapTables).use(rehypeStringify, { allowDangerousHtml: true }).process(md),
 );
 
-const payload = { unit: report.unit, pages, scenes, annotations, events, rules, docHtml };
+// 上游 proposal.md 渲染为「业务方案」标签页：给第四章各 CAP 小节下的 BR 列表项加锚点 rule-CAP-x-BR-yy，供规则链接跳转
+const ruleAnchors = () => (tree) => {
+  let cap = '';
+  visit(tree, 'element', (node) => {
+    if (/^h[1-6]$/.test(node.tagName)) {
+      const m = hastText(node).trim().match(/^(CAP-\d+)/);
+      if (node.tagName === 'h3') cap = m ? m[1] : '';
+      else if (/^h[12]$/.test(node.tagName)) cap = '';
+      return;
+    }
+    if (node.tagName !== 'li' || !cap) return;
+    const br = hastText(node).trim().match(/^(BR-\d+)[：:]/);
+    if (br && rules[`${cap}/${br[1]}`]) node.properties.id = `rule-${cap}-${br[1]}`;
+  });
+};
+const proposalHtml = existsSync(proposalPath)
+  ? String(
+      await unified().use(remarkParse).use(remarkGfm).use(remarkRehype, { allowDangerousHtml: true }).use(rehypeSlug).use(ruleAnchors).use(wrapTables).use(rehypeStringify, { allowDangerousHtml: true }).process(await readFile(proposalPath, 'utf8')),
+    )
+  : null;
+
+const payload = { unit: report.unit, pages, scenes, annotations, events, rules, docHtml, proposalHtml };
 const fill = (id, text) => {
   const node = select(`#${id}`, htmlTree);
   if (!node) throw new Error(`prototype.html 缺少 id="${id}" 的元素；从模板复制该元素`);
@@ -328,7 +408,7 @@ const require = createRequire(import.meta.url);
 const preflight = scopeRules(postcss.parse(await readFile(require.resolve('tailwindcss/preflight.css'), 'utf8')));
 fill('scene-fonts', [...new Set(remoteSheets)].map((u) => `@import url("${u}");`).join('\n'));
 fill('scene-style', [await readFile(path.join(viewerDir, 'scene.css'), 'utf8'), `@layer base {\n${preflight}\n}`, ...visualCss].join('\n\n'));
-fill('viewer-script', await readFile(path.join(viewerDir, 'viewer.js'), 'utf8'));
+fill('viewer-script', viewerScript);
 fill('spec-data', JSON.stringify(payload).replace(/</g, '\\u003c'));
 await writeFile(protoPath, toHtml(htmlTree, { allowDangerousHtml: true }));
 

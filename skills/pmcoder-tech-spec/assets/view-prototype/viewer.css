@@ -39,11 +39,11 @@ mark.vw-open { background: var(--open-soft); color: var(--open); border-radius: 
 .vw-tabs button { border: 0; background: none; padding: 5px 14px; border-radius: 6px; cursor: pointer; color: var(--muted); }
 .vw-tabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 .vw-spacer { flex: 1; }
-.vw-hint { color: var(--muted); font-size: 12px; }
 .vw-toggle { border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
 .vw-toggle[aria-pressed="false"] { color: var(--muted); }
 
-body[data-tab="doc"] .vw-shell, body[data-tab="proto"] .vw-docwrap { display: none; }
+body[data-tab="doc"] .vw-shell, body[data-tab="proposal"] .vw-shell,
+body:not([data-tab="doc"]) .vw-docwrap, body:not([data-tab="proposal"]) .vw-propwrap { display: none; }
 
 .vw-shell { position: relative; display: grid; grid-template-columns: 232px minmax(0, 1fr) 380px; height: calc(100vh - 52px); transition: grid-template-columns 0.2s ease; }
 body.vw-hide-nav .vw-shell { grid-template-columns: 0 minmax(0, 1fr) 380px; }
@@ -175,7 +175,7 @@ body.vw-hide-markers .vw-marker { display: none; }
 .vw-ref h4 { margin: 0 0 6px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
 .vw-ref.is-rule { border-style: dashed; }
 
-.vw-docwrap { display: grid; grid-template-columns: 240px minmax(0, 1040px); justify-content: center; gap: 24px; padding: 24px; }
+.vw-docwrap, .vw-propwrap { display: grid; grid-template-columns: 240px minmax(0, 1040px); justify-content: center; gap: 24px; padding: 24px; }
 .vw-toc { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 100px); overflow: auto; font-size: 13px; }
 .vw-toc a { display: block; padding: 3px 8px; color: var(--muted); text-decoration: none; border-radius: 4px; }
 .vw-toc a:hover { background: var(--paper); color: var(--ink); }
@@ -184,7 +184,13 @@ body.vw-hide-markers .vw-marker { display: none; }
 .vw-doc h1 { font-size: 24px; margin-top: 0; }
 .vw-doc h2 { font-size: 19px; margin-top: 40px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .vw-doc h3 { font-size: 15px; margin-top: 28px; }
-.vw-doc table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+/* 表格放进可横向滚动的容器：列内容过宽时在容器内滚动，不撑破文档卡片 */
+.vw-table-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--line); border-radius: 6px; }
+.vw-doc table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.vw-doc .vw-table-wrap table { border-style: hidden; }
+/* 每列保留可读的最小宽度；列数多或含不可换行的长编号时表格变宽，由外层容器横向滚动 */
+.vw-doc td { min-width: 120px; }
+.vw-doc td:nth-child(n+4) { min-width: 160px; }
 .vw-doc th, .vw-doc td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
 .vw-doc th { background: var(--fill); font-weight: 600; white-space: nowrap; }
 .vw-doc pre { background: var(--fill); padding: 12px 16px; border-radius: 6px; overflow: auto; font-size: 12.5px; line-height: 1.5; }
@@ -192,7 +198,16 @@ body.vw-hide-markers .vw-marker { display: none; }
 .vw-doc blockquote { margin: 12px 0; padding: 4px 14px; border-left: 3px solid var(--line); color: var(--muted); }
 .vw-doc tr[data-anno-row] td:first-child { white-space: nowrap; }
 .vw-goto { margin-left: 6px; border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 12px; padding: 0; }
-.vw-flash { animation: vw-flash 1.8s ease-out; }
+.vw-flash { animation: vw-flash 3s ease-out; border-radius: 4px; }
+.vw-propwrap li[id^="rule-"] { scroll-margin-top: 80px; }
+.vw-back {
+  position: fixed; right: 24px; bottom: 24px; z-index: 40;
+  border: 1px solid var(--line); background: var(--paper); color: var(--accent);
+  border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+.vw-back[hidden] { display: none; }
+.vw-back:hover { background: var(--accent-soft); }
 @keyframes vw-flash { from { background: #fff2b3; } to { background: transparent; } }
 
 @media (prefers-reduced-motion: reduce) {

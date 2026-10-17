@@ -25,8 +25,8 @@
 |------|------|-----------|
 | **上游** | `pmcoder-prd-design` | 输入：业务与方案设计文档（含实现单元拆解和架构概要） |
 | **本技能产出** | `pmcoder-tech-spec` | 输出：技术实现规范文档（页面规范为 `spec.md` + `prototype.html`；服务规范为 `spec.md`） |
-| **下游** | `pmcoder-data-model` | 输入：页面规范 §2 页面数据需求、服务规范；输出：数据模型规约 |
-| **下游** | `pmcoder-interface-design` | 输入：页面规范 §7 操作与时序、服务规范 + 数据模型；输出：接口规约 |
+| **下游** | `pmcoder-data-model` | 输入：页面规范「页面数据需求」章、服务规范；输出：数据模型规约 |
+| **下游** | `pmcoder-interface-design` | 输入：页面规范「操作与时序」章、服务规范 + 数据模型；输出：接口规约 |
 | **下游** | `pmcoder-writing-testcase` | 输入：页面规范与服务规范；输出：测试用例规约 |
 | **下游** | `pmcoder-writing-plans` | 输入：规范文档集；输出：实现计划/任务清单 |
 | **下游** | `openspec-archive-change` | 输入：`spec.md` 与 `prototype.html`；输出：同步至 `openspec/specs/features/{module}/` 下的规范与 `ui-wireframe.md` 原型索引 |
