@@ -152,10 +152,10 @@ flowchart TB
 
 1. **记录起点（Record base）** — 记下本组第一个任务开始前的提交，作为组审查的 `BASE_SHA`
 2. 对组内每个任务（或一批并行任务）：
-   1. **派发实施者（Dispatch implementer）** (`./implementer-prompt.md`) 提供完整任务文本 + openspec 上下文
+   1. **派发实施者（Dispatch implementer）** (`./implementer-prompt.md`) — 按 `Model Selection` 章节模型表选择适配模型，提供完整任务文本 + openspec 上下文
    2. **处理实施者问题（Handle implementer questions）** — 清晰地回答，如果需要提供额外的上下文
    3. **标记完成（Mark complete）** — 实施者报告 DONE 后，同时更新 TodoWrite 和任务文件中的复选框切换 (`- [ ]` → `- [x]`)
-3. **派发代码质量审查员（Dispatch code quality reviewer）** (`./code-quality-reviewer-prompt.md`) — 本组全部任务完成后，审查 `BASE_SHA..HEAD` 范围内的改动，以本组全部任务文本作为要求
+3. **派发代码质量审查员（Dispatch code quality reviewer）** (`./code-quality-reviewer-prompt.md`) — 本组全部任务完成后，按 `Model Selection` 章节模型表指定审查模型，审查 `BASE_SHA..HEAD` 范围内的改动，以本组全部任务文本作为要求
 4. **处理审查问题（Handle review issues）** — 没有 Critical 和 Important 问题即为通过，不以审查员的合并结论为准。Minor 问题记入待办清单，留给 Step 4 的最终审查，不触发修复。存在 Critical 或 Important 问题时，派发实施者子代理按问题清单修复。复审只提供上一轮的问题清单和修复提交的 diff，由审查员逐条确认。修复 2 轮后仍未通过，暂停并按 `./references/openspec-workflow.md` 第 7 节向用户报告剩余问题
 
 ## Step 4: Post-Completion
@@ -168,11 +168,15 @@ flowchart TB
 
 ## Model Selection
 
-使用能够处理每个角色的最低性能模型，以节省成本并提高速度。
+每次派发子代理时，根据子代理角色与任务特征对照下表显式指定 `model` 参数，避免依赖会话默认模型：
 
-- **机械性实施任务（Mechanical implementation tasks）**（隔离的函数、清晰的规范、1-2个文件）：使用快速、便宜的模型。
-- **集成和判断任务（Integration and judgment tasks）**（多文件协调、模式匹配、调试）：使用标准模型。
-- **架构、设计和审查任务（Architecture, design, and review tasks）**：使用性能最强的可用模型。
+| 任务场景                       | 判定依据                                                                 | 推荐模型                      |
+| :-------------------------- | :-------------------------------------------------------------------- | :------------------------- |
+| **配置、脚手架与机械性修改**（实施子代理）    | 项目初始化、配置文件、常量与类型定义、文档澄清同步，或规范明确且无复杂分支的 1–2 个文件修改                     | `cpa/deepseek-v4.1-flash` |
+| **常规业务实现与自动化测试**（实施子代理）    | 单模块服务逻辑、数据模型与存储层、接口端点实现、公共工具函数、单元测试与接口集成测试编写                         | `cpa/deepseek-v4.1-flash` |
+| **前端界面开发与页面设计还原**（实施子代理）   | 页面与组件结构实现、交互状态绑定、对照 `prototype.html` 调整布局与样式的设计还原任务、前端端到端测试          | `cpa/gemini-4-argon`      |
+| **跨模块集成、复杂调试与受阻升级**（实施子代理） | 前后端全链路联调、多文件状态协同、并发与事务边界处理、审查重难点问题修复，以及低阶模型回报 `BLOCKED`（需更强推理）后的升级重派 | `cpa/gpt-6.1-sol`         |
+| **代码质量审查**（审查子代理）          | Step 3 每个任务组完成后的组级代码质量审查、修复后复审，以及 Step 4 的全量最终代码审查                   | `cpa/claude-opus-5-5`     |
 
 ## Handling Implementer Status
 
