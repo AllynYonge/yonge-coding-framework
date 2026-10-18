@@ -155,8 +155,8 @@ design-styles/
 
 | 产物 | 第 3 步已做 | 本步补做 |
 |---|---|---|
-| pencil `ui-guidelines.pen` | Screens、Flows（含变量），只覆盖最核心那种框架 | Overview、Components、Frameworks；其余每种框架各补一张屏幕；把全部 Screens 与 Flows 里的控件换成组件实例 |
-| 网页 `ui-guidelines.html` | Screens、Flows，只覆盖最核心那种框架 | 页头、Overview、Components、Frameworks；其余每种框架各补一张屏幕 |
+| pencil `ui-guidelines.pen` | Screens、Flows（含变量），只覆盖最核心那种框架 | Overview、Components、Cases、Frameworks；其余每种框架各补一张屏幕；把全部 Cases、Screens 与 Flows 里的控件换成组件实例 |
+| 网页 `ui-guidelines.html` | Screens、Flows，只覆盖最核心那种框架 | 页头、Overview、Components、Cases、Frameworks；其余每种框架各补一张屏幕 |
 | 两个使用方共同 | 草稿 `tokens.json` | 定稿规范 `style-spec.md` 与 `tokens.json`、`build/` 产物、`USAGE.md` |
 
 **次要框架补屏幕**：第 3 步只做出了最核心那种框架的真实高保真屏幕。本步按第 3 步同样的质量标准，为规范第 1 节里的**其余每种框架各补一张屏幕**——用同一份示例内容填充，通常取该框架最主要的一个使用场景。补完后 Screens 区里每种框架至少有一个屏幕实例（核心那种可以有多个），框架清单里没有任何一种是没有屏幕验证的。
@@ -204,7 +204,7 @@ design-styles/
   当用户提出宏观视觉调整要求（如"背景太深"、"线框太多"、"选中样式换掉"、"过于扁平"、"顶部增加 Logo"），或对现有视觉表现整体不满时：
   1. **第一步（在 Screens 中调整）**：改动仅在具体屏幕实例（Pencil 的 `Screens` frame 或网页展示页的代表屏）中进行，保持业务内容与流程步骤不变，聚焦调整布局骨架、组件形态、质感、色彩方式与 tokens。
   2. **第二步（停下等待确认）**：导出 Screens 的原尺寸高清截图给用户检视，对照用户的修改要求逐项说明改动点。**必须在此停下，等待用户明确表示满意后再继续下一步**。用户有微调意见时，继续在 Screens 中调整并再次导出确认。
-  3. **第三步（反哺并全量同步）**：用户满意后，以定稿的 Screens 为唯一视觉依据，提取新规则与数值写回 `style-spec.md` 和 `tokens.json`，在规范末尾「修改记录」追加记录，运行转换脚本 `node <skill-dir>/scripts/tokens-convert.mjs design-styles/<slug>`，全量同步更新 `Components`、`Flows`、`Frameworks`、`Overview` 及网页展示页等全部下游产物。
+  3. **第三步（反哺并全量同步）**：用户满意后，以定稿的 Screens 为唯一视觉依据，提取新规则与数值写回 `style-spec.md` 和 `tokens.json`，在规范末尾「修改记录」追加记录，运行转换脚本 `node <skill-dir>/scripts/tokens-convert.mjs design-styles/<slug>`，全量同步更新 `Components`、`Cases`、`Flows`、`Frameworks`、`Overview` 及网页展示页等全部下游产物。
 
 - **场景 B：具体组件专项调整（Components 先行）**：
   当用户针对具体组件提出形态调整（尤其是 **Screens 中未出现或未展示的组件**，如弹窗 Dialog、抽屉 Drawer、气泡 Popover、下拉展开态、复杂选择器等），或用户明确指示“直接改 Components / 组件库”时：
