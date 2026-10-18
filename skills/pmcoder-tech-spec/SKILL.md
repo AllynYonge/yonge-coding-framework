@@ -58,7 +58,7 @@ ls openspec/specs/features/ openspec/specs/architecture/ openspec/changes/ opens
 | 迭代已有功能模块 | 该模块的 `requirement.md`、`feature-arch.md`、`api.md`/`ipc.md` |
 | 共享实体与状态流转 | 当前变更或相关模块的 `data-model.md` |
 | 全局架构与技术边界 | `openspec/specs/architecture/` 下的 `project/project-arch-spec.md`、`system/system-arch-spec.md` |
-| 页面视觉与共用组件（`view` 单元） | `design-styles/manifest.json` 及激活风格的 `style-spec.md`（或项目全局样式与组件目录）、相关模块的 `ui-wireframe.md` |
+| 页面视觉与共用组件（`view` 单元） | `proposal.md` 5.5.3「设计稿对照」关联的 `.pen` 画板（通过 `pencil` MCP 读取节点树并导出截图查看）、`design-styles/manifest.json` 及激活风格的 `style-spec.md`（或项目全局样式与组件目录）、相关模块的 `ui-wireframe.md` |
 | 已有踩坑记录 | `openspec/specs/knowledge/` 下相关主题文档 |
 
 #### 1.2 确定任务类型与实现单元类型
@@ -96,7 +96,7 @@ ls openspec/specs/features/ openspec/specs/architecture/ openspec/changes/ opens
    - 功能边界模糊，无法确定归属
    - 与已有规范或同批实现单元存在冲突（含步骤 1.1 标记的 `[待确认: 与 X 冲突]`）
 3. 逐个实现单元写 `spec.md`（本步骤只写规范，不画原型）：
-   1. 按 `references/view-spec-guide.md` 先写「阅读指引」「页面数据需求」「状态模型」「组件结构与分工」四章，确定状态画面清单和组件树，再写「界面元素」「操作与时序」两章
+   1. 当 `proposal.md` 5.5.3「设计稿对照」关联了 `.pen` 画板时，先通过 `pencil` MCP（调用 `execute` 的 `Get` 遍历画板节点树并配合 `Export` 或 `TakeScreenshot` 查看视觉画面）提取画板的导航结构、区块分组、字段行列排布、控件形态与文案，作为「组件结构与分工」「界面元素」与后续 `prototype.html` 的共同基准；按 `references/view-spec-guide.md` 先写「阅读指引」「页面数据需求」「状态模型」「组件结构与分工」四章，确定状态画面清单和组件树，再写「界面元素」「操作与时序」两章
    2. 按 `references/view-spec-guide.md` 的「构建与检查」章以 `--spec-only` 模式运行构建脚本，按输出中的 `fix` 修改，直到 `ok: true`
    3. 继续步骤 3～5 完成 `spec.md` 的自检与审核闭环；审核通过后在步骤 6 绘制 `prototype.html`。顺序不能颠倒：审核修订会改动状态画面、元素和显示规则，先画原型会导致画面返工
 
@@ -147,7 +147,7 @@ ls openspec/specs/features/ openspec/specs/architecture/ openspec/changes/ opens
 | **状态覆盖**：每个影响界面的状态组合（空、加载中、失败、禁用、边界位置）都有「状态画面」表中的画面或「界面元素」章的显示规则 | 事务边界与补偿策略是否明确可落地；幂等性设计是否覆盖所有可能被重复执行的操作 |
 | **事件与状态衔接**：「用户操作」表的前置条件必须和「界面元素」章中触发元素的可用条件一致 | **服务间衔接**：由另一个 SVC 触发的 SVC，前置条件必须和上游 SVC 完成后的状态一致 |
 | **生命周期**：「页面生命周期与系统事件」节覆盖进入和离开页面、订阅与取消订阅、重新进入页面时的状态恢复 | **步骤输入来源**：处理流程表中每一步的输入，必须来自前置条件或更早步骤的输出 |
-| **组件边界**：组件状态归属和事件流完整，设计者读「状态画面」表与「界面元素」章能画出每个画面，AI 读 `spec.md` 能写出逻辑 | **资源释放与异常覆盖**：锁、标记、临时文件只在一个步骤设置，并在所有成功、失败、取消和提前返回路径上释放 |
+| **组件边界与设计稿对齐**：组件状态归属和事件流完整；存在关联 `.pen` 画板时，「组件结构与分工」与「界面元素」章的区块划分、控件形态、按钮与提示文案必须与 `.pen` 画板一致；设计者读「状态画面」表与「界面元素」章能画出每个画面，AI 读 `spec.md` 能写出逻辑 | **资源释放与异常覆盖**：锁、标记、临时文件只在一个步骤设置，并在所有成功、失败、取消和提前返回路径上释放 |
 | 符合「文档表述规则」全部 7 条 | 符合「文档表述规则」全部 7 条 |
 
 页面画面的高保真检查在步骤 6 原型绘制完成后执行。
@@ -203,6 +203,7 @@ ls openspec/specs/features/ openspec/specs/architecture/ openspec/changes/ opens
 - 未使用 Tailwind 任意值硬编码颜色、字号、圆角、阴影；用到的主题类均在样式表中有定义
 - 同一种控件在所有画面中类名完全一致，形态与状态表现（禁用 `disabled`、出错 `aria-invalid`、选中、加载中、空状态、展开的提示气泡）符合风格规范
 - 使用同一图标集的 `iconify-icon` 与真实业务示例数据（覆盖超长名称截断、失效项、最后一项），无占位文字或灰块占位图，1920/1440/1280 三视口容器查询布局均成立
+- 在浏览器中实际渲染并截图检查 `prototype.html`，确认零运行时异常；存在关联 `.pen` 画板时，逐画面对照 `.pen` 画板导出图，核验导航栏、列表卡片、区块分组、字段排布、按钮层级与特殊控件形态和设计稿一致
 
 ---
 
