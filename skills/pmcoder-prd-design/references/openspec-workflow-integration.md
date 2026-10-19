@@ -18,17 +18,17 @@
 | 变更日志目录 | `openspec/specs/changelog/PR-change/` |
 | 变更日志索引 | `openspec/specs/changelog/PR-change-index.md` |
 | 实现任务清单目录 | `openspec/changes/{PR name}/` |
-| 产品方案 | `openspec/changes/{PR name}/product-plan.md`（`product-plan` 模板的产出，不写入 `proposal.md`） |
+| 产品方案 | `openspec/changes/{PR name}/product-brief.md`（`product-brief` 模板的产出，不写入 `proposal.md`） |
 
 ### 上下游技能关联
 
 | 方向 | 技能 | 输入/输出 |
 |------|------|-----------|
-| **上游** | `pmcoder-grilling` | 输入：经用户确认的需求说明或产品方案；公共流程 Step 2 按明确需求型进入 `biz-design` 工作流 Step 3，「技术侧待确认」并入文档 6.1 待验证技术前提 |
-| **上游** | `pmcoder-poc` | 回流：技术可行性报告中的能力受限项，通过 `biz-design` 工作流修订模式调整版本范围与业务规则 |
-| **本技能产出** | `pmcoder-prd-design` | 输出：业务与方案设计文档（含实现单元拆解）；指定 `product-plan` 模板时输出产品方案，不含实现单元，下游技术实现规范不直接使用 |
+| **上游** | `pmcoder-grilling` | 输入：经用户确认的需求说明或产品方案；按「明确需求型」进入 `proposal` 工作流 Step 3，「技术侧待确认」并入文档 6.1 待验证技术前提 |
+| **上游** | `pmcoder-poc` | 回流：技术可行性报告中的能力受限项，通过 `proposal` 工作流修订模式调整版本范围与业务规则 |
+| **本技能产出** | `pmcoder-prd-design` | 输出：业务与方案设计文档（含实现单元拆解）；指定 `product-brief` 模板时输出产品方案，不含实现单元，下游技术实现规范不直接使用 |
 | **下游** | `pmcoder-poc` | 输入：业务与方案设计文档 6.1 待验证技术前提 |
-| **协同** | `pencil-design` | 输入：文档 5.5 页面架构与相关能力的交互意图；输出：pencil 关键页面设计稿（`biz-design` 工作流 Step 5），之后用 `--sync` 与文档双向同步 |
+| **协同** | `pencil-design` | 输入：文档 5.5 页面架构与相关能力的交互意图；输出：pencil 关键页面设计稿（`proposal` 工作流 Step 5），之后用 `--sync` 与文档双向同步 |
 | **下游** | `pmcoder-tech-spec` | 输入：业务与方案设计文档；输出：技术实现规范文档（view / service） |
 | **下游** | `pmcoder-data-model` | 输入：技术实现规范文档；输出：数据模型规约 |
 | **下游** | `pmcoder-interface-design` | 输入：技术实现规范 + 数据模型；输出：接口规约 |

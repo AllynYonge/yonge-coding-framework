@@ -1,24 +1,15 @@
-# 工作流：业务与方案设计文档（biz-design）
-
-> 默认模板。产出一份让团队达成共识的业务与方案设计文档，一次性回答三个问题：
->
-> 1. **做什么** — 业务能力边界和版本范围
-> 2. **核心逻辑是什么** — 业务规则、状态与规则、关键流程
-> 3. **怎么拆** — 实现单元划分和架构骨架
->
-> 本文件的 Step 编号只在本工作流内有效；「公共流程 Step 1 / Step 2」指 SKILL.md 中的公共流程。
+# 工作流：业务与方案设计文档（proposal）
 
 ## 入口
 
 
-| 公共流程 Step 2 的判断 | 入口       |
-| :--------------- | :-------- |
-| 明确需求型           | → Step 3 |
-| 问题陈述型、模糊/混合型    | → Step 1 |
-| 修订已有文档型         | → 修订模式   |
-| 需求挑战型           | → 需求挑战   |
-| 设计稿同步型          | → 设计稿同步  |
-| 组件同步型          | → 组件同步   |
+| 输入类型               | 入口       |
+| :------------------ | :-------- |
+| 问题陈述型、模糊/混合型（标准流程） | → 需求分析   |
+| 明确需求型              | → 收敛需求   |
+| 修订已有文档型            | → 修订模式   |
+| 设计稿同步型             | → 设计稿同步  |
+| 设计规范对齐型            | → 设计规范对齐 |
 
 
 ---
@@ -36,7 +27,7 @@
 | 过细   | "填写项目名称字段"（UI 交互细节，非独立功能单元） |
 
 
-**功能实现单元（Feature Implementation Unit，简称「实现单元」）**：从业务能力映射而来的最小架构实现边界，使用 `{domain}-{dev-type}-{feature}` 命名。详细规范见 [capability-naming.md](templates/biz-design/capability-naming.md)。
+**功能实现单元（Feature Implementation Unit，简称「实现单元」）**：从业务能力映射而来的最小架构实现边界，使用 `{domain}-{dev-type}-{feature}` 命名。详细规范见 [capability-naming.md](references/capability-naming.md)。
 
 ## 文档规范要求
 
@@ -51,10 +42,8 @@
 
 > 按需读取，以下文件在对应步骤时阅读：
 
-- [template.md](templates/biz-design/template.md) — 文档输出模板（Step 4.1 生成文档时读取）
-- [capability-naming.md](templates/biz-design/capability-naming.md) — 实现单元命名与拆分规范（拆解时读取）
-- [challenge-protocol.md](references/challenge-protocol.md) — 需求挑战协议：组装、调度、结果验收、多轮闭环、汇总呈现、新增维度方法、通用任务提示词（需求挑战时读取）
-- `references/challenge-{value,solution,logic}.md` — 各维度的差异部分：输入侧重、立场与质询角度、判定标准（按「维度路由与触发」表只加载要执行的维度）
+- [proposal-template.md](templates/proposal-template.md) — 文档输出模板（Step 4.1 生成文档时读取）
+- [capability-naming.md](references/capability-naming.md) — 实现单元命名与拆分规范（拆解时读取）
 - [check-doc.mjs](scripts/check-doc.mjs) — 文档格式检查脚本（Step 4.2 运行）
 - [openspec-workflow-integration.md](references/openspec-workflow-integration.md) — 默认路径约定与上下游技能（Step 3.1、Step 6 读取）
 
@@ -115,7 +104,7 @@
    - 选定一个方案 → 进入 Step 3
    - 对方案不满意 → 按用户反馈重新提出方案
    - 指出根因或价值主张有误 → 回到 Step 1 修正三部分输出，确认后重新进入 Step 2
-   - 要求先挑战方案 → 执行「需求挑战」（挑战对象：候选方案），结束后回到本步
+   - 要求先挑战方案 → 执行 SKILL.md 中的「需求挑战」（挑战对象：候选方案），结束后回到本步
 
 **细则**：
 
@@ -150,7 +139,7 @@
 
 **做什么**：检查架构文档是否齐全，没有触发条件时不提问。
 
-**细则**：复用公共流程 Step 1 对 `openspec/specs/architecture/` 的探测结果，检查`项目架构文档`和`系统架构文档`是否存在。默认路径见 [openspec-workflow-integration.md](references/openspec-workflow-integration.md)；项目未集成 OpenSpec 时，向用户确认实际位置。
+**细则**：按 SKILL.md「项目上下文读取」检查 `openspec/specs/architecture/` 下的`项目架构文档`和`系统架构文档`是否存在。默认路径见 [openspec-workflow-integration.md](references/openspec-workflow-integration.md)；项目未集成 OpenSpec 时，向用户确认实际位置。
 
 
 | 情况                                         | 动作                                                                                                                                        |
@@ -201,11 +190,11 @@
 
 **做什么**：
 
-1. 读取 [template.md](templates/biz-design/template.md)，按其「生成规则」章节判断章节裁剪、复用输入中已有的结构化信息
+1. 读取 [proposal-template.md](templates/proposal-template.md)，按其「生成规则」章节判断章节裁剪、复用输入中已有的结构化信息
 2. 按「模板骨架」生成文档
 3. 按下方「写入路径」表的优先级确定写入路径，写入文件
 
-**细则**：骨架型章节（始终输出、不受裁剪）以 template.md「章节裁剪判断」为准。
+**细则**：骨架型章节（始终输出、不受裁剪）以 [proposal-template.md](templates/proposal-template.md)「章节裁剪判断」为准。
 
 **写入路径**：
 
@@ -214,7 +203,7 @@
 | :---: | :--------------- | :-------------------------------------------------------------------------------------------------------------- |
 | 1   | 用户显式指定路径        | 使用指定路径                                                                                                         |
 | 2   | 集成 OpenSpec 工作流 | `openspec/changes/{PR-name}/proposal.md`（`openspec-sync-specs`、`openspec-archive-change` 按此路径解析文档第五章，Never 改名） |
-| 3   | 默认              | `docs/{PR-name}-biz-design.md`                                                                                 |
+| 3   | 默认              | `docs/{PR-name}-proposal.md`                                                                                   |
 
 ### Step 4.2 检查格式与质量
 
@@ -278,11 +267,11 @@
 3. 调用 AskUserQuestion工具询问：**生成核心视图**（用 ★ 标识的页面，推荐）、**自选页面**、**跳过**。用户选择自选页面时，列出全部页面让用户选择
 4. 确定目标 `.pen` 文件（一般位于 `openspec/pen.dev/`）：
    - 目录存在且含 `.pen` 文件：用结构化提问工具列出已有 `.pen` 文件及**新建 `.pen` 文件**选项，询问用户放在哪里
-   - 目录不存在、目录下无 `.pen` 文件，或用户选择新建：创建 `openspec/pen.dev/` 目录，将本技能目录下的 `templates/biz-design/untitled.pen` 复制为 `openspec/pen.dev/{PR-name}.pen`
-5. 调用 `pencil-design` 技能，基于设计规范，在目标 `.pen` 文件中按其流程逐页生成
-6. 生成后，在"全局页面框架"增加"5.5.3 设计稿对照"章节（格式见 [template.md](templates/biz-design/template.md)），重新运行格式检查脚本
+   - 目录不存在、目录下无 `.pen` 文件，或用户选择新建：创建 `openspec/pen.dev/` 目录，将本技能目录下的 `assets/untitled.pen` 复制为 `openspec/pen.dev/{PR-name}.pen`
+5. 调用 `pencil-design` 技能，**必须**基于设计规范，在目标 `.pen` 文件中按其流程逐页生成
+6. 生成后，在"全局页面框架"增加"设计稿对照"章节（格式见 [proposal-template.md](templates/proposal-template.md)），重新运行格式检查脚本
 
-**细则**：设计稿中的布局、样式、控件形态 Never 写回文档，文档只新增「设计稿对照」表。pencil MCP 服务不可用时，告诉用户原因并跳过本步。设计规范检查结果与页面生成过程中新增的组件（设计规范中尚未收录的组件）记录在执行上下文中，供 Step 6 交付说明与「组件同步」使用。
+**细则**：设计稿中的布局、样式、控件形态 Never 写回文档，文档只新增「设计稿对照」表。pencil MCP 服务不可用时，告诉用户原因并跳过本步。设计规范检查结果记录在执行上下文中，供本文件「Step 6 说明交付结果」使用。
 
 ---
 
@@ -292,9 +281,11 @@
 
 1. 文件路径
 2. 是否运行了格式检查脚本；未运行时说明原因
-3. 默认补全项清单（使用 `low` 或`middle` 时输出）：列出未在追问中展开、由 AI 按已确认方向推导补全的决策项（如异常分支期望、具体验收要点、数据生命周期等），供用户核对
-4. 设计稿结果：生成或同步了设计稿时，列出 .pen 文件、涉及的顶层 frame 名称和 Node ID，并提示之后可用 `--sync` 保持设计稿和文档一致；若本次创建或修改页面时增加了设计规范尚未收录的新组件，一并列出新增组件清单，并在交付说明中询问用户是否需要将这些新组件同步到设计规范（用户确认同步时执行「组件同步」）；pencil 不可用导致未生成时说明原因
-5. 下一步建议：下游技能见 [openspec-workflow-integration.md](references/openspec-workflow-integration.md)；文档包含 6.1 待验证技术前提时，建议先用 `pmcoder-poc` 验证这些前提，再进入下游技能；Step 3.1 发现架构文档缺失但未提问时，提示可用 `pmcoder-project-arch`、`pmcoder-system-arch` 初始化架构文档
+3. 默认补全项清单（使用 `low` 或`middle` 时输出）：列出未在追问中展开、按已确认方向推导补全的决策项（如异常分支期望、具体验收要点、数据生命周期等），供用户核对
+4. 设计稿结果：生成或同步了设计稿时，列出 `.pen` 文件、涉及的顶层 frame 名称和 Node ID，并提示之后可用 `--sync` 保持设计稿和文档一致；pencil 不可用导致未生成时说明原因
+5. 下一步建议：
+   - 文档包含 "待验证技术前提"章节，可建议用 `pmcoder-poc` 验证这些前提；
+   - 发现架构文档缺失但未提问时，提示可用 `pmcoder-project-arch`、`pmcoder-system-arch` 初始化架构文档
 
 ---
 
@@ -305,7 +296,7 @@
 1. 读取原文档，确认本次修订的来源和涉及的能力编号；修订范围不清楚时先向用户确认
 2. 只对受影响的能力、业务规则、状态和实现单元执行 “Step 3.2 澄清方案细节”；未受影响的章节保持原样
 3. 已有的 CAP / BR / AC 编号不重排。新增 CAP 接续全文最大编号，新增 BR / AC 接续所属能力内的最大编号——下游实现规范和测试用例按编号引用
-4. 受影响的实现单元按 [capability-naming.md](templates/biz-design/capability-naming.md) 的命名流程重新判定类型（新增 / 修改）
+4. 受影响的实现单元按 [capability-naming.md](references/capability-naming.md) 的命名流程重新判定类型（新增 / 修改）
 5. ⏸ 交付前先列出变更清单（改了哪些章节、哪些编号），等待用户确认后覆盖写入原路径
 
 ---
@@ -344,6 +335,7 @@
 2. 读取文档和节点现状（节点只读、不写），按下方「对照范围」逐项比较
 3. ⏸ 列出差异清单：每条写明设计稿和文档各自的现有内容、默认处理方式（省略 `to` 时留空），以及按这个处理方式哪一侧会被改成什么；会删除内容的条目单独标出。等待用户逐条选择处理方式，选「两侧都改」的条目请用户给出新内容。没有差异时告诉用户并结束
 4. 按每条的处理方式修改对应的一侧或两侧（见上方「处理方式」和下方两段写入规则）
+5. 同步完成后，询问用户**是否需要同步设计规范**：用户确认需要时，基于「设计规范对齐」章节，检查当前规范中的页面设计稿与设计规范画板（`ui-guidelines.pen`）是否保持一致并完成对齐
 
 **对照范围**：
 
@@ -369,53 +361,25 @@
 
 ---
 
-## 组件同步
+## 设计规范对齐
 
-> 目的：将页面设计稿（`.pen` 文件）中新增的组件同步写回当前生效的设计规范（`design-styles/<active>/`），使设计规范的组件库保持完整，供后续页面复用。
+> 目的：检查新生成的页面设计稿（`.pen` 文件）与设计规范画板（`design-styles/<active>/pencil/ui-guidelines.pen`）在设计变量（颜色、字号、间距、圆角等）、图标、组件及页面布局骨架等维度是否保持一致；优先调整新创建的页面以兼容已有设计规范，仅当已有设计规范实在无法满足页面需求时才修改设计规范画板以兼容新页面，保证设计规范画板和页面设计稿对齐。
 
 **做什么**：
 
-1. **确定设计规范与目标载体**：按 Step 5 第 2 步读取 `design-styles/manifest.json` 的 `active` 字段，并按相同三级优先级检索确定命中的设计规范形式（优先级 1：`design-styles/<active>/pencil/ui-guidelines.pen` 画布；优先级 2：`design-styles/<active>/pencil/ui-guidelines.html` 网页；优先级 3：`design-styles/<active>/style-spec.md` 文档）。从 Step 6 引导进入时，直接复用执行上下文中已记录的设计规范检查结果
-2. **识别新增组件**：读取页面 `.pen` 文件（从 Step 6 进入时取刚生成或同步的 `.pen` 文件；独立进入时按文档「5.5.3 设计稿对照」表定位，找不到或有多份时询问用户），比对页面设计稿中的组件与已命中设计规范中的现有组件，提取设计规范尚未收录的新增组件
-3. ⏸ **确认待同步组件清单**：向用户列出新增组件清单（组件名称、所属分类、变体与状态、来源页面及节点 ID）以及目标设计规范文件路径，等待用户确认要同步的组件。没有新增组件时告诉用户并结束
-4. **写回命中的设计规范形式**：按用户确认的清单，将新组件写入第 1 步命中的设计规范载体：
-   - **命中优先级 1（画布形式 `ui-guidelines.pen`）**：调用 `pencil-design` 技能，先从页面 `.pen` 文件读取新增组件的结构与属性，再按 Step 5 第 2 步的方式切换并确认 Pencil 当前激活路径为 `design-styles/<active>/pencil/ui-guidelines.pen`，将新组件作为可复用组件（`reusable: true`）写入 `Components` 区对应的分类下
-   - **命中优先级 2（网页形式 `ui-guidelines.html`）**：读取并更新 `design-styles/<active>/pencil/ui-guidelines.html`，在组件展示区的对应分类下补充新增组件的结构与样式展示
-   - **命中优先级 3（文本形式 `style-spec.md`）**：读取并更新 `design-styles/<active>/style-spec.md`，在「2. 组件形态」对应分类下补充新增组件的名称、形态、变体与状态说明
-5. **说明同步结果**：向用户说明写回的设计规范文件路径与已同步的组件清单
+1. **定位页面设计稿与设计规范画板**：读取页面 `.pen` 文件（从本文件「设计稿同步」进入时取刚同步的 `.pen` 文件；独立进入时按业务与方案设计文档「5.5.3 设计稿对照」表定位，找不到或有多份时询问用户），并按本文件「Step 5 生成关键页面设计」第 2 项定位当前生效风格的设计规范画板 `design-styles/<active>/pencil/ui-guidelines.pen`（若 `ui-guidelines.pen` 不存在，读取第 2 项命中的设计规范文件作为检查基准）
+2. **全面检查一致性并判定处理方向**：对照设计规范，逐维度检查页面 `.pen` 文件是否存在不一致：
+   - **设计变量（Tokens）**：颜色、字体、字号、字重、行高、圆角、间距、描边、阴影等是否存在硬编码数值或规范未定义的取值
+   - **图标（Icons）**：图标风格、尺寸、线条粗细、语义用色是否符合设计规范
+   - **组件与模块排版（Components & Cases）**：控件形态、变体、交互状态及功能模块排版是否复用并符合设计规范定义
+   - **页面布局骨架（Frameworks）**：宏观分区结构与尺寸比例是否符合设计规范的页面框架规则
+   - **判定准则（优先兼容已有设计规范）**：
+     - **已有设计规范能够满足**：默认归为**调整页面兼容设计规范**（用设计规范已有的颜色、字号、图标、组件或布局规则替换页面中的不一致项）
+     - **已有设计规范实在无法满足**：仅当现有颜色角色、字号阶梯、图标、组件变体或布局骨架确实无法承载新页面的业务语义或交互诉求时，默认归为**修改设计规范画板兼容新页面**
+3. ⏸ **确认对齐清单**：向用户列出不一致项清单（所属维度、来源页面及节点 ID、具体差异描述、推荐处理方式及判定依据），等待用户逐项确认处理方式（调整页面兼容设计规范 / 修改设计规范画板兼容新页面）。全部一致时告诉用户并结束
+4. **执行画板对齐**：
+   - **调整页面兼容设计规范**：调用 `pencil-design` 技能，切换并确认激活页面 `.pen` 文件，将不一致节点的颜色、字号、圆角、间距、图标、组件实例或布局结构修改为符合设计规范的定义
+   - **修改设计规范画板兼容新页面**：调用 `pencil-design` 技能，按本文件「Step 5 生成关键页面设计」第 2 项的方式切换并确认 Pencil 当前激活路径为 `design-styles/<active>/pencil/ui-guidelines.pen`，按变更维度更新画板对应区域（颜色、字号、圆角、间距等设计变量通过 `SetVariables` 写入并同步更新 `Overview` 区样张；图标与组件设为 `reusable: true` 写入 `Components` 区对应分类；通用模块排版写入 `Cases` 区；页面框架写入 `Frameworks` 区）
+5. **说明对齐结果并衔接下游同步**：向用户说明已调整的页面节点清单与 `ui-guidelines.pen` 画板的更新内容；若修改了 `ui-guidelines.pen` 画板，询问用户是否立即调用 `design-style-generator --sync` 将画板改动同步至设计规范的其他产物（`style-spec.md`、`tokens.json`、`build/`、`web/ui-guidelines.html`）
 
-**细则**：只向设计规范新增用户确认过的组件，Never 修改或删除设计规范中已有的其他组件和主题变量；新增组件的颜色、圆角、间距、字体等属性引用设计规范已有的变量，不写入硬编码数值。
-
----
-
-## 需求挑战
-
-挑战采用**质询-反思-裁决闭环**：每个维度由独立子代理提出质询 → 主代理反思并自行调整 → 子代理评估是否接受 → 只有无法自行解决的分歧交给用户裁决。
-
-当用户要求挑战时：
-
-1. 按下方「维度路由与触发」确定要执行的维度
-2. 读取 [challenge-protocol.md](references/challenge-protocol.md) 和对应维度文件，按协议「流程」完成组装、派发、多轮评估和汇总
-3. 按挑战对象完成后续动作：
-   - 挑战已成文档 → 修正后进入 Step 4.1 第 3 项，写入并交付文档
-   - 挑战候选方案（Step 2）→ 修正方案后回到 Step 2，请用户重新选定，不触发写入
-
-MUST 按协议「调度规则」派发，Never 在业务流程中直接指定平台工具名或参数；无法派发或平台能力不足时，按协议中的降级方式执行并声明。
-
-### 维度路由与触发
-
-
-| 维度    | 任务 ID                 | 维度文件                                                      | `--challenge` 参数值  | 自然语言信号 |
-| ----- | --------------------- | --------------------------------------------------------- | ------------------ | ------ |
-| 价值与投入 | `value-auditor`       | [challenge-value.md](references/challenge-value.md)       | `价值` / `投入` / `成本` | "挑战价值" |
-| 方案有效性 | `solution-prosecutor` | [challenge-solution.md](references/challenge-solution.md) | `方案` / `有效性`       | "验证方案" |
-| 逻辑完备性 | `logic-stress-tester` | [challenge-logic.md](references/challenge-logic.md)       | `逻辑`               | "检查逻辑" |
-
-
-**解析规则**：
-
-1. `--challenge` 后无参数或参数为 `auto`，或自然语言为"帮我挑战一下""全面评审""检查盲点" → 执行全部 3 个维度
-2. `--challenge` 后跟参数值（多个用 `|` 分隔，如 `--challenge 价值|逻辑`），或命中某维度的自然语言信号 → 只执行对应维度
-3. **精简触发**：`--challenge 精简` / `--challenge MVP`，或自然语言为"砍到 MVP""资源有限""精简一下" → 只派发价值与投入维度，并传入精简触发信号（见该维度文件「输入侧重」），子代理优先从"能力裁剪与降级"角度构造质询
-
-多个维度时**并行**派发，维度之间 Never 互相传递质询内容。新增维度的方法见协议「新增维度」。
+**细则**：本工作流只负责业务页面 `.pen` 与设计规范画板 `ui-guidelines.pen` 的同步，Never 直接手改 `style-spec.md`、`tokens.json` 或 `ui-guidelines.html`；向 `ui-guidelines.pen` 画板新增图标、组件或模块排版时，其内部的颜色、字号、圆角、间距、字体等属性引用设计规范画板的变量，不写入硬编码数值。
