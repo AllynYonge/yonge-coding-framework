@@ -118,6 +118,13 @@ pencil 没有百分比尺寸，每个 frame 都要给固定宽度，高度根据
 
 - **严格遵守私有 Schema 字段命名**：文本字体属性必须使用全称 `fontFamily`，严禁使用层叠样式表简写 `font`；文本节点必须显式设置 `fill`；通用图标节点标准结构为 `{ type: "icon", icon: "图标名称", library: "lucide", fill: "十六进制颜色" }`。
 
+- **`Copy` 复制节点后，先遍历新旧两棵树建立子节点 ID 对照表再改内容。** 复制整个 frame 或容器后，内部所有子节点都会换上新 ID；拿原节点的子节点 ID 写 `descendants` 或修改属性不会报错，只会悄悄不生效。复制后必须同步遍历原节点与新节点两棵树，按同序位置建立新旧 ID 对照表，后续一律用新 ID 修改子节点：
+  ```js
+  const oldIds = [], newIds = [];
+  Get(sourceId, n => oldIds.push(n.id));
+  Get(copiedId, n => newIds.push(n.id));
+  // oldIds[i] 对应 newIds[i]
+  ```
 - **`width`、`height` 不能引用变量。** 写成 `height: "$size-topbar"` 时 pencil 不报错，而是丢掉这个属性，frame 退回 `fit_content` 并坍缩。宽高写数字；能引用变量的数值属性是 `gap`、`padding`、`cornerRadius`、`strokeWidth`、`fontSize`、`lineHeight`。拿不准时用 `Get(id, {depth: 0})` 读回确认属性还在。
 - **需要随父元素拉伸的色条、分隔条用带 `fill` 的 `frame`，不用 `rectangle`。** 横向排列的行里，`rectangle` 设 `height: "fill_container"` 会位置偏下、被裁掉一截。
 - **中文内容不要用西文字体。** 只要文字节点里有一个中文字符，就用中文字体，否则中文会回退成系统字体，同一屏混着几种字形。数字加中文单位（如"482.1 万"）要么整条用中文字体，要么拆成两个文字节点。
@@ -137,6 +144,8 @@ pencil 没有百分比尺寸，每个 frame 都要给固定宽度，高度根据
 ```js
 Get(screenId, (n, c) => c.problems && Print(n.id, n.name, c.problems))
 ```
+
+现有页面 frame 的高度往往是写死的数值，往里新增内容后超出部分会被裁掉。查出被裁切的节点后，读取内容区的实际高度（`c.bounds`），按内容区实际高度重新设置外层页面 frame 的 `height`（或改为 `"fit_content"`），再重跑一次裁切检查确认问题消除。
 
 检查项：布局没有塌陷、内容没有被裁到 frame 外、文字与背景对比度足够、对齐和间距一致、frame 宽度符合上表。发现问题直接改现有节点，不要删掉重画。
 
