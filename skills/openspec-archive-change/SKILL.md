@@ -30,6 +30,8 @@ metadata:
 - **`<planningHome.root>`**：由 `openspec status --change "<name>" --json` 解析出的规划体系根路径。所有主要规范均位于 `<planningHome.root>/openspec/specs/` 下。
 - **功能实现单元（Feature-Impl-Unit）**：从业务能力映射而来的最小架构实现边界，ID 格式为 `{domain}-{dev-type}-{feature}`。
 - **功能模块（Feature Module）**：按 Domain 分组的目录，位于 `<planningHome.root>/openspec/specs/features/{module}/`，包含该域下所有功能实现单元的需求、架构、接口、数据模型与交互原型文件。
+- **实现单元当前规范**：`{module}/units/{unit-id}/spec.md`，该单元当前有效的完整规范。变更中已上线单元的 `spec.md` 是标题以「（增量）」结尾的增量规范，归档时合并进来；写法见 `pmcoder-tech-spec` 技能的 `references/delta-spec.md`。
+- **`$MERGE`**：`node <pmcoder-tech-spec 技能目录>/scripts/merge-spec.mjs`，增量合并与规则引用改写脚本（首次运行前若 `scripts/node_modules` 不存在，执行 `npm ci --prefix <该 scripts 目录>`）。
 
 **输入**：可选在 `/opsx-archive` 后指定变更名称（例如 `/opsx-archive add-auth`）。若省略，检查是否能从对话上下文中推断。若不明确或存在歧义，必须提示用户选择可用变更。
 **提供的参数**：$@
@@ -184,7 +186,7 @@ metadata:
 
    **8.2 对比关键要素**
 
-   对每个实现单元：
+   对每个实现单元：下文「change 侧」的 `spec.md` 若是增量规范，用 `$MERGE <changeRoot>/specs/{unit-id}` 输出的合并结果对比，代码反映的是合并后的完整行为。
 
    **a) 数据模型对比**（若有 `data-model.md` 或 `spec.md` 中有数据实体）
    
@@ -300,11 +302,12 @@ metadata:
 
    | 模块文件 | 来源工件 | 必须读取的模板 | 内容与生成原则 |
    |---|---|---|---|
+   | `units/{unit-id}/spec.md` | 各单元 `<changeRoot>/specs/{unit-id}/spec.md` | 无（脚本生成） | **先于其他模块文件生成**：运行 `$MERGE <changeRoot>/specs/{unit-id} --out <模块目录>/units/{unit-id}/spec.md --qualify <changeRoot>/proposal.md`。增量规范与已有当前规范合并，完整规范直接写入；本次裸写的 `CAP-x/BR-xx` 改写为指向归档 `proposal.md` 的链接，因为编号只在各自的 `proposal.md` 内有效。`ok: false` 时按 `fix` 修正变更中的 `spec.md` 后重跑 |
    | `requirement.md` | `proposal.md`（能力清单、各能力详述、第五章 5.1 实现单元拆解）+ 各单元 `spec.md` | `references/requirement.md` | **需求概要 + 功能清单**：顶部为模块需求概要；其下每个单元一个 `## {unit-id}` 章节，功能清单从 proposal 中映射到该单元的能力提取，关键业务规则取自 view 规范 §4 或 service 规范的业务规则，变更类型固定使用「新增/增强/修改」 |
    | `feature-arch.md` | 架构来源（proposal.md 5.2~5.5）+ 变更工件 | `references/feature-arch.md` | **模块级架构全貌**：完整提取该模块的架构信息，包括数据流、进程通信、状态管理等 |
    | `api.md` 或 `ipc.md` | `<changeRoot>/` 下的 `ipc.md` / `api.md` | `references/feature-ipc.md` | **模块级接口全貌**：完整提取接口定义，包括 channel、请求/响应载荷、事件定义 |
    | `data-model.md` | `<changeRoot>/data-model.md` | `references/feature-data-model.md` | **模块级数据全貌**：完整提取该模块使用的实体定义、关系、字段、枚举 |
-   | `ui-wireframe.md` | 各 view 类型单元的 `prototype.html` 与 `spec.md` §1、§3.3 | `references/ui-wireframe.md` | **原型索引**：把每个 view 单元的 `prototype.html` 原样复制到 `{module}/prototypes/{unit-id}.html`（已存在则覆盖），再按模板列出页面和状态画面，链接到副本；若无 view 单元则跳过 |
+   | `ui-wireframe.md` | 各 view 类型单元的 `prototype.html` 与 `units/{unit-id}/spec.md`「阅读指引」章、「状态画面」节 | `references/ui-wireframe.md` | **原型索引**：先在生成 `units/{unit-id}/spec.md` 的同一条 `$MERGE` 命令后追加 `--proto-out <模块目录>/prototypes/{unit-id}.html`（增量原型按画面合并，完整原型直接写入），再运行 `node <pmcoder-tech-spec 技能目录>/scripts/build-view-spec.mjs --spec <模块目录>/units/{unit-id}/spec.md --proto <模块目录>/prototypes/{unit-id}.html` 按合并后的规范重新构建，两者都必须 `ok: true`；然后按模板列出页面和状态画面，链接到该原型；若无 view 单元则跳过 |
 
    **源文件缺失降级处理**：
    - `proposal.md` 和 `specs/*/spec.md` 均不存在 → 跳过 `requirement.md` 生成
@@ -323,7 +326,7 @@ metadata:
    生成的模块文件中所有引用归档变更的链接，必须使用从该文件位置到归档目录的正确相对路径：
    - 从 `openspec/specs/features/{module}/` 到归档目录：`../../../changes/archive/{target-name}/`
    - 变更历史表格中的链接示例：`[2026-10-14-hot-trends](../../../changes/archive/2026-10-14-hot-trends/proposal.md)`
-   - requirement.md 功能清单表格中的来源链接：`[../../../changes/archive/{target-name}/specs/{unit-id}/spec.md](../../../changes/archive/{target-name}/specs/{unit-id}/spec.md)`
+   - requirement.md 功能清单表格中的来源链接：`[../../../changes/archive/{target-name}/specs/{unit-id}/spec.md](../../../changes/archive/{target-name}/specs/{unit-id}/spec.md)`；单元章节的「当前规范」链接：`[units/{unit-id}/spec.md](units/{unit-id}/spec.md)`
 
    **更新全局功能索引**：
    - 读取 `references/feature-index.md` 模板
@@ -389,6 +392,7 @@ metadata:
 
 | 目标文件 | 模板文件路径 | 对应步骤 |
 |---|---|---|
+| `{module}/units/{unit-id}/spec.md` | 无，由 `$MERGE` 生成 | 10 |
 | `{module}/requirement.md` | `references/requirement.md` | 10 |
 | `{module}/feature-arch.md` | `references/feature-arch.md` | 10 |
 | `{module}/api.md` 或 `ipc.md` | `references/feature-ipc.md` | 10 |
@@ -539,6 +543,7 @@ metadata:
 - 移动到归档时保留 .openspec.yaml（随目录一同移动）
 - 显示清晰的处理过程摘要
 - 归档后自动同步到 specs（默认行为），除非用户传入 `--no-sync` 参数
+- 每个实现单元的完整规范只在 `units/{unit-id}/spec.md` 维护，一律经 `$MERGE` 写入，不手工拼接
 - 代码-规范一致性校验失败不阻塞同步——仅作为提示和调整建议
 - 应用相关的运行时上下文并报告冲突；操作指导保持为建议性质
 - 考量每一条指导并解释任何不适用或冲突的建议

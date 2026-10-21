@@ -18,30 +18,38 @@ import { toHast } from 'mdast-util-to-hast';
 import { toHtml } from 'hast-util-to-html';
 import { toString as hastText } from 'hast-util-to-string';
 import { select, selectAll } from 'hast-util-select';
-import { visit } from 'unist-util-visit';
+import { visit, SKIP } from 'unist-util-visit';
+import { isDelta, mergeSpec, findBaseSpec, requiredScenes, baseProtoPath } from './merge-spec.mjs';
 
 // 用法：node build-view-spec.mjs <实现单元目录> [--style <样式表路径或远程URL>...]
+//      node build-view-spec.mjs --spec <spec.md> --proto <原型 html>   （归档后构建主规范中的原型）
 // 读取 <目录>/spec.md 与 <目录>/prototype.html，核对引用，通过后把视觉依据样式、标注数据、文档和查看器写回 prototype.html
+// spec.md 是增量规范时，先与主规范 openspec/specs/features/*/units/<目录名>/spec.md 合并，核对与生成都基于合并结果；
+// 原型只需包含本次新增、修改和受影响的画面（增量原型）
 // 输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1，不写入文件
 const here = path.dirname(fileURLToPath(import.meta.url));
 const viewerDir = path.join(here, '..', 'assets', 'view-prototype');
 const argv = process.argv.slice(2);
 const styleArgs = [];
 let unitArg = '';
+let specArg = '';
+let protoArg = '';
 // --spec-only：只核对 spec.md 自身与 proposal.md 的引用，不读取也不写入 prototype.html（用于原型绘制前的规范审核阶段）
 let specOnly = false;
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--style' && argv[i + 1]) styleArgs.push(argv[++i]);
+  else if (argv[i] === '--spec' && argv[i + 1]) specArg = argv[++i];
+  else if (argv[i] === '--proto' && argv[i + 1]) protoArg = argv[++i];
   else if (argv[i] === '--spec-only') specOnly = true;
   else if (!argv[i].startsWith('--') && !unitArg) unitArg = argv[i];
 }
-if (!unitArg) {
-  console.log(JSON.stringify({ ok: false, unit: '', errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: '用法：node build-view-spec.mjs <实现单元目录> [--spec-only] [--style <样式表路径或远程URL>]' }], written: false }, null, 2));
+if (!unitArg && !specArg) {
+  console.log(JSON.stringify({ ok: false, unit: '', errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: '用法：node build-view-spec.mjs <实现单元目录> [--spec-only] [--style <样式表路径或远程URL>]；或 --spec <spec.md> --proto <原型 html>' }], written: false }, null, 2));
   process.exit(1);
 }
-const unitDir = path.resolve(unitArg);
-const specPath = path.join(unitDir, 'spec.md');
-const protoPath = path.join(unitDir, 'prototype.html');
+const specPath = specArg ? path.resolve(specArg) : path.join(path.resolve(unitArg), 'spec.md');
+const unitDir = path.dirname(specPath);
+const protoPath = protoArg ? path.resolve(protoArg) : path.join(unitDir, 'prototype.html');
 
 const errors = [];
 const fail = (code, where, message, fix) => errors.push({ code, where, message, fix });
@@ -65,8 +73,25 @@ const RE = {
   vpVariant: /^(?:max-)?(?:sm|md|lg|xl|2xl):/,
 };
 
-const md = await readFile(specPath, 'utf8');
+let md = await readFile(specPath, 'utf8');
 const html = specOnly ? '' : await readFile(protoPath, 'utf8');
+// 增量规范：先与主规范中的基准合并，再按完整规范核对与生成
+let basePath = '';
+// 增量模式下：required 为增量原型必须画出的画面（编号 → 原因），annos 为本次界面元素的增删改
+let delta = null;
+if (isDelta(md)) {
+  const hits = await findBaseSpec(unitDir, path.basename(unitDir));
+  const merged = hits.length === 1 ? mergeSpec(await readFile(hits[0], 'utf8'), md) : null;
+  if (!merged?.ok) {
+    const errs = merged?.errors ?? [{ code: hits.length > 1 ? 'BASE_AMBIGUOUS' : 'BASE_NOT_FOUND', where: hits.join('、') || `openspec/specs/features/*/units/${path.basename(unitDir)}/spec.md`, message: hits.length > 1 ? '多个功能模块下有同名实现单元' : '找不到增量规范的基准', fix: '尚未上线的实现单元写完整规范，标题不加（增量）；已上线的单元确认主规范中存在 units/{unit-id}/spec.md' }];
+    console.log(JSON.stringify({ ok: false, mode: 'delta-merge', unit: path.basename(unitDir), base: hits[0] ?? '', errors: errs, written: false }, null, 2));
+    process.exit(1);
+  }
+  basePath = hits[0];
+  const baseProto = baseProtoPath(basePath);
+  delta = requiredScenes(await readFile(basePath, 'utf8'), merged.md, existsSync(baseProto) ? await readFile(baseProto, 'utf8') : null);
+  md = merged.md;
+}
 // 旧版 7 章模板（含 3.3「状态画面」、第 4 章「业务规则」、第 7 章「操作与时序」）与当前 6 章模板的章节编号不兼容：直接给出迁移提示，不在解析中途崩溃
 if (/^###\s+3\.3\s/m.test(md) || /^##\s+7\.\s/m.test(md)) {
   console.log(JSON.stringify({ ok: false, unit: path.basename(unitDir), errors: [{ code: 'SPEC_OLD_FORMAT', where: specPath, message: 'spec.md 仍是旧版 7 章结构（含 3.3「状态画面」、第 4 章「业务规则」、第 7 章「操作与时序」）', fix: '按 SKILL.md 步骤 2B 第 1 点询问用户后迁移：删除 2.2「只在页面运行时存在的数据」、3.2「状态流转」、第 4 章「业务规则」，其余章节前移（组件结构与分工 5→4、界面元素 6→5、操作与时序 7→6），规则引用改为 proposal.md 的 CAP-x/BR-xx' }], written: false }, null, 2));
@@ -114,6 +139,17 @@ function requireCols(rows, num, names) {
   const cols = rows[0]?.cols ?? [];
   for (const n of names) if (!cols.includes(n)) fail('COLUMN_MISSING', sec(num), `表格缺少「${n}」列`, `表头必须包含：${names.join('、')}`);
   return names.every((n) => cols.includes(n));
+}
+
+// 单元格中裸写的规则编号指向本变更的 proposal.md；写成链接的编号来自归档时合并进主规范的历史变更，不在本变更中核对
+function bareRules(cell) {
+  const ids = [];
+  if (cell)
+    visit(cell, (n) => {
+      if (n.type === 'link') return SKIP;
+      if (n.type === 'text' || n.type === 'inlineCode') ids.push(...(n.value.match(RE.rule) ?? []));
+    });
+  return ids;
 }
 
 // 除指定列外的其余列，按表头顺序作为说明字段输出；值为「—」或空的列不输出
@@ -178,7 +214,8 @@ const events = {};
 for (const r of opRows) {
   const ids = r.key.match(RE.event) ?? [];
   if (!ids.length) fail('EVENT_ID_INVALID', `${sec('6.1')}「${r.key}」`, '「事件」列没有合法的事件编号', '事件编号格式为 E-组件缩写-两位序号，例如 E-ESM-05');
-  for (const id of ids) events[id] = { title: r.text('操作'), fields: extraFields(r, ['事件', '操作']) };
+  const bare = r.cols.filter((c) => !['事件', '操作'].includes(c)).flatMap((c) => bareRules(r.cell(c)));
+  for (const id of ids) events[id] = { title: r.text('操作'), fields: extraFields(r, ['事件', '操作']), bare };
 }
 
 // 界面元素章的表格
@@ -192,6 +229,7 @@ const annotations = annoRows.map((r, i) => ({
   fields: extraFields(r, ['标注', '元素', '操作', ruleColName]),
   actions: r.text('操作').match(RE.event) ?? [],
   rules: r.text(ruleColName).match(RE.rule) ?? [],
+  bare: bareRules(r.cell(ruleColName)),
 }));
 
 // —— 视觉依据样式 ——
@@ -288,21 +326,24 @@ for (const a of annotations) {
   const where = `${sec('5')}「${a.id}」`;
   if (!RE.anno.test(a.id)) fail('ANNO_ID_INVALID', where, '标注编号格式不合法', '格式为「组件名」或「组件名.元素键」，元素键用小驼峰');
   if (!components.has(a.id.split('.')[0])) fail('ANNO_UNKNOWN_COMPONENT', where, `组件 ${a.id.split('.')[0]} 不在「组件结构与分工」章的组件树中`, '修正标注编号的组件名，或在该组件树中补上该组件');
-  if (!specOnly && !htmlAnnos.has(a.id)) fail('ANNO_MISSING_IN_HTML', where, '原型中没有 data-anno 为该编号的元素', `在 prototype.html 对应元素上加 data-anno="${a.id}"`);
+  // 增量原型只要求本次新增或修改的标注出现，未改动的标注由主规范原型承载
+  const annoRequired = !delta || delta.annos.added.includes(a.id) || delta.annos.modified.includes(a.id);
+  if (!specOnly && annoRequired && !htmlAnnos.has(a.id)) fail('ANNO_MISSING_IN_HTML', where, '原型中没有 data-anno 为该编号的元素', `在 prototype.html 对应元素上加 data-anno="${a.id}"`);
   for (const e of a.actions) if (!events[e]) fail('REF_UNKNOWN_EVENT', where, `引用的 ${e} 不在「用户操作」表中`, `在「用户操作」表补上 ${e}，或修正引用`);
-  if (hasProposalRules) for (const b of a.rules) if (!rules[b]) fail('REF_UNKNOWN_RULE', where, `引用的 ${b} 不在上游 proposal.md 中`, `核对 proposal.md 第四章对应的 CAP-x/BR-xx 编号，或修正引用`);
+  if (hasProposalRules) for (const b of a.bare) if (!rules[b]) fail('REF_UNKNOWN_RULE', where, `引用的 ${b} 不在上游 proposal.md 中`, `核对 proposal.md 第四章对应的 CAP-x/BR-xx 编号，或修正引用`);
 }
 for (const id of htmlAnnos) if (!specAnnos.has(id)) fail('ANNO_MISSING_IN_SPEC', `prototype.html data-anno="${id}"`, '「界面元素」章的表格没有这个标注', '在「界面元素」章补一行，或删除该 data-anno');
 
 const referenced = new Set(annotations.flatMap((a) => a.actions));
 for (const id of Object.keys(events)) if (!referenced.has(id)) fail('EVENT_UNREFERENCED', `${sec('6.1')}「${id}」`, '没有任何界面元素触发这个操作', `在「界面元素」章触发它的元素行「操作」列写上 ${id}；系统触发的事件写到「页面生命周期与系统事件」节`);
-if (hasProposalRules) for (const [id, e] of Object.entries(events)) for (const b of e.fields.map((f) => f[1]).join(' ').match(RE.rule) ?? []) if (!rules[b]) fail('REF_UNKNOWN_RULE', `${sec('6.1')}「${id}」`, `引用的 ${b} 不在上游 proposal.md 中`, `核对 proposal.md 第四章对应的 CAP-x/BR-xx 编号，或修正引用`);
+if (hasProposalRules) for (const [id, e] of Object.entries(events)) for (const b of e.bare) if (!rules[b]) fail('REF_UNKNOWN_RULE', `${sec('6.1')}「${id}」`, `引用的 ${b} 不在上游 proposal.md 中`, `核对 proposal.md 第四章对应的 CAP-x/BR-xx 编号，或修正引用`);
 
 for (const s of scenes) {
   const where = `${sec('3.2')}「${s.id}」`;
   if (!RE.scene.test(s.id)) fail('SCENE_ID_INVALID', where, '画面编号格式不合法', '格式为「页面编号@状态键」，例如 PAGE-001@rendering');
   if (!pageIds.has(s.page)) fail('SCENE_UNKNOWN_PAGE', where, `页面 ${s.page} 不在「阅读指引」章的页面清单中`, '修正画面编号，或在「阅读指引」章补上该页面');
-  if (!specOnly && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, '原型中没有该画面', `在 prototype.html 加 <section class="scene" data-scene="${s.id}">`);
+  if (!specOnly && !delta && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, '原型中没有该画面', `在 prototype.html 加 <section class="scene" data-scene="${s.id}">`);
+  if (!specOnly && delta?.required.has(s.id) && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, `增量原型缺少该画面：${delta.required.get(s.id)}`, `从主规范原型复制该画面到 prototype.html 并按本次改动重画；新画面加 <section class="scene" data-scene="${s.id}">`);
 }
 for (const id of htmlScenes) if (!scenes.some((s) => s.id === id)) fail('SCENE_MISSING_IN_SPEC', `prototype.html data-scene="${id}"`, '「状态画面」表没有这个画面', '在「状态画面」表补一行，或删除该画面');
 for (const v of enumValues) if (!shownStates.has(v)) fail('STATE_NOT_SHOWN', `${sec('3.1')}「${v}」`, '没有任何状态画面展示这个取值', '在「状态画面」表某个画面的「展示的状态」中用行内代码写出该取值，并在原型中画出');
@@ -335,6 +376,8 @@ const report = {
   ok: errors.length === 0,
   mode: specOnly ? 'spec-only' : 'build',
   unit: path.basename(unitDir),
+  ...(basePath ? { base: basePath } : {}),
+  ...(delta ? { requiredScenes: Object.fromEntries(delta.required) } : {}),
   stats: { pages: pages.length, scenes: scenes.length, annotations: annotations.length, events: Object.keys(events).length, rules: Object.keys(rules).length },
   errors,
   written: false,
@@ -396,7 +439,8 @@ const proposalHtml = existsSync(proposalPath)
     )
   : null;
 
-const payload = { unit: report.unit, pages, scenes, annotations, events, rules, docHtml, proposalHtml };
+// 增量原型的画面导航只列出原型中实际画出的画面
+const payload = { unit: report.unit, delta: !!delta, pages, scenes: delta ? scenes.filter((s) => htmlScenes.has(s.id)) : scenes, annotations, events, rules, docHtml, proposalHtml };
 const fill = (id, text) => {
   const node = select(`#${id}`, htmlTree);
   if (!node) throw new Error(`prototype.html 缺少 id="${id}" 的元素；从模板复制该元素`);

@@ -20,6 +20,7 @@ description: |
 4. **同一条信息只写一处**：`proposal.md` 已定义的业务规则（`CAP-x/BR-xx`）、状态流转和范围边界，`spec.md` 只写编号引用，禁止重抄或重编本地 `BR-xx`；页面规范的逻辑只写在 `spec.md`，`prototype.html` 只画界面
 5. **跨单元命名严格一致**：同批实现单元引用的共享实体名、字段英文名、状态枚举英文标识必须与 `proposal.md`（第三章「核心业务状态与规则」、5.3「数据实体概要」）及同批其他单元保持逐字一致
 6. **原型画面高保真**：`prototype.html` 的画面必须与生产环境设计质量一致，样式只引用视觉依据提供的类名（严格遵循 `references/view-spec-guide.md` 的「视觉依据规范」节）
+7. **已上线单元只写增量**：主规范中已有 `openspec/specs/features/{module}/units/{unit-id}/spec.md` 的实现单元，`spec.md` 只写相对它的差异（`references/delta-spec.md`）。整份重写会让评审者找不到改动，还会丢掉基准中指向旧 `proposal.md` 的规则引用
 
 ---
 
@@ -48,6 +49,7 @@ description: |
 ```bash
 openspec list --json 2>/dev/null
 ls openspec/specs/features/ openspec/specs/architecture/ openspec/changes/ openspec/specs/knowledge/ design-styles/ 2>/dev/null
+ls -d openspec/specs/features/*/units/*/ 2>/dev/null   # 已上线的实现单元
 ```
 
 **按需读取决策表**：
@@ -56,6 +58,7 @@ ls openspec/specs/features/ openspec/specs/architecture/ openspec/changes/ opens
 |:---|:---|
 | 上游方案与同批变更 | 当前变更的 `proposal.md` + 同批已产出的关联单元 `spec.md` |
 | 迭代已有功能模块 | 该模块的 `requirement.md`、`feature-arch.md`、`api.md`/`ipc.md` |
+| 已上线的实现单元 | 基准 `units/{unit-id}/spec.md`；`view` 单元另读 `prototypes/{unit-id}.html` |
 | 共享实体与状态流转 | 当前变更或相关模块的 `data-model.md` |
 | 全局架构与技术边界 | `openspec/specs/architecture/` 下的 `project/project-arch-spec.md`、`system/system-arch-spec.md` |
 | 页面视觉与共用组件（`view` 单元） | `proposal.md` 5.5.3「设计稿对照」关联的 `.pen` 画板（通过 `pencil` MCP 读取节点树并导出截图查看）、`design-styles/manifest.json` 及激活风格的 `style-spec.md`（或项目全局样式与组件目录）、相关模块的 `ui-wireframe.md` |
@@ -76,6 +79,7 @@ ls openspec/specs/features/ openspec/specs/architecture/ openspec/changes/ opens
 |:---|:---|
 | `references/view-spec-guide.md` | 设计或修改 `view` 类型页面规范时必读（含 6 章模板、信息放置规则、PAGE 编号、视觉依据与构建校验规则） |
 | `references/service-spec-guide.md` | 设计或修改 `service` 类型服务规范时必读（含 3 章模板、SVC 编号、事务边界与服务类型差异化指南） |
+| `references/delta-spec.md` | 实现单元已上线（主规范中有基准）时必读（含章节标记、表格逐行合并、规则引用与合并校验） |
 | `references/design-principles.md` | 设计页面画面布局且无 `.pen` 设计稿、`ux-architect` 不可用时的降级参考 |
 | `references/openspec-workflow-integration.md` | 集成 OpenSpec 工作流时读取路径约定与上下游技能关联 |
 | `dev-reviewer-prompt.md` | 步骤 4 派发审核子代理时读取提示词模板 |
@@ -85,6 +89,8 @@ ls openspec/specs/features/ openspec/specs/architecture/ openspec/changes/ opens
 ### 步骤 2：执行设计
 
 进入具体单元编写前，先执行**共享契约锁定**：从 `proposal.md` 第三章「核心业务状态与规则」提取共享状态英文标识、从 5.3「数据实体概要」提取核心实体与字段英文标识（若上游文档未写出英文标识，在动笔前先统一确定一套标准英文名），作为同批全部 `service` 与 `view` 单元的唯一命名基准。
+
+再逐个判断实现单元是否已上线（步骤 1.1 探测到 `units/{unit-id}/`）。已上线的单元按 `references/delta-spec.md` 写增量，下面 2A～2D 中「写 `spec.md`」都指写增量；以基准为完整上下文核对一致性，用 `scripts/merge-spec.mjs` 校验合并结果（`view` 单元由构建脚本自动合并）。`view` 单元的 `prototype.html` 只画本次新增和改动的画面，改动的画面从 `prototypes/{unit-id}.html` 复制后修改（`references/delta-spec.md` 第 6 节）。
 
 #### 2A. 创建新的页面规范
 
@@ -225,6 +231,6 @@ ls openspec/specs/features/ openspec/specs/architecture/ openspec/changes/ opens
 
 每次完成规范编写或修订准备交付前，确认满足以下四条底线：
 1. **先审规范后画原型**：`view` 单元的 `prototype.html` 在 `spec.md` 审核闭环后才绘制
-2. **单单元单规范且边界清晰**：每个实现单元独立成文，只写业务规则、状态流转与对外能力概要，不越界编写具体接口协议或数据库索引实现。
+2. **单单元单规范且边界清晰**：每个实现单元独立成文，只写业务规则、状态流转与对外能力概要，不越界编写具体接口协议或数据库索引实现；已上线的单元只写增量且 `merge-spec.mjs` 合并成功。
 3. **页面规范通过构建校验且高保真**：`build-view-spec.mjs` 运行结果为 `ok: true`，`prototype.html` 只用视觉依据类名与 `@7xl:/@8xl:/@9xl:` 容器查询，无行内 `style` 与占位假数据。
 4. **完成独立子代理盲审闭环**：全部实现单元均经不带历史上下文的子代理审核，且 🔴 阻塞问题清零。

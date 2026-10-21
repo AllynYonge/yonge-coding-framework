@@ -20,7 +20,7 @@
 
 > 原型：[prototypes/{{unit-id-1}}.html](prototypes/{{unit-id-1}}.html) · 来源：`specs/{{unit-id-1}}/prototype.html`
 
-<!-- 页面取自 spec.md §1 页面清单，状态画面取自 §3.3 -->
+<!-- 页面取自 units/{unit-id}/spec.md「阅读指引」章的页面清单，状态画面取自「状态画面」节 -->
 
 | 页面 | 状态画面 |
 |------|----------|

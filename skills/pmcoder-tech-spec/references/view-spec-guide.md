@@ -192,6 +192,8 @@ node "$SCRIPTS/build-view-spec.mjs" <实现单元目录> [--style <样式表路�
 | `--spec-only` | SKILL.md 步骤 2A/2B 写完或修改 `spec.md` 后，步骤 5 每轮修订后 | 章节与表头、组件与标注、事件引用、状态取值与画面、`CAP-x/BR-xx` 是否存在于 `proposal.md` | 不读不写 `prototype.html` |
 | 默认 | SKILL.md 步骤 6 画完原型后 | 上述全部，加上视觉依据可编译性、画面与标注双向对齐、无行内 `style` 与视口断点变体 | 写入 `prototype.html` 的生成区域 |
 
+`spec.md` 是增量规范时，两种模式都先与主规范合并再检查；默认模式只要求原型包含本次的画面，详见 `references/delta-spec.md` 第 6 节。
+
 脚本输出 JSON，`mode` 字段标明本次模式。`ok: false` 时退出码为 1，不写入文件，`errors` 中每条包含 `code`、`where`、`message`、`fix`，按 `fix` 修改后重新运行。
 
 默认模式生成的查看器有三个标签页：「原型」「规范文档」（`spec.md`）「业务方案」（同变更目录的 `proposal.md`，缺失时不显示）。任意位置的 `CAP-x/BR-xx` 悬停显示规则原文，点击跳到「业务方案」中该条规则并高亮，右下角「返回」按钮回到跳转前的标签页与位置。文档中的表格过宽时在卡片内横向滚动。规则锚点按 `proposal.md` 第四章「### CAP-x」小节下以「- BR-xx：」开头的列表项生成，保持这个写法即可跳转。

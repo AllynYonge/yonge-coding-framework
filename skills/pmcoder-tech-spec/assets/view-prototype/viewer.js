@@ -55,6 +55,7 @@
   document.body.prepend(
     h('header', { class: 'vw-top' },
       h('span', { class: 'vw-unit' }, data.unit),
+      data.delta ? h('span', { class: 'vw-delta', title: '只包含本次新增和修改的画面，其余画面见主规范原型' }, '增量原型') : null,
       h('div', { class: 'vw-tabs', role: 'tablist' }, tabProto, tabDoc, tabProposal),
       h('div', { class: 'vw-viewports', role: 'group', 'aria-label': '视口宽度' }, ...viewportBtns),
       h('span', { class: 'vw-spacer' }),
