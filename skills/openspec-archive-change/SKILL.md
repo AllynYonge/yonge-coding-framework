@@ -302,7 +302,7 @@ metadata:
 
    | 模块文件 | 来源工件 | 必须读取的模板 | 内容与生成原则 |
    |---|---|---|---|
-   | `units/{unit-id}/spec.md` | 各单元 `<changeRoot>/specs/{unit-id}/spec.md` | 无（脚本生成） | **先于其他模块文件生成**：运行 `$MERGE <changeRoot>/specs/{unit-id} --out <模块目录>/units/{unit-id}/spec.md --qualify <changeRoot>/proposal.md`。增量规范与已有当前规范合并，完整规范直接写入；本次裸写的 `CAP-x/BR-xx` 改写为指向归档 `proposal.md` 的链接，因为编号只在各自的 `proposal.md` 内有效。`ok: false` 时按 `fix` 修正变更中的 `spec.md` 后重跑 |
+   | `units/{unit-id}/spec.md` | 各单元 `<changeRoot>/specs/{unit-id}/spec.md` | 无（脚本生成） | **先于其他模块文件生成**：运行 `$MERGE <changeRoot>/specs/{unit-id} --out <模块目录>/units/{unit-id}/spec.md --qualify <changeRoot>/proposal.md`。增量规范与已有当前规范合并，完整规范直接写入；本次裸写的 `CAP-x/BR-xx` 改写为指向归档 `proposal.md` 的链接，因为编号只在各自的 `proposal.md` 内有效。`ok: false` 时按 `fix` 修正变更中的 `spec.md` 后重跑。输出的 `staleDeltas` 非空，说明其他活跃变更的增量是对着本次改写前的主规范写的，原样归档会覆盖本次改动：完成本单元同步后，逐项向用户展示所属变更、位置与 `before` / `after`，用户确认后把 `after` 中的改动合并进该增量的 `spec.md` / `prototype.html` |
    | `requirement.md` | `proposal.md`（能力清单、各能力详述、第五章 5.1 实现单元拆解）+ 各单元 `spec.md` | `references/requirement.md` | **需求概要 + 功能清单**：顶部为模块需求概要；其下每个单元一个 `## {unit-id}` 章节，功能清单从 proposal 中映射到该单元的能力提取，关键业务规则取自 view 规范 §4 或 service 规范的业务规则，变更类型固定使用「新增/增强/修改」 |
    | `feature-arch.md` | 架构来源（proposal.md 5.2~5.5）+ 变更工件 | `references/feature-arch.md` | **模块级架构全貌**：完整提取该模块的架构信息，包括数据流、进程通信、状态管理等 |
    | `api.md` 或 `ipc.md` | `<changeRoot>/` 下的 `ipc.md` / `api.md` | `references/feature-ipc.md` | **模块级接口全貌**：完整提取接口定义，包括 channel、请求/响应载荷、事件定义 |

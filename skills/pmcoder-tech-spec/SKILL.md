@@ -90,7 +90,7 @@ ls -d openspec/specs/features/*/units/*/ 2>/dev/null   # 已上线的实现单�
 
 进入具体单元编写前，先执行**共享契约锁定**：从 `proposal.md` 第三章「核心业务状态与规则」提取共享状态英文标识、从 5.3「数据实体概要」提取核心实体与字段英文标识（若上游文档未写出英文标识，在动笔前先统一确定一套标准英文名），作为同批全部 `service` 与 `view` 单元的唯一命名基准。
 
-再逐个判断实现单元是否已上线（步骤 1.1 探测到 `units/{unit-id}/`）。已上线的单元按 `references/delta-spec.md` 写增量，下面 2A～2D 中「写 `spec.md`」都指写增量；以基准为完整上下文核对一致性，用 `scripts/merge-spec.mjs` 校验合并结果（`view` 单元由构建脚本自动合并）。`view` 单元的 `prototype.html` 只画本次新增和改动的画面，改动的画面从 `prototypes/{unit-id}.html` 复制后修改（`references/delta-spec.md` 第 6 节）。
+再逐个判断实现单元是否已上线（步骤 1.1 探测到 `units/{unit-id}/`）。已上线的单元按 `references/delta-spec.md` 写增量，下面 2A～2D 中「写 `spec.md`」都指写增量；以基准为完整上下文核对一致性，用 `scripts/merge-spec.mjs` 校验合并结果（`view` 单元由构建脚本自动合并）。`view` 单元的 `prototype.html` 只画本次新增和改动的画面，改动的画面从 `prototypes/{unit-id}.html` 复制后修改（`references/delta-spec.md`「增量原型」节）。
 
 #### 2A. 创建新的页面规范
 

@@ -3,9 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build-view-spec.mjs"
+    "build": "node build-view-spec.mjs",
+    "test": "node --test merge-spec.test.mjs"
   },
   "dependencies": {
+    "github-slugger": "2.0.0",
     "hast-util-select": "6.0.4",
     "hast-util-to-html": "9.0.5",
     "hast-util-to-string": "3.0.1",

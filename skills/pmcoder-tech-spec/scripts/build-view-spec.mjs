@@ -89,7 +89,8 @@ if (isDelta(md)) {
   }
   basePath = hits[0];
   const baseProto = baseProtoPath(basePath);
-  delta = requiredScenes(await readFile(basePath, 'utf8'), merged.md, existsSync(baseProto) ? await readFile(baseProto, 'utf8') : null);
+  const baseHtml = existsSync(baseProto) ? await readFile(baseProto, 'utf8') : null;
+  delta = requiredScenes(await readFile(basePath, 'utf8'), merged.md, baseHtml);
   md = merged.md;
 }
 // 旧版 7 章模板（含 3.3「状态画面」、第 4 章「业务规则」、第 7 章「操作与时序」）与当前 6 章模板的章节编号不兼容：直接给出迁移提示，不在解析中途崩溃
@@ -392,6 +393,9 @@ if (specOnly) {
 }
 
 // —— 生成 ——
+// 增量原型只标注本次新增和修改的元素；未改动元素保留 data-anno 供归档合并后的主规范原型使用，但不显示编号
+const shownAnnos = delta ? annotations.filter((a) => delta.annos.added.includes(a.id) || delta.annos.modified.includes(a.id)) : annotations;
+const shownIds = new Set(shownAnnos.map((a) => a.id));
 const known = new Set([...pageIds, ...scenes.map((s) => s.id), ...Object.keys(rules), ...Object.keys(events), ...specAnnos]);
 // 表格外包一层可横向滚动的容器，列内容过宽时不再撑破文档卡片
 const wrapTables = () => (tree) => {
@@ -411,7 +415,7 @@ const rowAnchors = () => (tree) => {
     const ids = [text, ...(text.match(RE.event) ?? [])].filter((id) => known.has(id) && !used.has(id));
     ids.forEach((id) => used.add(id));
     first.children.unshift(...ids.map((id) => ({ type: 'element', tagName: 'span', properties: { id: `ref-${id}` }, children: [] })));
-    if (specAnnos.has(text)) node.properties.dataAnnoRow = text;
+    if (shownIds.has(text)) node.properties.dataAnnoRow = text;
   });
 };
 const docHtml = String(
@@ -440,7 +444,7 @@ const proposalHtml = existsSync(proposalPath)
   : null;
 
 // 增量原型的画面导航只列出原型中实际画出的画面
-const payload = { unit: report.unit, delta: !!delta, pages, scenes: delta ? scenes.filter((s) => htmlScenes.has(s.id)) : scenes, annotations, events, rules, docHtml, proposalHtml };
+const payload = { unit: report.unit, delta: !!delta, pages, scenes: delta ? scenes.filter((s) => htmlScenes.has(s.id)) : scenes, annotations: shownAnnos, events, rules, docHtml, proposalHtml };
 const fill = (id, text) => {
   const node = select(`#${id}`, htmlTree);
   if (!node) throw new Error(`prototype.html 缺少 id="${id}" 的元素；从模板复制该元素`);
