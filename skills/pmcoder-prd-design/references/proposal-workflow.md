@@ -378,8 +378,8 @@
      - **已有设计规范实在无法满足**：仅当现有颜色角色、字号阶梯、图标、组件变体或布局骨架确实无法承载新页面的业务语义或交互诉求时，默认归为**修改设计规范画板兼容新页面**
 3. ⏸ **确认对齐清单**：向用户列出不一致项清单（所属维度、来源页面及节点 ID、具体差异描述、推荐处理方式及判定依据），等待用户逐项确认处理方式（调整页面兼容设计规范 / 修改设计规范画板兼容新页面）。全部一致时告诉用户并结束
 4. **执行画板对齐**：
-   - **调整页面兼容设计规范**：调用 `pencil-design` 技能，切换并确认激活页面 `.pen` 文件，将不一致节点的颜色、字号、圆角、间距、图标、组件实例或布局结构修改为符合设计规范的定义
+   - **调整页面兼容设计规范**：调用 `pencil-design` 技能，切换并确认激活页面 `.pen` 文件，将不一致节点的颜色、字号、圆角、间距、图标或布局结构修改为符合设计规范的定义。pencil 不能跨 `.pen` 文件引用组件，页面文件无法放入 `ui-guidelines.pen` 的组件实例：先在页面文件中用 `SetVariables` 补写所用的规范变量（名称与取值同规范），再按规范组件的结构与变量复制控件样式
    - **修改设计规范画板兼容新页面**：调用 `pencil-design` 技能，按本文件「Step 5 生成关键页面设计」第 2 项的方式切换并确认 Pencil 当前激活路径为 `design-styles/<active>/pencil/ui-guidelines.pen`，按变更维度更新画板对应区域（颜色、字号、圆角、间距等设计变量通过 `SetVariables` 写入并同步更新 `Overview` 区样张；图标与组件设为 `reusable: true` 写入 `Components` 区对应分类；通用模块排版写入 `Cases` 区；页面框架写入 `Frameworks` 区）
-5. **说明对齐结果并衔接下游同步**：向用户说明已调整的页面节点清单与 `ui-guidelines.pen` 画板的更新内容；若修改了 `ui-guidelines.pen` 画板，询问用户是否立即调用 `design-style-generator --sync` 将画板改动同步至设计规范的其他产物（`style-spec.md`、`tokens.json`、`build/`、`web/ui-guidelines.html`）
+5. **说明对齐结果并衔接下游同步**：向用户说明已调整的页面节点清单与 `ui-guidelines.pen` 画板的更新内容，并提示页面中按规范组件复制的控件不会随规范组件自动更新；若修改了 `ui-guidelines.pen` 画板，询问用户是否立即调用 `design-style-generator --sync` 将画板改动同步至设计规范的其他产物（`style-spec.md`、`tokens.json`、`build/`、`web/ui-guidelines.html`）
 
 **细则**：本工作流只负责业务页面 `.pen` 与设计规范画板 `ui-guidelines.pen` 的同步，Never 直接手改 `style-spec.md`、`tokens.json` 或 `ui-guidelines.html`；向 `ui-guidelines.pen` 画板新增图标、组件或模块排版时，其内部的颜色、字号、圆角、间距、字体等属性引用设计规范画板的变量，不写入硬编码数值。

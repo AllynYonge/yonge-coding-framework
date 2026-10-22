@@ -1,7 +1,7 @@
 ---
 name: prototype-reviewer
 description: 对照审核定稿的 spec.md 与风格规范审核 view 单元原型 prototype.html，并自行修改画面直到高保真达标
-model: strong
+model: sunnet/deepseek-v4.1-flash
 inherit_context: false
 ---
 

@@ -107,7 +107,7 @@ pencil 没有百分比尺寸，每个 frame 都要给固定宽度，高度根据
   - 查找空白：`FindEmptySpace({ width, height, direction, padding, nodeId }): { x, y }`
 - **感知父容器排版上下文（Layout Context）**：
   - 当父容器 `layout` 为 `"horizontal"` 或 `"vertical"` 时，子节点 `x` 与 `y` 会被引擎自动忽略，位置由其在数组中的顺序决定，尺寸受 `"fill_container"` 或 `"fit_content"` 驱动；
-  - 当父容器未设置 `layout` 时，子节点脱离流式排版，必须显式计算并设置数字坐标 `x` 与 `y`。
+  - frame 不写 `layout` 时默认按横向排列，子节点的 `x` 与 `y` 同样被忽略。需要绝对定位（开关圆点、角标、叠放元素）时，父容器必须显式设置 `layout: "none"`，再给子节点写数字坐标 `x` 与 `y`。
 - 新建的顶层 frame 先设 `placeholder: true`，这个 frame 做完立即去掉，不要等全部做完。放置位置用 `FindEmptySpace` 找，连续多屏时把上一屏的 id 传给 `nodeId`，不要随手写坐标。
 - 屏幕 frame 加 `clip: true`。文档根节点下只放屏幕、组件区这类大容器，不直接放文字、按钮、图标。
 - 有重复出现的控件时，先做成可复用组件（`reusable: true`），再在屏幕里用 `ref` 实例。已有类似屏幕时，用 `Copy` 复制后改，比从头画快。
@@ -127,6 +127,8 @@ pencil 没有百分比尺寸，每个 frame 都要给固定宽度，高度根据
   ```
 - **`width`、`height` 不能引用变量。** 写成 `height: "$size-topbar"` 时 pencil 不报错，而是丢掉这个属性，frame 退回 `fit_content` 并坍缩。宽高写数字；能引用变量的数值属性是 `gap`、`padding`、`cornerRadius`、`strokeWidth`、`fontSize`、`lineHeight`。拿不准时用 `Get(id, {depth: 0})` 读回确认属性还在。
 - **需要随父元素拉伸的色条、分隔条用带 `fill` 的 `frame`，不用 `rectangle`。** 横向排列的行里，`rectangle` 设 `height: "fill_container"` 会位置偏下、被裁掉一截。
+- **`Update` 删不掉属性。** 传 `{stroke: undefined}` 这类值不报错，属性原样保留。要删除属性时，用 `Get(id)` 读出节点数据，删掉对应字段和各层 `id` 后 `Replace` 写回；多个嵌套节点都要重写时，先处理内层，外层重写后内层会换新 ID。
+- **排版不支持自动换行。** 写 `flexWrap` 这类换行属性会直接报错。条数不固定的标签、指令组按单行可容纳的宽度规划内容，放不下时改为纵向排列。
 - **中文内容不要用西文字体。** 只要文字节点里有一个中文字符，就用中文字体，否则中文会回退成系统字体，同一屏混着几种字形。数字加中文单位（如"482.1 万"）要么整条用中文字体，要么拆成两个文字节点。
 
 ### 6. 每做完一个区域就检查
