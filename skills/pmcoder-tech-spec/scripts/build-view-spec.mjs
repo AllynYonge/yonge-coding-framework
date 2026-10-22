@@ -34,7 +34,7 @@ const styleArgs = [];
 let unitArg = '';
 let specArg = '';
 let protoArg = '';
-// --spec-only：只核对 spec.md 自身与 proposal.md 的引用，不读取也不写入 prototype.html（用于原型绘制前的规范审核阶段）
+// --spec-only：只核对 spec.md 自身与 proposal.md 的引用，不读取也不写入 prototype.html（用于写完 spec.md、绘制原型之前）
 let specOnly = false;
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--style' && argv[i + 1]) styleArgs.push(argv[++i]);
@@ -56,7 +56,7 @@ const fail = (code, where, message, fix) => errors.push({ code, where, message, 
 
 for (const [file, fix] of [
   [specPath, '先按 references/view-spec-guide.md 写出 spec.md'],
-  ...(specOnly ? [] : [[protoPath, 'spec.md 审核通过后，从 assets/view-prototype/template.html 复制一份为 prototype.html 再绘制画面；审核前请加 --spec-only 只核对 spec.md']]),
+  ...(specOnly ? [] : [[protoPath, 'spec.md 写完并通过 --spec-only 核对后，从 assets/view-prototype/template.html 复制一份为 prototype.html 再绘制画面；绘制原型前请加 --spec-only 只核对 spec.md']]),
 ]) {
   if (!existsSync(file)) {
     console.log(JSON.stringify({ ok: false, unit: path.basename(unitDir), errors: [{ code: 'FILE_MISSING', where: file, message: '文件不存在', fix }], written: false }, null, 2));
@@ -95,7 +95,7 @@ if (isDelta(md)) {
 }
 // 旧版 7 章模板（含 3.3「状态画面」、第 4 章「业务规则」、第 7 章「操作与时序」）与当前 6 章模板的章节编号不兼容：直接给出迁移提示，不在解析中途崩溃
 if (/^###\s+3\.3\s/m.test(md) || /^##\s+7\.\s/m.test(md)) {
-  console.log(JSON.stringify({ ok: false, unit: path.basename(unitDir), errors: [{ code: 'SPEC_OLD_FORMAT', where: specPath, message: 'spec.md 仍是旧版 7 章结构（含 3.3「状态画面」、第 4 章「业务规则」、第 7 章「操作与时序」）', fix: '按 SKILL.md 步骤 2B 第 1 点询问用户后迁移：删除 2.2「只在页面运行时存在的数据」、3.2「状态流转」、第 4 章「业务规则」，其余章节前移（组件结构与分工 5→4、界面元素 6→5、操作与时序 7→6），规则引用改为 proposal.md 的 CAP-x/BR-xx' }], written: false }, null, 2));
+  console.log(JSON.stringify({ ok: false, unit: path.basename(unitDir), errors: [{ code: 'SPEC_OLD_FORMAT', where: specPath, message: 'spec.md 仍是旧版 7 章结构（含 3.3「状态画面」、第 4 章「业务规则」、第 7 章「操作与时序」）', fix: '按 references/view-spec-guide.md 5.2「修改已有页面规范」第 2 点询问用户后迁移：删除 2.2「只在页面运行时存在的数据」、3.2「状态流转」、第 4 章「业务规则」，其余章节前移（组件结构与分工 5→4、界面元素 6→5、操作与时序 7→6），规则引用改为 proposal.md 的 CAP-x/BR-xx' }], written: false }, null, 2));
   process.exit(1);
 }
 const mdTree = unified().use(remarkParse).use(remarkGfm).parse(md);
@@ -316,7 +316,7 @@ for (const ref of visualRefs.filter((r) => !REMOTE.test(r))) {
 
 // —— 核对 ——
 const htmlTree = unified().use(rehypeParse).parse(html);
-if (!specOnly && select('#wireframe-style', htmlTree)) fail('PROTOTYPE_OLD_FORMAT', 'prototype.html', '原型是旧版灰度线框（含 #wireframe-style）', '按 SKILL.md 步骤 2B 第 1 点询问用户是否转换为新格式；确认后从 assets/view-prototype/template.html 重新复制并按视觉依据重画画面');
+if (!specOnly && select('#wireframe-style', htmlTree)) fail('PROTOTYPE_OLD_FORMAT', 'prototype.html', '原型是旧版灰度线框（含 #wireframe-style）', '按 references/view-spec-guide.md 5.2「修改已有页面规范」第 2 点询问用户是否转换为新格式；确认后从 assets/view-prototype/template.html 重新复制并按视觉依据重画画面');
 const sceneEls = selectAll('[data-scene]', htmlTree);
 const htmlScenes = new Set(sceneEls.map((n) => n.properties.dataScene));
 const htmlAnnos = new Set(selectAll('[data-anno]', htmlTree).map((n) => n.properties.dataAnno));

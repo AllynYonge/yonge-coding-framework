@@ -80,6 +80,8 @@
 
 ## 6. 校验与查看
 
+`$SCRIPTS` 与依赖安装见 SKILL.md 步骤 1.3「准备脚本运行环境」。
+
 ```bash
 node "$SCRIPTS/merge-spec.mjs" <实现单元目录>                 # 输出合并后的完整规范（JSON 的 md 字段）与增删改统计
 node "$SCRIPTS/build-view-spec.mjs" <实现单元目录> --spec-only  # 先合并再核对；默认模式生成原型时，「规范文档」标签页展示合并后的完整规范
