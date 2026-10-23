@@ -30,8 +30,8 @@ metadata:
 - **`<planningHome.root>`**：由 `openspec status --change "<name>" --json` 解析出的规划体系根路径。所有主要规范均位于 `<planningHome.root>/openspec/specs/` 下。
 - **功能实现单元（Feature-Impl-Unit）**：从业务能力映射而来的最小架构实现边界，ID 格式为 `{domain}-{dev-type}-{feature}`。
 - **功能模块（Feature Module）**：按 Domain 分组的目录，位于 `<planningHome.root>/openspec/specs/features/{module}/`，包含该域下所有功能实现单元的需求、架构、接口、数据模型与交互原型文件。
-- **实现单元当前规范**：`{module}/units/{unit-id}/spec.md`，该单元当前有效的完整规范。变更中已上线单元的 `spec.md` 是标题以「（增量）」结尾的增量规范，归档时合并进来；写法见 `pmcoder-tech-spec` 技能的 `references/delta-spec.md`。
-- **`$MERGE`**：`node <pmcoder-tech-spec 技能目录>/scripts/merge-spec.mjs`，增量合并与规则引用改写脚本（首次运行前若 `scripts/node_modules` 不存在，执行 `npm ci --prefix <该 scripts 目录>`）。
+- **实现单元当前规范**：`{module}/units/{unit-id}/spec.md`，该单元当前有效的完整规范。变更中已上线单元的 `spec.md` 是标题以「（增量）」结尾的增量规范，归档时合并进来；写法见 `pmcoder-write-implspec` 技能的 `references/delta-spec.md`。
+- **`$MERGE`**：`node <pmcoder-write-implspec 技能目录>/scripts/merge-spec.mjs`，增量合并与规则引用改写脚本（首次运行前若 `scripts/node_modules` 不存在，执行 `npm ci --prefix <该 scripts 目录>`）。
 
 **输入**：可选在 `/opsx-archive` 后指定变更名称（例如 `/opsx-archive add-auth`）。若省略，检查是否能从对话上下文中推断。若不明确或存在歧义，必须提示用户选择可用变更。
 **提供的参数**：$@
@@ -161,17 +161,17 @@ metadata:
 
    扫描 `<changeRoot>/` 下的所有文件（`proposal.md`、`specs/*/spec.md`、`specs/*/prototype.html`、`ipc.md`、`data-model.md` 等），确认可用的源文件。
 
-   **架构信息来源**：由 `pmcoder-prd-design` 生成的 `proposal.md` 第五章「功能拆解与架构方案」即架构来源（5.1 实现单元拆解、5.2~5.5 架构方案、5.6 架构影响分析）。下文统称「架构来源」。
+   **架构信息来源**：由 `pmcoder-writing-prd` 生成的 `proposal.md` 第五章「功能拆解与架构方案」即架构来源（5.1 实现单元、5.2~5.5 架构方案、5.6 架构影响分析）。下文统称「架构来源」。
 
    若变更目录为空或不存在，通知用户并停止。
 
-   解析架构来源中的实现单元拆解表格（proposal.md 5.1），获取所有功能实现单元 ID 和类型。
+   解析架构来源中的”实现单元表格“，获取所有功能实现单元 ID 和类型。
 
    **若表格为空或不存在**，说明变更不包含功能实现单元（可能是纯文档变更或 POC），跳过步骤 8~10，直接执行步骤 11（架构同步）。
 
 8. **代码-规范一致性校验**
 
-   **若传入 `--skip-validation` 参数，跳过本步骤。**
+   **若传入 `--skip-validation` 参数，跳过 8.3～8.6；反推清单非空时仍执行 8.1、8.2。**
 
    **目的**：确保 change、specs、代码仓库三者一致，以代码为准。
 
@@ -303,11 +303,11 @@ metadata:
    | 模块文件 | 来源工件 | 必须读取的模板 | 内容与生成原则 |
    |---|---|---|---|
    | `units/{unit-id}/spec.md` | 各单元 `<changeRoot>/specs/{unit-id}/spec.md` | 无（脚本生成） | **先于其他模块文件生成**：运行 `$MERGE <changeRoot>/specs/{unit-id} --out <模块目录>/units/{unit-id}/spec.md --qualify <changeRoot>/proposal.md`。增量规范与已有当前规范合并，完整规范直接写入；本次裸写的 `CAP-x/BR-xx` 改写为指向归档 `proposal.md` 的链接，因为编号只在各自的 `proposal.md` 内有效。`ok: false` 时按 `fix` 修正变更中的 `spec.md` 后重跑。输出的 `staleDeltas` 非空，说明其他活跃变更的增量是对着本次改写前的主规范写的，原样归档会覆盖本次改动：完成本单元同步后，逐项向用户展示所属变更、位置与 `before` / `after`，用户确认后把 `after` 中的改动合并进该增量的 `spec.md` / `prototype.html` |
-   | `requirement.md` | `proposal.md`（能力清单、各能力详述、第五章 5.1 实现单元拆解）+ 各单元 `spec.md` | `references/requirement.md` | **需求概要 + 功能清单**：顶部为模块需求概要；其下每个单元一个 `## {unit-id}` 章节，功能清单从 proposal 中映射到该单元的能力提取，关键业务规则取自 view 规范 §4 或 service 规范的业务规则，变更类型固定使用「新增/增强/修改」 |
+   | `requirement.md` | `proposal.md`（能力清单、各能力详述、实现单元）+ 各单元 `spec.md` | `references/requirement.md` | **需求概要 + 功能清单**：顶部为模块需求概要；其下每个单元一个 `## {unit-id}` 章节，功能清单从 proposal 中映射到该单元的能力提取，关键业务规则取自 view 规范 §4 或 service 规范的业务规则，变更类型固定使用「新增/增强/修改」 |
    | `feature-arch.md` | 架构来源（proposal.md 5.2~5.5）+ 变更工件 | `references/feature-arch.md` | **模块级架构全貌**：完整提取该模块的架构信息，包括数据流、进程通信、状态管理等 |
    | `api.md` 或 `ipc.md` | `<changeRoot>/` 下的 `ipc.md` / `api.md` | `references/feature-ipc.md` | **模块级接口全貌**：完整提取接口定义，包括 channel、请求/响应载荷、事件定义 |
    | `data-model.md` | `<changeRoot>/data-model.md` | `references/feature-data-model.md` | **模块级数据全貌**：完整提取该模块使用的实体定义、关系、字段、枚举 |
-   | `ui-wireframe.md` | 各 view 类型单元的 `prototype.html` 与 `units/{unit-id}/spec.md`「阅读指引」章、「状态画面」节 | `references/ui-wireframe.md` | **原型索引**：先在生成 `units/{unit-id}/spec.md` 的同一条 `$MERGE` 命令后追加 `--proto-out <模块目录>/prototypes/{unit-id}.html`（增量原型按画面合并，完整原型直接写入），再运行 `node <pmcoder-tech-spec 技能目录>/scripts/build-view-spec.mjs --spec <模块目录>/units/{unit-id}/spec.md --proto <模块目录>/prototypes/{unit-id}.html` 按合并后的规范重新构建，两者都必须 `ok: true`；然后按模板列出页面和状态画面，链接到该原型；若无 view 单元则跳过 |
+   | `ui-wireframe.md` | 各 view 类型单元的 `prototype.html` 与 `units/{unit-id}/spec.md`「阅读指引」章、「状态画面」节 | `references/ui-wireframe.md` | **原型索引**：先在生成 `units/{unit-id}/spec.md` 的同一条 `$MERGE` 命令后追加 `--proto-out <模块目录>/prototypes/{unit-id}.html`（增量原型按画面合并，完整原型直接写入），再运行 `node <pmcoder-write-implspec 技能目录>/scripts/build-view-spec.mjs --spec <模块目录>/units/{unit-id}/spec.md --proto <模块目录>/prototypes/{unit-id}.html` 按合并后的规范重新构建，两者都必须 `ok: true`；然后按模板列出页面和状态画面，链接到该原型；若无 view 单元则跳过 |
 
    **源文件缺失降级处理**：
    - `proposal.md` 和 `specs/*/spec.md` 均不存在 → 跳过 `requirement.md` 生成
