@@ -50,7 +50,7 @@ for (const l of prose) {
   if (m) warn(l.no, `疑似残留模板占位符：${m[0]}`);
 }
 
-// ---------- 2. 能力清单 ↔ 能力详述 ↔ 实现单元拆解 ----------
+// ---------- 2. 能力清单 ↔ 能力详述 ↔ 实现单元 ----------
 const cells = (t) => t.split('|').slice(1, -1).map((c) => c.trim());
 const caps = new Map(); // CAP-n -> { no, priority }
 for (const l of prose) {
@@ -80,12 +80,12 @@ for (const [cap, info] of caps) {
   if (/P0|P1/.test(info.priority) && !/验收要点/.test(d)) fail(info.no, `${cap}（${info.priority}）的能力详述缺少「验收要点」`);
 }
 
-// 实现单元拆解表
-const unitIdx = prose.findIndex((l) => /^###\s.*实现单元拆解/.test(l.text));
+// 实现单元表
+const unitIdx = prose.findIndex((l) => /^###\s.*实现单元/.test(l.text));
 const UNIT_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*-(?:view|service)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const covered = new Set();
 if (unitIdx < 0) {
-  fail(1, '缺少「实现单元拆解」小节');
+  fail(1, '缺少「实现单元」小节');
 } else {
   for (let j = unitIdx + 1; j < prose.length && !/^#{2,3}\s/.test(prose[j].text); j++) {
     const t = prose[j].text;

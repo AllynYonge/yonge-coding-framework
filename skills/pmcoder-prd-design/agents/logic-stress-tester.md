@@ -18,7 +18,7 @@ inherit_context: false
 ## 2. 上下文与任务输入
 
 **允许传递（仅限填充以下具名槽位）**：
-1. `[DOC_CONTENT]`：按 `SKILL.md`「需求挑战」中的「`[DOC_CONTENT]` 提取模板」生成的文档内容（核心价值主张、版本范围、能力清单、核心状态与规则、角色与交互、术语表）
+1. `[DOC_CONTENT]`：按 `references/requirement-challenge.md`「`[DOC_CONTENT]` 提取模板」生成的文档内容（核心价值主张、版本范围、能力清单、核心状态与规则、角色与交互、术语表）
 2. `[KNOWN_RISKS]`：文档「风险事项」章节原文，质询时排除已标注的问题
 
 **输入侧重**：
