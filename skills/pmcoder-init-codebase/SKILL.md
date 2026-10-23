@@ -112,7 +112,7 @@ metadata:
 
 **4b. 映射功能实现单元并确定模块目录**
 
-读取 `pmcoder-prd-design/references/capability-guide.md`，按命名规范将识别到的功能入口映射为功能实现单元：
+读取 `pmcoder-writing-prd/references/capability-guide.md`，按命名规范将识别到的功能入口映射为功能实现单元：
 
 - 格式：`{domain}-{dev-type}-{feature}`
 - `view` 类型：对应页面/组件级功能
@@ -309,7 +309,7 @@ metadata:
 1. 检查并补充架构文档中标注「待确认」的内容
 2. 检查 ipc.md / api.md 中的接口类型推导是否准确
 3. 检查 data-model.md 中的实体字段和关系是否完整
-4. 使用 pmcoder-tech-spec 为各功能实现单元生成完整的实现规范（view 单元同时生成交互原型，再用 openspec-sync-specs 替换 ui-wireframe.md 中的 ASCII 草图）
+4. 使用 pmcoder-write-implspec 为各功能实现单元生成完整的实现规范（view 单元同时生成交互原型，再用 openspec-sync-specs 替换 ui-wireframe.md 中的 ASCII 草图）
 5. 使用 pmcoder5 补充/完善接口规约
 6. 使用 pmcoder4 补充/完善数据模型文档
 ```
@@ -357,4 +357,4 @@ metadata:
 - Domain 分组不明确时，必须使用 AskUserQuestion 询问用户
 - 架构推导结果与用户确认有重大偏差时，重新推导后再生成文档
 - 目录不存在时自动创建（`openspec/specs/architecture/`、`openspec/specs/features/`、`openspec/specs/changelog/PR-change/`）
-- 功能实现单元命名遵循 `{domain}-{dev-type}-{feature}` 规范，详见 `pmcoder-prd-design/references/capability-guide.md`
+- 功能实现单元命名遵循 `{domain}-{dev-type}-{feature}` 规范，详见 `pmcoder-writing-prd/references/capability-guide.md`

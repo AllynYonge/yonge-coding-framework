@@ -1,5 +1,5 @@
 ---
-name: pmcoder-writing-plans
+name: pmcoder-write-plans
 description: >
   实现计划生成专家，基于上游规范文档与代码库实况和已加载的技能自适应生成可直接交付执行的实现计划。支持 --mode <mode_name> 参数按不同模式裁剪任务范围（如 frontend-preview 仅生成前端页面与 Mock 数据任务）。当用户提到以下任何场景时，必须使用本技能：
   (1) 基于规范驱动工作流（pmcoder 系列）产出的规范文档生成任务清单

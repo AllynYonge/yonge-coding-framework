@@ -30,10 +30,10 @@
 
 ### 上下游技能关联
 
-- **上游**：pmcoder-prd-design（输出：业务与方案设计文档，第五章提供实现单元、架构方案和设计决策）
-- **上游**：pmcoder-tech-spec（输入：技术实现规范文档；提供组件、页面、服务逻辑的详细设计）
-- **上游**：pmcoder-data-model（输入：数据模型规范；提供实体定义、关系和约束）
-- **上游**：pmcoder-interface-design（输入：接口规约；提供端点定义和请求响应格式）
-- **上游**：pmcoder-writing-testcase（输入：测试用例规约；提供测试场景和验收标准作为高优先级输入）
+- **上游**：pmcoder-writing-prd（输出：业务与方案设计文档，第五章提供实现单元、架构方案和设计决策）
+- **上游**：pmcoder-write-implspec（输入：技术实现规范文档；提供组件、页面、服务逻辑的详细设计）
+- **上游**：pmcoder-write-datamodel（输入：数据模型规范；提供实体定义、关系和约束）
+- **上游**：pmcoder-write-api（输入：接口规约；提供端点定义和请求响应格式）
+- **上游**：pmcoder-write-testcase（输入：测试用例规约；提供测试场景和验收标准作为高优先级输入）
 - **下游**：openspec-subagent-apply-change / openspec-apply-change（消费 `tasks.md` 执行变更实现：以 `## N.` 作为组级代码质量审查 `BASE_SHA..HEAD` 的边界，以 `- [ ] N.M` 作为单个实施子代理的派发单元，读取单条任务下的 `文件：` 与 `依赖：` 字段判定组内并行派发批次）
 - **下游**：pmcoder-test-runner（消费任务清单中的测试任务执行测试代码实现）
