@@ -74,7 +74,7 @@ ls -d openspec/specs/features/*/units/*/ 2>/dev/null   # 已上线的实现单�
 
 ### 1.3 准备脚本运行环境
 
-需要运行 `scripts/` 下的脚本时（`view` 单元，或已有基准的单元），先执行一次：
+执行一次准备脚本目录与依赖：
 
 ```bash
 SCRIPTS=<本技能目录>/scripts                  # 本技能目录即 SKILL.md 所在目录
@@ -113,7 +113,7 @@ SCRIPTS=<本技能目录>/scripts                  # 本技能目录即 SKILL.md
 
 ### 2.4 增量规范
 
-已有基准的单元按核心约束 7 写增量，编写时以基准为完整上下文核对一致性，用 `$SCRIPTS/merge-spec.mjs` 校验合并结果（`view` 单元由构建脚本自动合并）。`view` 单元的 `prototype.html` 只画本次新增和改动的画面，改动的画面从 `units/{unit-id}/{unit-id}.html` 复制后修改（详见 `references/delta-spec-guide.md`「增量原型」节）。
+已有基准的单元按核心约束 7 写增量，编写时以基准为完整上下文核对一致性，由各类型构建/校验脚本（`build-view-spec.mjs` / `build-service-spec.mjs`）自动合并并校验。`view` 单元的 `prototype.html` 只画本次新增和改动的画面，改动的画面从 `units/{unit-id}/{unit-id}.html` 复制后修改（详见 `references/delta-spec-guide.md`「增量原型」节）。
 
 ### 2.5 按类型设计
 
@@ -165,7 +165,7 @@ SCRIPTS=<本技能目录>/scripts                  # 本技能目录即 SKILL.md
 1. 处理 🔴 阻塞问题（全部必须修复）
 2. 处理 🟡 风险问题（能自行决策的直接修复；需业务决策的转入待澄清清单）
 3. 处理 🟢 建议（有明显质量提升的采纳）
-4. 修订后写回原文件；`view` 单元以 `--spec-only` 模式运行构建脚本直到 `ok: true`，画面同步留给步骤 6，本步骤禁止修改 `prototype.html`
+4. 修订后写回原文件；`view` 单元以 `--spec-only` 模式运行 `build-view-spec.mjs`、`service` 单元运行 `build-service-spec.mjs` 直到 `ok: true`（画面同步留给步骤 6，本步骤禁止修改 `prototype.html`）
 
 ### 迭代终止条件
 
@@ -243,7 +243,7 @@ SCRIPTS=<本技能目录>/scripts                  # 本技能目录即 SKILL.md
 以下每项都必须在交付时成立，逐条判定：
 
 1. `view` 单元的 `prototype.html` 在规范审核闭环后经 `prototype-reviewer` 子代理审核与修改，主代理复跑构建返回 `ok: true`
-2. 每个实现单元独立成文，未越界编写接口协议或数据库索引实现；已有基准的单元只写增量且 `merge-spec.mjs` 合并成功
-3. 页面规范的 `build-view-spec.mjs` 运行结果为 `ok: true`，`prototype.html` 只用视觉依据类名与 `@7xl:/@8xl:/@9xl:` 容器查询，无行内 `style` 与占位假数据
+2. 每个实现单元独立成文，未越界编写接口协议或数据库索引实现；已有基准的单元只写增量且合并校验成功
+3. 服务规范的 `build-service-spec.mjs` 与页面规范的 `build-view-spec.mjs` 运行结果均为 `ok: true`；`prototype.html` 只用视觉依据类名与 `@7xl:/@8xl:/@9xl:` 容器查询，无行内 `style` 与占位假数据
 4. 全部实现单元均经不带历史上下文的子代理审核，且 🔴 阻塞问题全部清零或已转入待澄清清单
 5. 本次读取中发现的冲突均已解决或已记入待澄清清单

@@ -25,10 +25,10 @@ export const isDelta = (md) => {
   return !!h1 && DELTA_TITLE.test(mdText(h1));
 };
 
-// 章节键：编号（2、3.1）> 行内 ID（SVC-003）> 去掉标记后的标题全文
+// 章节键：行内 ID（SVC-003）> 编号（2、3.1）> 去掉标记后的标题全文
 function sectionKey(text) {
   const t = text.replace(MARK, '').trim();
-  return t.match(/^(\d+(?:\.\d+)*)[.\s]/)?.[1] ?? t.match(/\b[A-Z]+-\d+\b/)?.[0] ?? t;
+  return t.match(/\(ID:\s*([A-Z]+-\d+)\)/)?.[1] ?? t.match(/\bSVC-\d+\b/)?.[0] ?? t.match(/^(\d+(?:\.\d+)*)[.\s]/)?.[1] ?? t;
 }
 
 // 把文档切成章节树：每个章节记录标题、自身区域（到第一个子标题为止）和子章节，区间为 [标题起点, 下一个同级或更高级标题起点)
@@ -81,7 +81,7 @@ export function mergeSpec(baseMd, deltaMd) {
   const delta = sectionTree(deltaMd);
 
   const h1 = delta.children.find((s) => s.depth === 1);
-  if (!h1 || !DELTA_TITLE.test(mdText(h1.heading))) fail('DELTA_TITLE_MISSING', '增量规范标题', '一级标题没有以「（增量）」结尾', '标题写作「# {unit-id} 页面实现规范（增量）」或「# {unit-id} 服务实现规范（增量）」');
+  if (!h1 || !DELTA_TITLE.test(mdText(h1.heading))) fail('DELTA_TITLE_MISSING', '增量规范标题', '一级标题没有以「（增量）」结尾', '标题写作「# {页面名称} 页面实现规范({unit-id})（增量）」或「# {服务名称} 服务实现规范({unit-id})（增量）」');
   const baseH1 = base.children.find((s) => s.depth === 1);
   if (!baseH1) fail('BASE_TITLE_MISSING', '基准规范标题', '基准规范没有一级标题', '基准规范必须是完整规范');
   if (errors.length) return { ok: false, md: '', stats, errors };

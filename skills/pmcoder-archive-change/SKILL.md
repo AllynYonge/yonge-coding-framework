@@ -16,7 +16,7 @@ metadata:
 **核心原则**
 
 - **操作幂等**：运行两次产生完全相同的结果。如果中途失败，已完成的步骤无需回滚，从失败步骤继续即可。
-- **强模板驱动（强制）**：所有文件**必须**先用 Read 工具读取本技能 `assets/templates/` 或 `references/unit-spec/` 中对应的模板再生成，按模板的章节结构、表格格式和占位符规范生成内容，禁止凭记忆或自行发挥编造结构。各文件对应的模板见「文件模板映射」。
+- **强模板驱动（强制）**：所有文件**必须**先用 Read 工具读取本技能 `references/` 或 `references/unit-spec/` 中对应的模板再生成，按模板的章节结构、表格格式和占位符规范生成内容，禁止凭记忆或自行发挥编造结构。各文件对应的模板见「文件模板映射」。
 - **主规范只经脚本写入**：每个实现单元的完整规范只在 `units/{unit-id}/spec.md` 维护，一律由统一格式的变更单元规范经 `$MERGE` 写入，不手工拼接；上游不是统一格式时先经步骤 7.2 转换。
 - **模块反映全貌**：`feature-arch.md`、`ipc.md`/`api.md`、`data-model.md` 是**模块级**完整描述，每次同步将变更内容整合进去，保证反映模块当前的最新全貌，而非单次变更的快照。
 - **概要 + 引用**：仅 `requirement.md` 采用「概要 + 引用」模式，其余文件保留详细技术信息。
@@ -360,11 +360,11 @@ metadata:
   | 模块文件 | 来源工件 | 必须读取的模板 | 内容与生成原则 | 来源缺失时 |
   |---|---|---|---|---|
   | `units/{unit-id}/spec.md` | 各单元的变更单元规范 | 无（脚本生成） | **先于其他模块文件生成**，见下方「实现单元主规范」 | — |
-  | `requirement.md` | `proposal.md`（能力清单、各能力详述、实现单元）+ 各单元的变更单元规范 | `assets/templates/requirement.md` | **需求概要 + 功能清单**：顶部为模块需求概要；其下每个单元一个 `## {unit-id}` 章节，功能清单从 proposal 中映射到该单元的能力提取，关键业务规则取自变更单元规范引用的 `CAP-x/BR-xx`（页面「界面元素」章「关联规则」列与「操作与时序」章，服务处理流程表「校验/约束」列），变更类型固定使用「新增/增强/修改」 | `proposal.md` 和变更单元规范均不存在 → 跳过 |
-  | `feature-arch.md` | 架构来源（proposal.md 5.2~5.5）+ 变更工件 | `assets/templates/feature-arch.md` | **模块级架构全貌**：完整提取该模块的架构信息，包括数据流、进程通信、状态管理等 | proposal.md 无第五章 → 跳过 |
-  | `api.md` 或 `ipc.md` | `<changeRoot>/` 下的 `ipc.md` / `api.md` | `assets/templates/ipc-api.md` | **模块级接口全貌**：完整提取接口定义，包括 channel、请求/响应载荷、事件定义 | `ipc.md` / `api.md` 不存在 → 跳过 |
-  | `data-model.md` | `<changeRoot>/data-model.md` | `assets/templates/data-model.md` | **模块级数据全貌**：完整提取该模块使用的实体定义、关系、字段、枚举 | `data-model.md` 不存在 → 跳过 |
-  | `ui-wireframe.md` | 各 view 类型单元的 `prototype.html` 与 `units/{unit-id}/spec.md`「阅读指引」章、「状态画面」节 | `assets/templates/ui-wireframe.md` | **原型索引**，见下方「原型与原型索引」 | 该模块下无 view 类型实现单元 → 跳过；原型不符合统一结构或缺失、且步骤 7.2 中选择「不画」的单元，按「原型与原型索引」的写法生成 |
+  | `requirement.md` | `proposal.md`（能力清单、各能力详述、实现单元）+ 各单元的变更单元规范 | `references/requirement.md` | **需求概要 + 功能清单**：顶部为模块需求概要；其下每个单元一个 `## {unit-id}` 章节，功能清单从 proposal 中映射到该单元的能力提取，关键业务规则取自变更单元规范引用的 `CAP-x/BR-xx`（页面「界面元素」章「关联规则」列与「操作与时序」章，服务处理流程表「校验/约束」列），变更类型固定使用「新增/增强/修改」 | `proposal.md` 和变更单元规范均不存在 → 跳过 |
+  | `feature-arch.md` | 架构来源（proposal.md 5.2~5.5）+ 变更工件 | `references/feature-arch.md` | **模块级架构全貌**：完整提取该模块的架构信息，包括数据流、进程通信、状态管理等 | proposal.md 无第五章 → 跳过 |
+  | `api.md` 或 `ipc.md` | `<changeRoot>/` 下的 `ipc.md` / `api.md` | `references/ipc-api.md` | **模块级接口全貌**：完整提取接口定义，包括 channel、请求/响应载荷、事件定义 | `ipc.md` / `api.md` 不存在 → 跳过 |
+  | `data-model.md` | `<changeRoot>/data-model.md` | `references/data-model.md` | **模块级数据全貌**：完整提取该模块使用的实体定义、关系、字段、枚举 | `data-model.md` 不存在 → 跳过 |
+  | `ui-wireframe.md` | 各 view 类型单元的 `prototype.html` 与 `units/{unit-id}/spec.md`「阅读指引」章、「状态画面」节 | `references/ui-wireframe.md` | **原型索引**，见下方「原型与原型索引」 | 该模块下无 view 类型实现单元 → 跳过；原型不符合统一结构或缺失、且步骤 7.2 中选择「不画」的单元，按「原型与原型索引」的写法生成 |
 
 ### 实现单元主规范
 
@@ -393,7 +393,7 @@ metadata:
 
 ### 更新全局功能索引
 
-  - 读取 `assets/templates/feature-index.md` 模板
+  - 读取 `references/feature-index.md` 模板
   - 创建或更新 `<planningHome.root>/openspec/specs/features/feature-index.md`
   - 按功能模块分组，每个模块一个 `## {module}` 章节
   - 每个模块章节内包含：模块简介 + 功能实现单元索引表
@@ -423,14 +423,14 @@ metadata:
   **12a. 创建变更记录文件**
   - 路径：`<planningHome.root>/openspec/specs/changelog/PR-change/<target-name>.md`
   - **target-name**：使用归档后的目标名（如 `2026-10-14-hot-trends`）
-  - 读取 `assets/templates/changelog-entry.md` 模板，按模板结构生成具体变动内容
+  - 读取 `references/changelog-entry.md` 模板，按模板结构生成具体变动内容
   - **引用路径**：所有链接使用从 changelog 文件到归档目录的相对路径前缀
     - 从 `openspec/specs/changelog/PR-change/` 到归档目录：`../../../changes/archive/{target-name}/`
     - 示例：`[proposal.md](../../../changes/archive/2026-10-14-hot-trends/proposal.md)`
   - 若步骤 8 中调整了规范，在 changelog 中添加"规范调整"章节
 
   **12b. 更新变更总索引**
-  - 读取 `assets/templates/changelog-index.md` 模板
+  - 读取 `references/changelog-index.md` 模板
   - 创建或更新 `<planningHome.root>/openspec/specs/changelog/PR-change-index.md`
   - 追加一条记录（如已存在相同变更名称的记录，更新而非重复追加）
 
@@ -458,9 +458,9 @@ metadata:
 |---|---|---|
 | `<changeRoot>/specs/{unit-id}/spec.md`（转换时） | `references/unit-spec/normalize.md` 及其指向的统一格式文档 | 7.2 |
 | `{module}/` 下的模块文件 | 见步骤 10 模块文件表的「必须读取的模板」列 | 10 |
-| `features/feature-index.md` | `assets/templates/feature-index.md` | 10 |
-| `changelog/PR-change/<name>.md` | `assets/templates/changelog-entry.md` | 12a |
-| `changelog/PR-change-index.md` | `assets/templates/changelog-index.md` | 12b |
+| `features/feature-index.md` | `references/feature-index.md` | 10 |
+| `changelog/PR-change/<name>.md` | `references/changelog-entry.md` | 12a |
+| `changelog/PR-change-index.md` | `references/changelog-index.md` | 12b |
 
 ---
 

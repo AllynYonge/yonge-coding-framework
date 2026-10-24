@@ -23,7 +23,7 @@ import { RE, checkViewUnit } from './check-view-format.mjs';
 // 先调用 check-view-format.mjs 核对 spec.md 与原型 HTML，通过后把视觉依据样式、标注数据、文档和查看器写回原型文件
 // 输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1，不写入文件
 const here = path.dirname(fileURLToPath(import.meta.url));
-const viewerDir = path.join(here, '..', 'assets', 'view-prototype');
+const viewerDir = path.join(here, '..', 'references','unit-spec', 'view-prototype');
 const argv = process.argv.slice(2);
 const styleArgs = [];
 let unitArg = '';
@@ -138,7 +138,7 @@ const viewerScript = await readFile(path.join(viewerDir, 'viewer.js'), 'utf8');
 try {
   new Function(viewerScript);
 } catch (e) {
-  fail('VIEWER_SCRIPT_SYNTAX_ERROR', 'assets/view-prototype/viewer.js', `查看器脚本语法错误：${e.message}`, '修复 assets/view-prototype/viewer.js 中的 JavaScript 语法错误');
+  fail('VIEWER_SCRIPT_SYNTAX_ERROR', 'references/unit-spec/view-prototype/viewer.js', `查看器脚本语法错误：${e.message}`, '修复 references/unit-spec/view-prototype/viewer.js 中的 JavaScript 语法错误');
 }
 
 report.ok = report.errors.length === 0;

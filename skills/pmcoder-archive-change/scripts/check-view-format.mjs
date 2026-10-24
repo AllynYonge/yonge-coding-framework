@@ -209,7 +209,7 @@ export async function checkViewUnit({ specPath, protoPath, specOnly = false }) {
   if (!specOnly) {
     for (const slot of SLOTS) {
       if (!select(`#${slot}`, htmlTree)) {
-        fail('PROTOTYPE_SLOT_MISSING', 'prototype.html', `缺少 id="${slot}" 的挂载元素`, '从 assets/view-prototype/template.html 复制完整骨架，保留 #viewer-style、#scene-fonts、#scene-style、#spec-data、#viewer-script 五个空元素');
+        fail('PROTOTYPE_SLOT_MISSING', 'prototype.html', `缺少 id="${slot}" 的挂载元素`, '从 references/unit-spec/view-prototype/template.html 复制完整骨架，保留 #viewer-style、#scene-fonts、#scene-style、#spec-data、#viewer-script 五个空元素');
       }
     }
   }

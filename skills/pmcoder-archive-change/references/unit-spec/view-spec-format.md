@@ -125,7 +125,7 @@ projectStore
 
 ## 3. prototype.html 结构与规则
 
-从 `assets/view-prototype/template.html` 复制一份为 `prototype.html`，完整骨架如下：
+从 `references/unit-spec/view-prototype/template.html` 复制一份为 `prototype.html`，完整骨架如下：
 
 ```html
 <!doctype html>
