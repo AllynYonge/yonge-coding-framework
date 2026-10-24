@@ -501,7 +501,7 @@ openspec archive "<name>" --yes
  | `$openspec-propose (Codex) or /openspec-propose (other agents)` | 创建变更并生成所有工件 |
  | `$openspec-explore (Codex) or /openspec-explore (other agents)` | 在工作前或工作中把问题想清楚 |
  | `$openspec-apply-change (Codex) or /openspec-apply-change (other agents)`   | 实现变更中的任务 |
- | `$openspec-archive-change (Codex) or /openspec-archive-change (other agents)` | 归档已完成的变更 |
+ | `$pmcoder-archive-change (Codex) or /pmcoder-archive-change (other agents)` | 归档已完成的变更 |
  | `$openspec-new-change (Codex) or /openspec-new-change (other agents)`     | 新建变更，逐个创建工件 |
  | `$openspec-continue-change (Codex) or /openspec-continue-change (other agents)` | 继续推进已有变更 |
  | `$openspec-ff-change (Codex) or /openspec-ff-change (other agents)`      | 快速推进：一次创建所有工件 |
@@ -548,7 +548,7 @@ openspec archive "<name>" --yes
  | `$openspec-propose (Codex) or /openspec-propose (other agents) <name>`  | 创建变更并生成所有工件 |
  | `$openspec-explore (Codex) or /openspec-explore (other agents)`         | 把问题想清楚（不修改代码） |
  | `$openspec-apply-change (Codex) or /openspec-apply-change (other agents) <name>`    | 实现任务 |
- | `$openspec-archive-change (Codex) or /openspec-archive-change (other agents) <name>`  | 完成后归档 |
+ | `$pmcoder-archive-change (Codex) or /pmcoder-archive-change (other agents) <name>`  | 完成后归档 |
  | `$openspec-new-change (Codex) or /openspec-new-change (other agents) <name>`      | 新建变更，逐步推进 |
  | `$openspec-continue-change (Codex) or /openspec-continue-change (other agents) <name>` | 继续推进已有变更 |
  | `$openspec-ff-change (Codex) or /openspec-ff-change (other agents) <name>`       | 快速推进：一次创建所有工件 |

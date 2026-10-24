@@ -1,5 +1,5 @@
 ---
-name: openspec-subagent-apply-change
+name: pmcoder-subagent-apply-change
 description: Use when executing OpenSpec changes with independent tasks using subagents in the current session
 allowed-tools: Bash(openspec:*)
 license: MIT
@@ -24,7 +24,7 @@ digraph when_to_use {
     "Have OpenSpec change?" [shape=diamond];
     "Tasks mostly independent?" [shape=diamond];
     "Stay in this session?" [shape=diamond];
-    "openspec-subagent-apply-change" [shape=box];
+    "pmcoder-subagent-apply-change" [shape=box];
     "openspec-executing-plans" [shape=box];
     "Manual execution or brainstorm first" [shape=box];
 
@@ -32,7 +32,7 @@ digraph when_to_use {
     "Have OpenSpec change?" -> "Manual execution or brainstorm first" [label="no"];
     "Tasks mostly independent?" -> "Stay in this session?" [label="yes"];
     "Tasks mostly independent?" -> "Manual execution or brainstorm first" [label="no - tightly coupled"];
-    "Stay in this session?" -> "openspec-subagent-apply-change" [label="yes"];
+    "Stay in this session?" -> "pmcoder-subagent-apply-change" [label="yes"];
     "Stay in this session?" -> "openspec-executing-plans" [label="no - parallel session"];
 }
 ```

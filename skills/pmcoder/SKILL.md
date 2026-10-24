@@ -30,7 +30,7 @@ ls openspec/specs/features/ openspec/specs/architecture/*/ openspec/specs/poc/ 2
 ls design-styles/manifest.json 2>/dev/null
 ```
 
-`references/stage-map.md` 中的「业务代码」指仓库里有产品本身的源码，判断依据是存在依赖清单（`package.json`、`pyproject.toml`、`go.mod` 等）以及它所在项目的源码目录。`skills/`、`.agents/`、`.claude/`、`openspec/`、`docs/`、`poc/` 这类工具、规范和实验目录不算业务代码。
+下方「阶段对照表」中的「业务代码」指仓库里有产品本身的源码，判断依据是存在依赖清单（`package.json`、`pyproject.toml`、`go.mod` 等）以及它所在项目的源码目录。`skills/`、`.agents/`、`.claude/`、`openspec/`、`docs/`、`poc/` 这类工具、规范和实验目录不算业务代码。
 
 `openspec list --json` 返回 `"root": null` 时，项目还没有接入 OpenSpec：告诉用户需要先运行 `openspec init`，等用户决定，MUST NOT 自行初始化。
 
@@ -49,11 +49,11 @@ openspec status --change "<name>" --json
 按下面的顺序找到第一个"前提还没满足"的位置，那就是下一步。顺序的依据是依赖关系：后面的步骤要读前面步骤的产物，前提缺失时往后走只会返工。
 
 1. **用户明确意图**：用户这次提出了新需求，或明确要回到某一步（例如"需求要改"），以用户意图为准，跳到对应阶段继续判断。
-2. **项目基线**：按 `references/stage-map.md`「项目基线」表逐行检查完成信号。
+2. **项目基线**：按下方「阶段对照表 - 项目基线」逐行检查完成信号。
 3. **有进行中的变更**：
-   - `isPlanningComplete` 为 `false`：在 `artifacts` 中找第一个未完成、且 `requires` 全部完成的产物，运行 `openspec instructions <产物 id> --change "<name>" --json`，按返回说明里写明的技能作为负责技能。进入该产物之前，先按 `references/stage-map.md`「规划中的关口」表检查有没有需要先补的前提。
-   - `isPlanningComplete` 为 `true`：按 `references/stage-map.md`「实现与收尾」表判断。
-4. **没有进行中的变更**：按 `references/stage-map.md`「需求」表判断需求是否已经清楚；需求清楚后新建变更（见下方「选择工作流配置」）。
+   - `isPlanningComplete` 为 `false`：在 `artifacts` 中找第一个未完成、且 `requires` 全部完成的产物，运行 `openspec instructions <产物 id> --change "<name>" --json`，按返回说明里写明的技能作为负责技能。进入该产物之前，先按下方「阶段对照表 - 规划中的关口」检查有没有需要先补的前提。
+   - `isPlanningComplete` 为 `true`：按下方「阶段对照表 - 实现与收尾」判断。
+4. **没有进行中的变更**：按下方「阶段对照表 - 需求」判断需求是否已经清楚；需求清楚后新建变更（见下方「选择工作流配置」）。
 
 `instructions` 返回错误、或说明里写的技能不在当前可用技能列表中时，停止调用，把错误原文和工作流配置文件路径告诉用户。这说明工作流配置和技能已经对不上，继续猜测技能只会走错。
 
@@ -75,16 +75,60 @@ openspec status --change "<name>" --json
 **已完成**：<已完成的步骤，用 → 连接>
 **下一步**：<步骤名> → `<负责技能>`
 **判断依据**：<哪个完成信号缺失，或 openspec status 中哪个产物未完成>
-**可选旁路**：<stage-map 中位置为「旁路」且当前适用的步骤；没有则省略本行>
+**可选旁路**：<阶段对照表中位置为「旁路」且当前适用的步骤；没有则省略本行>
 ```
 
 展示后调用负责技能，并把已经确定的上下文传过去：变更名、`changeRoot`、用户这次的需求描述、选定的工作流配置。下游技能自己的确认点照常生效，本技能不替用户确认。
 
 下游技能完成后，用户再次说"继续"时重新执行步骤 1，以文件的真实状态为准，不沿用上一轮的判断。
 
+## 阶段对照表（工作流配置之外）
+
+每一行是一个前提：「完成信号」不成立时，这一行就是下一步候选。同一张表内按行序检查，取第一条不成立的。
+
+「位置」列：**主路径** 表示前提不满足时后续步骤会返工，作为下一步；**旁路** 表示能提升质量但不阻塞，只在「可选旁路」中列出，由用户决定是否执行。
+
+### 项目基线
+
+| 前提 | 完成信号 | 负责技能 | 位置 |
+|---|---|---|---|
+| 已有代码的项目有规范基线 | 仓库中没有业务代码，或 `openspec/specs/features/` 已存在 | `pmcoder-init-codebase` | 主路径 |
+
+### 需求
+
+| 前提 | 完成信号 | 负责技能 | 位置 |
+|---|---|---|---|
+| 需求已经清楚 | 用户的描述（或已确认的需求说明）讲清了目标用户、要解决的问题、做与不做的范围、主流程 | `pmcoder-grilling` | 主路径 |
+| 依赖的技术能力已验证 | 方案没有依赖未经项目验证的第三方能力、模型效果、平台能力或性能指标；或 `openspec/specs/poc/{主题}/poc-report.md` 已覆盖这些前提 | `pmcoder-poc` | 主路径 |
+
+需求清楚后进入新建变更（见上方「选择工作流配置」）。
+
+### 规划中的关口
+
+进入工作流配置中的某个产物之前检查。「适用产物」列写的是产物 id。
+
+| 适用产物 | 前提 | 完成信号 | 负责技能 | 位置 |
+|---|---|---|---|---|
+| `proposal` 之后的任一产物 | `proposal.md` 6.1「待验证技术前提」已验证 | 6.1 为空，或每条前提都有对应的 `openspec/specs/poc/{主题}/poc-report.md` | `pmcoder-poc` | 主路径 |
+| `impl-spec` | 新项目有项目架构规范 | 仓库中已有业务代码，或 `openspec/specs/architecture/project/project-arch-spec.md` 已存在 | `pmcoder-build-appframework` | 主路径 |
+| `impl-spec` | 多服务 / 多进程项目有系统架构规范 | `proposal.md` 5.6「系统架构影响」为空，或 `openspec/specs/architecture/system/system-arch-spec.md` 已存在 | `pmcoder-design-sys-arch` | 主路径 |
+| `impl-spec` | view 单元有视觉依据 | `proposal.md` 5.1 没有 `view` 类型单元，或 `design-styles/manifest.json` 已存在 | `design-style-generator` | 主路径 |
+| `impl-spec` | 关键页面有设计稿 | `proposal.md` 没有 5.5 页面架构，或已有 5.5.3「设计稿对照」 | `pmcoder-write-prd`（「生成关键页面设计」，内部调用 `pmcoder-design-proto`） | 旁路 |
+
+### 实现与收尾
+
+`isPlanningComplete` 为 `true` 后检查。
+
+| 前提 | 完成信号 | 负责技能 | 位置 |
+|---|---|---|---|
+| 任务全部完成 | `openspec list --json` 中该变更 `completedTasks` 等于 `totalTasks` | `openspec-apply-change`；多数任务互不依赖、文件范围不重叠时用 `pmcoder-subagent-apply-change` | 主路径 |
+| 测试已执行 | 变更目录没有 `test-spec.md`，或已有 `test-report.md` | `pmcoder-test-runner` | 主路径 |
+| 实现与规范一致 | 用户在本次会话中确认已验证 | `openspec-verify-change` | 主路径 |
+| 变更已归档 | 变更已移入 `openspec/changes/archive/` | `pmcoder-archive-change` | 主路径 |
+
 ## 扩展
 
-新增一个工作流配置之外的阶段，只需要在 `references/stage-map.md` 对应的表里加一行；工作流配置之内的步骤由工作流配置自己声明，本文件无需改动。
+新增一个工作流配置之外的阶段，只需要在上方「阶段对照表」对应的表里加一行；工作流配置之内的步骤由工作流配置自己声明，本技能无需改动。
 
 ---
 

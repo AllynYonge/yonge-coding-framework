@@ -30,7 +30,7 @@
 
 ## {{unit-id-2}}
 
-> 原型缺失·来源：{{代码逆向推导 / 变更中未提供 prototype.html}}。用 `pmcoder-write-implspec` 为该单元生成 `spec.md` + `prototype.html` 后，由 `openspec-archive-change` 替换为上方的原型表格
+> 原型缺失·来源：{{代码逆向推导 / 变更中未提供 prototype.html}}。用 `pmcoder-write-implspec` 为该单元生成 `spec.md` + `prototype.html` 后，由 `pmcoder-archive-change` 替换为上方的原型表格
 
 <!-- 原型缺失时的临时内容：每个页面或状态一个 ASCII 草图，只表达主要区域的相对位置和嵌套关系 -->
 

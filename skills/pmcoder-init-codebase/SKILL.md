@@ -167,7 +167,7 @@ metadata:
 
 对每个确认后的功能模块，在 `openspec/specs/features/{module}/` 下生成：
 
-**必须先读取模板**（与 `openspec-archive-change` 共用同一套模板）：
+**必须先读取模板**（与 `pmcoder-archive-change` 共用同一套模板）：
 
 | 目标文件 | 必须读取的模板 | 生成条件 |
 |----------|---------------|----------|
@@ -309,7 +309,7 @@ metadata:
 1. 检查并补充架构文档中标注「待确认」的内容
 2. 检查 ipc.md / api.md 中的接口类型推导是否准确
 3. 检查 data-model.md 中的实体字段和关系是否完整
-4. 新建 OpenSpec 变更，在变更中使用 pmcoder-write-implspec 为各功能实现单元生成完整的实现规范（view 单元同时生成交互原型），再用 openspec-archive-change 归档：归档时生成 units/ 下的主规范与原型，并按原型重写 ui-wireframe.md 中的 ASCII 草图
+4. 新建 OpenSpec 变更，在变更中使用 pmcoder-write-implspec 为各功能实现单元生成完整的实现规范（view 单元同时生成交互原型），再用 pmcoder-archive-change 归档：归档时生成 units/ 下的主规范与原型，并按原型重写 ui-wireframe.md 中的 ASCII 草图
 5. 使用 pmcoder-write-api 补充/完善接口规约
 6. 使用 pmcoder-write-datamodel 补充/完善数据模型文档
 ```

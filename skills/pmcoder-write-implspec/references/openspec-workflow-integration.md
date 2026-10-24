@@ -30,6 +30,6 @@
 | **下游** | `pmcoder-write-api` | 输入：页面规范「操作与时序」章、服务规范 + 数据模型；输出：接口规约 |
 | **下游** | `pmcoder-write-testcase` | 输入：页面规范与服务规范；输出：测试用例规约 |
 | **下游** | `pmcoder-write-plans` | 输入：规范文档集；输出：实现计划/任务清单 |
-| **下游** | `openspec-archive-change` | 输入：`spec.md` 与 `prototype.html`；输出：主规范 `units/{unit-id}/` 下的规范与原型 |
+| **下游** | `pmcoder-archive-change` | 输入：`spec.md` 与 `prototype.html`；输出：主规范 `units/{unit-id}/` 下的规范与原型 |
 
 下游技能读到标题以「（增量）」结尾的 `spec.md` 时，运行 `node <本技能目录>/scripts/merge-spec.mjs <实现单元目录>` 取得合并后的完整规范作为上下文；增量本身就是本次变更的范围。

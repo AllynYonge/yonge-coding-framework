@@ -181,7 +181,7 @@
 | 优先级 | 条件              | 路径                                                                                                             |
 | :---: | :--------------- | :-------------------------------------------------------------------------------------------------------------- |
 | 1   | 用户显式指定路径        | 使用指定路径                                                                                                         |
-| 2   | 集成 OpenSpec 工作流 | `openspec/changes/{PR-name}/proposal.md`（`openspec-archive-change` 按此路径解析文档第五章，Never 改名） |
+| 2   | 集成 OpenSpec 工作流 | `openspec/changes/{PR-name}/proposal.md`（`pmcoder-archive-change` 按此路径解析文档第五章，Never 改名） |
 | 3   | 默认              | `docs/{PR-name}-proposal.md`                                                                                   |
 
 ### Step 4.2 检查格式与质量

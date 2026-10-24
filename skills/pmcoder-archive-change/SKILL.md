@@ -1,5 +1,5 @@
 ---
-name: openspec-archive-change
+name: pmcoder-archive-change
 description: Archive a completed OpenSpec change and sync to specs. Use when the user wants to finalize and archive a change after implementation is complete. Also use when the user says "openspec archive" or "opsx archive". By default, archives the change and syncs to specs (including code-spec validation). Use --no-sync to skip sync, --skip-validation to skip code validation, or --validation-only to only validate without archiving.
 allowed-tools: Bash(openspec:*)
 license: MIT

@@ -143,7 +143,7 @@ Working on task 4/7: <task description>
 - [x] Task 2
 ...
 
-All tasks complete! You can archive this change with `$openspec-archive-change (Codex) or /openspec-archive-change (other agents)`.
+All tasks complete! You can archive this change with `$pmcoder-archive-change (Codex) or /pmcoder-archive-change (other agents)`.
 ```
 
 **暂停时（遇到问题）的输出格式**
