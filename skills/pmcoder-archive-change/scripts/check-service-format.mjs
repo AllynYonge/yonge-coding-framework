@@ -8,7 +8,7 @@ import { toString as mdText } from 'mdast-util-to-string';
 import { visit, SKIP } from 'unist-util-visit';
 import { isDelta, mergeSpec, findBaseSpec } from './merge-unit-spec.mjs';
 
-// 用法：node check-service-format.mjs <实现单元目录> [--spec-only]
+// 用法：node check-service-format.mjs <实现单元目录>
 //      node check-service-format.mjs --spec <spec.md>
 // 读取服务单元 <目录>/spec.md，核对三章结构、概述字段、容错表、SVC-xxx 小节与表格、proposal.md 规则引用
 // spec.md 是增量规范时，先与主规范 openspec/specs/features/*/units/<目录名>/spec.md 合并，核对基于合并结果
@@ -18,7 +18,6 @@ let unitArg = '';
 let specArg = '';
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--spec' && argv[i + 1]) specArg = argv[++i];
-  else if (argv[i] === '--spec-only') continue;
   else if (!argv[i].startsWith('--') && !unitArg) unitArg = argv[i];
 }
 if (!unitArg && !specArg) {
@@ -221,7 +220,7 @@ if (sec3.length) {
 
 const report = {
   ok: errors.length === 0,
-  mode: 'spec-only',
+  mode: 'check',
   unit: path.basename(unitDir),
   ...(basePath ? { base: basePath } : {}),
   stats: { svcs: svcIds.size, steps: totalSteps, capabilities: totalCaps, rules: rules.size },

@@ -101,7 +101,7 @@
 
 ```bash
 node scripts/merge-unit-spec.mjs <单元目录>                  # 仅合并，输出合并结果（JSON 的 md 字段）与增删改统计
-node scripts/check-view-format.mjs <页面单元目录> --spec-only   # 页面单元：先合并再校验结构
+node scripts/check-view-format.mjs <页面单元目录>               # 页面单元：先合并再校验结构
 node scripts/check-service-format.mjs <服务单元目录>            # 服务单元：先合并再校验结构
 ```
 
@@ -109,6 +109,10 @@ node scripts/check-service-format.mjs <服务单元目录>            # 服务�
 
 ## 7. 增量原型
 
-`prototype.html` 只放本次新增和改动的画面，改动画面中未改动元素的 `data-anno` 保留。
+`prototype.html` 只放本次新增和改动的画面，没有改动的画面由主规范原型承载。改动的画面从 `units/{unit-id}/{unit-id}.html` 复制对应的 `<section data-scene>` 再修改，改动画面中未改动元素的 `data-anno` 保留（归档合并后主规范原型要用它们标注完整画面）。
 
-`check-view-format.mjs` 在输出的 `requiredScenes` 中列出增量原型必须包含的画面：「状态画面」表中新增或修改的画面，以及含有被修改、删除标注或与新增标注同组件的主规范画面。
+校验与构建脚本在输出的 `requiredScenes` 中列出增量原型必须包含的画面（缺少时报 `SCENE_MISSING_IN_HTML`）：
+- 「状态画面」表中新增或修改的画面
+- 主规范原型中受本次「界面元素」改动影响的画面：含有被修改或删除的标注，或含有与新增标注同组件的标注
+
+脚本只能从标注推断影响范围。画面中没有标注、但外观随本次改动变化的部分（例如新增筛选项后的工具栏出现在其他画面里），由作者按「归档后主规范原型中的这个画面是否还和合并后的规范一致」判断后一并画进增量原型。本次新增或修改的标注必须在增量原型中至少出现一次。

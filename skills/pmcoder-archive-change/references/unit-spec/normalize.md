@@ -8,7 +8,7 @@
 
 | 单元 | 判断方式 |
 |:---|:---|
-| 页面单元（完整或增量） | `node scripts/check-view-format.mjs <单元目录> --spec-only` 返回 `ok: true`（增量规范自动先与主规范合并再校验） |
+| 页面单元（完整或增量） | `node scripts/check-view-format.mjs <单元目录>` 返回 `ok: true`（增量规范自动先与主规范合并再校验） |
 | 服务单元（完整或增量） | `node scripts/check-service-format.mjs <单元目录>` 返回 `ok: true`（增量规范自动先与主规范合并再校验） |
 
 已是统一格式且目录名就是单元 ID 时，原样使用，跳到第 5 节处理原型。重跑归档时，上次转换的结果会在这一步通过，不会重复转换。
@@ -38,7 +38,7 @@
 
 ## 5. 原型
 
-只处理页面单元。上游的 `prototype.html` 用 `check-view-format.mjs`（不带 `--spec-only`）校验结构：
+只处理页面单元。上游的 `prototype.html` 用 `build-view-prototype.mjs` 校验结构与构建：
 
 | 情况 | 处理 |
 |:---|:---|

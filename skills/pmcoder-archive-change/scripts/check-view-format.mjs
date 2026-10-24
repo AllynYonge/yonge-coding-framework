@@ -7,19 +7,17 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
-import rehypeParse from 'rehype-parse';
 import { toString as mdText } from 'mdast-util-to-string';
 import { toHast } from 'mdast-util-to-hast';
 import { toHtml } from 'hast-util-to-html';
-import { select, selectAll } from 'hast-util-select';
 import { visit, SKIP } from 'unist-util-visit';
 import { isDelta, mergeSpec, findBaseSpec, requiredScenes, baseProtoPath } from './merge-unit-spec.mjs';
 
-// 用法：node check-view-format.mjs <实现单元目录> [--spec-only]
-//      node check-view-format.mjs --spec <spec.md> [--proto <原型 html>] [--spec-only]
-// 读取页面单元 <目录>/spec.md（默认连同 <目录>/prototype.html），核对章节结构、表格列、组件树、状态枚举、标注与事件双向引用、proposal.md 规则引用及原型画面对齐
+// 用法：node check-view-format.mjs <实现单元目录>
+//      node check-view-format.mjs --spec <spec.md>
+// 读取页面单元 <目录>/spec.md，核对章节结构、表格列、组件树、状态枚举、标注与事件双向引用及 proposal.md 规则引用
 // spec.md 是增量规范时，先与主规范 openspec/specs/features/*/units/<目录名>/spec.md 合并，核对基于合并结果并输出 requiredScenes
-// 只读校验，不写入任何文件；输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1
+// 只读校验，不读取也不写入 prototype.html；输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1
 
 export const RE = {
   event: /E-[A-Z]+-\d+/g,
@@ -30,9 +28,8 @@ export const RE = {
   vpVariant: /^(?:max-)?(?:sm|md|lg|xl|2xl):/,
 };
 
-const SLOTS = ['viewer-style', 'scene-fonts', 'scene-style', 'spec-data', 'viewer-script'];
 const SEC = { '1': '阅读指引', '2': '页面数据需求', '3': '状态模型', '3.1': '状态取值', '3.2': '状态画面', '4': '组件结构与分工', '5': '界面元素', '6': '操作与时序', '6.1': '用户操作', '6.2': '页面生命周期与系统事件' };
-const sec = (num) => `spec.md ${num.includes('.') ? `第 ${num} 节` : `第 ${num} 章`}「${SEC[num]}」`;
+export const sec = (num) => `spec.md ${num.includes('.') ? `第 ${num} 节` : `第 ${num} 章`}「${SEC[num]}」`;
 
 const cellHtml = (cell) =>
   !cell ? '' : toHtml(toHast({ type: 'root', children: cell.children }, { allowDangerousHtml: true }), { allowDangerousHtml: true }).trim();
@@ -50,27 +47,21 @@ function bareRules(cell) {
 const extraFields = (row, skip) =>
   row.cols.filter((c) => !skip.includes(c) && !['', '—', '-'].includes(row.text(c))).map((c) => [c, cellHtml(row.cell(c))]);
 
-export async function checkViewUnit({ specPath, protoPath, specOnly = false }) {
+export async function checkViewSpec({ specPath }) {
   const unitDir = path.dirname(specPath);
   const unit = path.basename(unitDir);
-  const mode = specOnly ? 'spec-only' : 'check';
+  const mode = 'check';
   const errors = [];
   const fail = (code, where, message, fix) => errors.push({ code, where, message, fix });
 
-  for (const [file, fix] of [
-    [specPath, '先按 references/unit-spec/view-spec-format.md 写出 spec.md'],
-    ...(specOnly ? [] : [[protoPath, '按 references/unit-spec/normalize.md 第 5 节询问用户画或不画；只核对 spec.md 时加 --spec-only']]),
-  ]) {
-    if (!existsSync(file)) {
-      return {
-        report: { ok: false, mode, unit, errors: [{ code: 'FILE_MISSING', where: file, message: '文件不存在', fix }], written: false },
-        parsed: null,
-      };
-    }
+  if (!existsSync(specPath)) {
+    return {
+      report: { ok: false, mode, unit, errors: [{ code: 'FILE_MISSING', where: specPath, message: '文件不存在', fix: '先按 references/unit-spec/view-spec-format.md 写出 spec.md' }], written: false },
+      parsed: null,
+    };
   }
 
   let md = await readFile(specPath, 'utf8');
-  const html = specOnly ? '' : await readFile(protoPath, 'utf8');
   let basePath = '';
   let delta = null;
   if (isDelta(md)) {
@@ -202,20 +193,6 @@ export async function checkViewUnit({ specPath, protoPath, specOnly = false }) {
     bare: bareRules(r.cell(ruleColName)),
   }));
 
-  const htmlTree = specOnly ? null : unified().use(rehypeParse).parse(html);
-  if (!specOnly && select('#wireframe-style', htmlTree)) {
-    fail('PROTOTYPE_OLD_FORMAT', 'prototype.html', '原型是旧版灰度线框（含 #wireframe-style）', '按 SKILL.md 步骤 7.2 询问用户是否补画：补画交给 pmcoder-write-implspec；不补画时保留该原型，按「原型待更新」处理');
-  }
-  if (!specOnly) {
-    for (const slot of SLOTS) {
-      if (!select(`#${slot}`, htmlTree)) {
-        fail('PROTOTYPE_SLOT_MISSING', 'prototype.html', `缺少 id="${slot}" 的挂载元素`, '从 references/unit-spec/view-prototype/template.html 复制完整骨架，保留 #viewer-style、#scene-fonts、#scene-style、#spec-data、#viewer-script 五个空元素');
-      }
-    }
-  }
-  const sceneEls = specOnly ? [] : selectAll('[data-scene]', htmlTree);
-  const htmlScenes = new Set(sceneEls.map((n) => n.properties.dataScene));
-  const htmlAnnos = new Set(specOnly ? [] : selectAll('[data-anno]', htmlTree).map((n) => n.properties.dataAnno));
   const specAnnos = new Set(annotations.map((a) => a.id));
   const pageIds = new Set(pages.map((p) => p.id));
 
@@ -223,12 +200,9 @@ export async function checkViewUnit({ specPath, protoPath, specOnly = false }) {
     const where = `${sec('5')}「${a.id}」`;
     if (!RE.anno.test(a.id)) fail('ANNO_ID_INVALID', where, '标注编号格式不合法', '格式为「组件名」或「组件名.元素键」，元素键用小驼峰');
     if (!components.has(a.id.split('.')[0])) fail('ANNO_UNKNOWN_COMPONENT', where, `组件 ${a.id.split('.')[0]} 不在「组件结构与分工」章的组件树中`, '修正标注编号的组件名，或在该组件树中补上该组件');
-    const annoRequired = !delta || delta.annos.added.includes(a.id) || delta.annos.modified.includes(a.id);
-    if (!specOnly && annoRequired && !htmlAnnos.has(a.id)) fail('ANNO_MISSING_IN_HTML', where, '原型中没有 data-anno 为该编号的元素', `在 prototype.html 对应元素上加 data-anno="${a.id}"`);
     for (const e of a.actions) if (!events[e]) fail('REF_UNKNOWN_EVENT', where, `引用的 ${e} 不在「用户操作」表中`, `在「用户操作」表补上 ${e}，或修正引用`);
     if (hasProposalRules) for (const b of a.bare) if (!rules[b]) fail('REF_UNKNOWN_RULE', where, `引用的 ${b} 不在上游 proposal.md 中`, `核对 proposal.md 第四章对应的 CAP-x/BR-xx 编号，或修正引用`);
   }
-  for (const id of htmlAnnos) if (!specAnnos.has(id)) fail('ANNO_MISSING_IN_SPEC', `prototype.html data-anno="${id}"`, '「界面元素」章的表格没有这个标注', '在「界面元素」章补一行，或删除该 data-anno');
 
   const referenced = new Set(annotations.flatMap((a) => a.actions));
   for (const id of Object.keys(events)) if (!referenced.has(id)) fail('EVENT_UNREFERENCED', `${sec('6.1')}「${id}」`, '没有任何界面元素触发这个操作', `在「界面元素」章触发它的元素行「操作」列写上 ${id}；系统触发的事件写到「页面生命周期与系统事件」节`);
@@ -238,26 +212,8 @@ export async function checkViewUnit({ specPath, protoPath, specOnly = false }) {
     const where = `${sec('3.2')}「${s.id}」`;
     if (!RE.scene.test(s.id)) fail('SCENE_ID_INVALID', where, '画面编号格式不合法', '格式为「页面编号@状态键」，例如 PAGE-001@rendering');
     if (!pageIds.has(s.page)) fail('SCENE_UNKNOWN_PAGE', where, `页面 ${s.page} 不在「阅读指引」章的页面清单中`, '修正画面编号，或在「阅读指引」章补上该页面');
-    if (!specOnly && !delta && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, '原型中没有该画面', `在 prototype.html 加 <section class="scene" data-scene="${s.id}">`);
-    if (!specOnly && delta?.required.has(s.id) && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, `增量原型缺少该画面：${delta.required.get(s.id)}`, `从主规范原型复制该画面到 prototype.html 并按本次改动重画；新画面加 <section class="scene" data-scene="${s.id}">`);
   }
-  for (const id of htmlScenes) if (!scenes.some((s) => s.id === id)) fail('SCENE_MISSING_IN_SPEC', `prototype.html data-scene="${id}"`, '「状态画面」表没有这个画面', '在「状态画面」表补一行，或删除该画面');
   for (const v of enumValues) if (!shownStates.has(v)) fail('STATE_NOT_SHOWN', `${sec('3.1')}「${v}」`, '没有任何状态画面展示这个取值', '在「状态画面」表某个画面的「展示的状态」中用行内代码写出该取值，并在原型中画出');
-  for (const el of sceneEls) {
-    const sceneWhere = `prototype.html data-scene="${el.properties.dataScene}"`;
-    const annos = selectAll('[data-anno]', el).map((n) => n.properties.dataAnno);
-    if (!annos.length) fail('SCENE_WITHOUT_ANNO', sceneWhere, '画面中没有任何标注', '给画面里有规则的元素加 data-anno');
-    visit(el, 'element', (n) => {
-      if (n.properties?.style !== undefined) {
-        fail('SCENE_INLINE_STYLE', `${sceneWhere} <${n.tagName}>`, '画面元素使用了禁用的行内 style 属性', '删除 style 属性，改用视觉依据样式表提供的类名');
-      }
-      for (const cls of n.properties?.className ?? []) {
-        if (RE.vpVariant.test(String(cls))) {
-          fail('SCENE_VIEWPORT_VARIANT', `${sceneWhere} <${n.tagName}>「${cls}」`, '画面使用了浏览器视口断点变体，查看器切换视口时不会生效', '改用容器查询变体 @7xl:（1280）、@8xl:（1440）、@9xl:（1920）');
-        }
-      }
-    });
-  }
 
   const report = {
     ok: errors.length === 0,
@@ -272,7 +228,7 @@ export async function checkViewUnit({ specPath, protoPath, specOnly = false }) {
 
   return {
     report,
-    parsed: { unitDir, md, proposalPath, delta, pages, pageIds, scenes, annotations, specAnnos, events, rules, htmlTree, htmlScenes },
+    parsed: { unitDir, md, proposalPath, delta, pages, pageIds, scenes, annotations, specAnnos, events, rules },
   };
 }
 
@@ -280,22 +236,16 @@ if (process.argv[1] && realpathSync(path.resolve(process.argv[1])) === fileURLTo
   const argv = process.argv.slice(2);
   let unitArg = '';
   let specArg = '';
-  let protoArg = '';
-  let specOnly = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--spec' && argv[i + 1]) specArg = argv[++i];
-    else if (argv[i] === '--proto' && argv[i + 1]) protoArg = argv[++i];
-    else if (argv[i] === '--spec-only') specOnly = true;
     else if (!argv[i].startsWith('--') && !unitArg) unitArg = argv[i];
   }
   if (!unitArg && !specArg) {
-    console.log(JSON.stringify({ ok: false, unit: '', errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: '用法：node check-view-format.mjs <实现单元目录> [--spec-only]；或 --spec <spec.md> [--proto <原型 html>] [--spec-only]' }], written: false }, null, 2));
+    console.log(JSON.stringify({ ok: false, unit: '', errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: '用法：node check-view-format.mjs <实现单元目录>；或 --spec <spec.md>' }], written: false }, null, 2));
     process.exit(1);
   }
   const specPath = specArg ? path.resolve(specArg) : path.join(path.resolve(unitArg), 'spec.md');
-  const unitDir = path.dirname(specPath);
-  const protoPath = protoArg ? path.resolve(protoArg) : path.join(unitDir, 'prototype.html');
-  const { report } = await checkViewUnit({ specPath, protoPath, specOnly });
+  const { report } = await checkViewSpec({ specPath });
   console.log(JSON.stringify(report, null, 2));
   process.exit(report.ok ? 0 : 1);
 }

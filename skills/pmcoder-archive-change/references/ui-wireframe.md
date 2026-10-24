@@ -48,7 +48,7 @@
 
 > 原型：[units/{{unit-id-3}}/{{unit-id-3}}.html](units/{{unit-id-3}}/{{unit-id-3}}.html) · 原型待更新：{{变更名}} 未提供符合统一结构的原型，以下画面与主规范不一致。用 `pmcoder-write-implspec` 补画后重新归档同步
 
-<!-- 原型待更新：主规范原型保留上一版画面；页面与状态画面表照 {{unit-id-1}} 的写法列出，其后逐项列出 check-view-format.mjs --spec-only 输出的 requiredScenes -->
+<!-- 原型待更新：主规范原型保留上一版画面；页面与状态画面表照 {{unit-id-1}} 的写法列出，其后逐项列出 check-view-format.mjs 输出的 requiredScenes -->
 
 | 页面 | 状态画面 |
 |------|----------|

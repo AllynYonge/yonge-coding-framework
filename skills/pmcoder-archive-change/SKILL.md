@@ -220,7 +220,7 @@ metadata:
 
   - 已是统一格式的变更单元规范原样使用；其余按「已有主规范产出增量、没有主规范产出完整规范」转换，写入 `<changeRoot>/specs/{unit-id}/spec.md`，已存在则覆盖
   - 增量只写本次 `proposal.md` 范围内的改动；统一格式要求而上游缺失的内容从代码补齐，代码也无法确定的列给用户，禁止编造
-  - 转换结果必须通过 `$CHECK_VIEW --spec-only`（页面单元）或 `$CHECK_SVC`（服务单元）校验
+  - 转换结果必须通过 `$CHECK_VIEW`（页面单元）或 `$CHECK_SVC`（服务单元）校验
   - 页面单元的原型不符合统一结构或缺失时，询问用户画或不画
   - 全部完成后，`specs/` 下不属于变更单元规范的上游文件经用户确认后删除；`specs/` 以外的上游文档保留
 
@@ -259,9 +259,9 @@ metadata:
     - 约束差异（NOT NULL、UNIQUE、索引等）
     - 仅命名风格差异（如 `last_fetch_time` vs `lastFetchTime`）标注为轻微差异
 
-  **b) 接口规约对比**（若有 `ipc.md` 或 `api.md`）
+  **b) 接口规约对比**（若有 `ipc.md`、`api-spec.md` 或 `api.md`）
 
-  - **规范侧**：读取 `<changeRoot>/ipc.md` 或 `<changeRoot>/api.md` 中的通道/端点定义、请求/响应结构
+  - **规范侧**：读取 `<changeRoot>/ipc.md`、`<changeRoot>/api-spec.md` 或 `<changeRoot>/api.md` 中的通道/端点定义、请求/响应结构
   - **代码侧**：读取项目技术栈中注册和处理接口的源头文件，例如：
     - Electron IPC：`ipcMain.handle` / `ipcRenderer.invoke` 调用
     - REST API：路由定义和 controller 方法签名
@@ -362,7 +362,7 @@ metadata:
   | `units/{unit-id}/spec.md` | 各单元的变更单元规范 | 无（脚本生成） | **先于其他模块文件生成**，见下方「实现单元主规范」 | — |
   | `requirement.md` | `proposal.md`（能力清单、各能力详述、实现单元）+ 各单元的变更单元规范 | `references/requirement.md` | **需求概要 + 功能清单**：顶部为模块需求概要；其下每个单元一个 `## {unit-id}` 章节，功能清单从 proposal 中映射到该单元的能力提取，关键业务规则取自变更单元规范引用的 `CAP-x/BR-xx`（页面「界面元素」章「关联规则」列与「操作与时序」章，服务处理流程表「校验/约束」列），变更类型固定使用「新增/增强/修改」 | `proposal.md` 和变更单元规范均不存在 → 跳过 |
   | `feature-arch.md` | 架构来源（proposal.md 5.2~5.5）+ 变更工件 | `references/feature-arch.md` | **模块级架构全貌**：完整提取该模块的架构信息，包括数据流、进程通信、状态管理等 | proposal.md 无第五章 → 跳过 |
-  | `api.md` 或 `ipc.md` | `<changeRoot>/` 下的 `ipc.md` / `api.md` | `references/ipc-api.md` | **模块级接口全貌**：完整提取接口定义，包括 channel、请求/响应载荷、事件定义 | `ipc.md` / `api.md` 不存在 → 跳过 |
+  | `api.md` 或 `ipc.md` | `<changeRoot>/` 下的 `ipc.md` / `api-spec.md` / `api.md` | `references/ipc-api.md` | **模块级接口全貌**：完整提取接口定义，包括 channel、请求/响应载荷、事件定义 | `ipc.md` / `api-spec.md` / `api.md` 不存在 → 跳过 |
   | `data-model.md` | `<changeRoot>/data-model.md` | `references/data-model.md` | **模块级数据全貌**：完整提取该模块使用的实体定义、关系、字段、枚举 | `data-model.md` 不存在 → 跳过 |
   | `ui-wireframe.md` | 各 view 类型单元的 `prototype.html` 与 `units/{unit-id}/spec.md`「阅读指引」章、「状态画面」节 | `references/ui-wireframe.md` | **原型索引**，见下方「原型与原型索引」 | 该模块下无 view 类型实现单元 → 跳过；原型不符合统一结构或缺失、且步骤 7.2 中选择「不画」的单元，按「原型与原型索引」的写法生成 |
 
@@ -377,7 +377,7 @@ metadata:
 ### 原型与原型索引
 
   - **原型符合统一结构**：在生成 `units/{unit-id}/spec.md` 的同一条 `$MERGE` 命令后追加 `--proto-out <模块目录>/units/{unit-id}/{unit-id}.html`（增量原型按画面合并，完整原型直接写入），再运行 `$BUILD --spec <模块目录>/units/{unit-id}/spec.md --proto <模块目录>/units/{unit-id}/{unit-id}.html` 按合并后的规范重新构建，两者都必须 `ok: true`；然后按模板在 `ui-wireframe.md` 中列出页面和状态画面，链接到该原型
-  - **步骤 7.2 中选择「不画」的单元**：不追加 `--proto-out`。主规范已有原型时，取 `$CHECK_VIEW <changeRoot>/specs/{unit-id} --spec-only` 输出的 `requiredScenes`（需要更新的画面及原因），按模板「原型待更新」写法列出；主规范没有原型时按模板「原型缺失」写法生成
+  - **步骤 7.2 中选择「不画」的单元**：不追加 `--proto-out`。主规范已有原型时，取 `$CHECK_VIEW <changeRoot>/specs/{unit-id}` 输出的 `requiredScenes`（需要更新的画面及原因），按模板「原型待更新」写法列出；主规范没有原型时按模板「原型缺失」写法生成
 
 ### 合并规则
 

@@ -12,18 +12,20 @@ import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import rehypeSlug from 'rehype-slug';
 import rehypeStringify from 'rehype-stringify';
+import rehypeParse from 'rehype-parse';
 import { toHtml } from 'hast-util-to-html';
 import { toString as hastText } from 'hast-util-to-string';
-import { select } from 'hast-util-select';
+import { select, selectAll } from 'hast-util-select';
 import { visit } from 'unist-util-visit';
-import { RE, checkViewUnit } from './check-view-format.mjs';
+import { RE, sec, checkViewSpec } from './check-view-format.mjs';
 
 // 用法：node build-view-prototype.mjs <实现单元目录> [--style <样式表路径或远程URL>...]
 //      node build-view-prototype.mjs --spec <spec.md> --proto <原型 html> [--style <样式表路径或远程URL>...]
-// 先调用 check-view-format.mjs 核对 spec.md 与原型 HTML，通过后把视觉依据样式、标注数据、文档和查看器写回原型文件
+// 先调用 checkViewSpec 核对 spec.md，再核对原型 HTML 结构与标注对齐，通过后把视觉依据样式、标注数据、文档和查看器写回原型文件
 // 输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1，不写入文件
+const SLOTS = ['viewer-style', 'scene-fonts', 'scene-style', 'spec-data', 'viewer-script'];
 const here = path.dirname(fileURLToPath(import.meta.url));
-const viewerDir = path.join(here, '..', 'references','unit-spec', 'view-prototype');
+const viewerDir = path.join(here, '..', 'references', 'unit-spec', 'view-prototype');
 const argv = process.argv.slice(2);
 const styleArgs = [];
 let unitArg = '';
@@ -43,15 +45,64 @@ const specPath = specArg ? path.resolve(specArg) : path.join(path.resolve(unitAr
 const unitDir = path.dirname(specPath);
 const protoPath = protoArg ? path.resolve(protoArg) : path.join(unitDir, 'prototype.html');
 
-const { report, parsed } = await checkViewUnit({ specPath, protoPath, specOnly: false });
+const { report, parsed } = await checkViewSpec({ specPath });
 if (report.mode === 'check') report.mode = 'build';
 if (!parsed) {
   console.log(JSON.stringify(report, null, 2));
   process.exit(1);
 }
+if (!existsSync(protoPath)) {
+  report.ok = false;
+  report.errors.push({ code: 'FILE_MISSING', where: protoPath, message: '文件不存在', fix: '从 references/unit-spec/view-prototype/template.html 复制一份为 prototype.html 再绘制画面；若只校验 spec.md 请运行 check-view-format.mjs' });
+  console.log(JSON.stringify(report, null, 2));
+  process.exit(1);
+}
 
-const { md, proposalPath, delta, pages, pageIds, scenes, annotations, specAnnos, events, rules, htmlTree, htmlScenes } = parsed;
+const { md, proposalPath, delta, pages, pageIds, scenes, annotations, specAnnos, events, rules } = parsed;
 const fail = (code, where, message, fix) => report.errors.push({ code, where, message, fix });
+
+// —— 原型 HTML 结构与对齐核对 ——
+const html = await readFile(protoPath, 'utf8');
+const htmlTree = unified().use(rehypeParse).parse(html);
+if (select('#wireframe-style', htmlTree)) {
+  fail('PROTOTYPE_OLD_FORMAT', 'prototype.html', '原型是旧版灰度线框（含 #wireframe-style）', '从 references/unit-spec/view-prototype/template.html 重新复制并按视觉依据重画画面');
+}
+for (const slot of SLOTS) {
+  if (!select(`#${slot}`, htmlTree)) {
+    fail('PROTOTYPE_SLOT_MISSING', 'prototype.html', `缺少 id="${slot}" 的挂载元素`, '从 references/unit-spec/view-prototype/template.html 复制完整骨架，保留 #viewer-style、#scene-fonts、#scene-style、#spec-data、#viewer-script 五个空元素');
+  }
+}
+const sceneEls = selectAll('[data-scene]', htmlTree);
+const htmlScenes = new Set(sceneEls.map((n) => n.properties.dataScene));
+const htmlAnnos = new Set(selectAll('[data-anno]', htmlTree).map((n) => n.properties.dataAnno));
+
+for (const a of annotations) {
+  const annoRequired = !delta || delta.annos.added.includes(a.id) || delta.annos.modified.includes(a.id);
+  if (annoRequired && !htmlAnnos.has(a.id)) fail('ANNO_MISSING_IN_HTML', `${sec('5')}「${a.id}」`, '原型中没有 data-anno 为该编号的元素', `在 prototype.html 对应元素上加 data-anno="${a.id}"`);
+}
+for (const id of htmlAnnos) if (!specAnnos.has(id)) fail('ANNO_MISSING_IN_SPEC', `prototype.html data-anno="${id}"`, '「界面元素」章的表格没有这个标注', '在「界面元素」章补一行，或删除该 data-anno');
+
+for (const s of scenes) {
+  const where = `${sec('3.2')}「${s.id}」`;
+  if (!delta && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, '原型中没有该画面', `在 prototype.html 加 <section class="scene" data-scene="${s.id}">`);
+  if (delta?.required.has(s.id) && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, `增量原型缺少该画面：${delta.required.get(s.id)}`, `从主规范原型复制该画面到 prototype.html 并按本次改动重画；新画面加 <section class="scene" data-scene="${s.id}">`);
+}
+for (const id of htmlScenes) if (!scenes.some((s) => s.id === id)) fail('SCENE_MISSING_IN_SPEC', `prototype.html data-scene="${id}"`, '「状态画面」表没有这个画面', '在「状态画面」表补一行，或删除该画面');
+for (const el of sceneEls) {
+  const sceneWhere = `prototype.html data-scene="${el.properties.dataScene}"`;
+  const annos = selectAll('[data-anno]', el).map((n) => n.properties.dataAnno);
+  if (!annos.length) fail('SCENE_WITHOUT_ANNO', sceneWhere, '画面中没有任何标注', '给画面里有规则的元素加 data-anno');
+  visit(el, 'element', (n) => {
+    if (n.properties?.style !== undefined) {
+      fail('SCENE_INLINE_STYLE', `${sceneWhere} <${n.tagName}>`, '画面元素使用了禁用的行内 style 属性', '删除 style 属性，改用视觉依据样式表提供的类名');
+    }
+    for (const cls of n.properties?.className ?? []) {
+      if (RE.vpVariant.test(String(cls))) {
+        fail('SCENE_VIEWPORT_VARIANT', `${sceneWhere} <${n.tagName}>「${cls}」`, '画面使用了浏览器视口断点变体，查看器切换视口时不会生效', '改用容器查询变体 @7xl:（1280）、@8xl:（1440）、@9xl:（1920）');
+      }
+    }
+  });
+}
 
 // —— 视觉依据样式 ——
 const REMOTE = /^https?:\/\//i;
