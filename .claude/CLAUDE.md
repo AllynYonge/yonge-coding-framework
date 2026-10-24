@@ -1,0 +1,1 @@
+/Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/CLAUDE.md

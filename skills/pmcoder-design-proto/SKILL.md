@@ -40,7 +40,7 @@ description: 通过 pencil MCP 服务（pen.dev）在 .pen 画布上新建或修
 | 模式 | 用途 | 流程 |
 |---|---|---|
 | 默认 | 新建或修改设计稿 | 下方「工作流程」 |
-| `--style-sync` | 检查页面设计稿与项目设计规范是否一致，并双向对齐 | [references/flows/spec-alignment.md](references/sync-pen-style.md) |
+| `--style-sync` | 检查页面设计稿与项目设计规范是否一致，并双向对齐 | [references/sync-pen-style.md](references/sync-pen-style.md) |
 
 其他技能调用本技能时传入：目标 `.pen` 文件路径（或者目标目录加新建时的默认文件名），以及要画的页面清单和内容依据。各模式额外需要的输入见对应的流程文件。本技能只写 `.pen` 文件（包括 `ui-guidelines.pen`），调用方的文档由调用方自己写，这样每份产物只有一个负责写入的技能。
 

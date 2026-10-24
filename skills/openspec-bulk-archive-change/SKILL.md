@@ -136,9 +136,9 @@ metadata:
 
 | 变更 | 模式 | 归档位置 |
 |------|------|----------|
-| hot-trends-multi-platform | pmcoder4 | openspec/changes/archive/2026-10-14-hot-trends-multi-platform/ |
-| user-profile-edit | pmcoder4 | openspec/changes/archive/2026-10-14-user-profile-edit/ |
-| notification-center | pmcoder4 | openspec/changes/archive/2026-10-14-notification-center/ |
+| hot-trends-multi-platform | my-spec-driven | openspec/changes/archive/2026-10-14-hot-trends-multi-platform/ |
+| user-profile-edit | my-spec-driven | openspec/changes/archive/2026-10-14-user-profile-edit/ |
+| notification-center | my-spec-driven | openspec/changes/archive/2026-10-14-notification-center/ |
 
 **知识沉淀**: ✓ 已沉淀 5 条至 knowledge 文档库
 
@@ -166,8 +166,8 @@ metadata:
 
 | 变更 | 模式 | 归档位置 |
 |------|------|----------|
-| poc-ai-search | pmcoder4 | openspec/changes/archive/2026-10-14-poc-ai-search/ |
-| docs-update-readme | pmcoder4 | openspec/changes/archive/2026-10-14-docs-update-readme/ |
+| poc-ai-search | my-spec-driven | openspec/changes/archive/2026-10-14-poc-ai-search/ |
+| docs-update-readme | my-spec-driven | openspec/changes/archive/2026-10-14-docs-update-readme/ |
 
 **知识沉淀**: 无待沉淀草稿
 
@@ -183,8 +183,8 @@ metadata:
 
 | 变更 | 模式 | 归档位置 |
 |------|------|----------|
-| hot-trends-multi-platform | pmcoder4 | openspec/changes/archive/2026-10-14-hot-trends-multi-platform/ |
-| user-profile-edit | pmcoder4 | openspec/changes/archive/2026-10-14-user-profile-edit/ |
+| hot-trends-multi-platform | my-spec-driven | openspec/changes/archive/2026-10-14-hot-trends-multi-platform/ |
+| user-profile-edit | my-spec-driven | openspec/changes/archive/2026-10-14-user-profile-edit/ |
 
 **归档失败**: 1 个变更
 

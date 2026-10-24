@@ -7,10 +7,10 @@ artifacts:
     description: Minor change document outlining the change
     template: proposal.md
     instruction: |
-      **CRITICAL**: 调用`pmcoder-prd-design`技能，使用 `--template minor-change` 模板创建微迭代设计文档
+      **CRITICAL**: 调用`pmcoder-write-prd`技能，使用 `--template minor-change` 模板创建微迭代设计文档
 
       **执行要点：**
-      - 遵循 pmcoder-prd-design 的 minor-change 工作流（确认改动与准入 → 澄清改动细节 → 生成并检查文档）
+      - 遵循 pmcoder-write-prd 的 minor-change 工作流（确认改动与准入 → 澄清改动细节 → 生成并检查文档）
       - 每个确认点都需暂停等待用户反馈
       - 产出文档必须包含**业务能力清单**、**各能力详述**，以及第五章「5.1 实现单元」（变更说明写明改动前、改动后的行为）
     requires: []
@@ -20,12 +20,12 @@ artifacts:
     description: 包含可跟踪任务的实现清单
     template: tasks.md
     instruction: |
-      **CRITICAL**: 调用 `pmcoder-writing-plans` 技能生成任务清单。
+      **CRITICAL**: 调用 `pmcoder-write-plans` 技能生成任务清单。
 
       **【工作流上下文与路径约束】**
       - 请读取当前所在的工作流目录 (`openspec/changes/{change-name}/`) 下的 `proposal.md` 作为上下文输入；本工作流没有实现规范文档，实现单元的现状以 `openspec/specs/features/{module}/units/{unit-id}/spec.md` 与代码为准。
 
-      若 pmcoder-writing-plans 技能不可用，遵循以下最小规则：
+      若 pmcoder-write-plans 技能不可用，遵循以下最小规则：
       - 在 ## 编号标题下对相关任务进行分组
       - 每个任务必须是复选框：`- [ ] X.Y 任务描述`
       - 按依赖关系排序

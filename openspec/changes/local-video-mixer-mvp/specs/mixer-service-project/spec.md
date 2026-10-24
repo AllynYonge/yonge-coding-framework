@@ -2,243 +2,150 @@
 
 ## 1. 服务概述
 
-* **服务职责：** 负责混剪工程（Project）、卡槽（Slot）、片段（Clip）的全生命周期数据管理，以及工程打开时的片段路径有效性校验
-* **服务类型：** API 服务（IPC Handler，由 Renderer 进程通过 contextBridge 调用）
-* **业务边界：**
-  - 负责：Project / Slot / Clip 的增删改查、名称唯一性校验、路径有效性批量检测、order 字段的维护
-  - 不负责：视频渲染与导出（由 mixer-service-export 负责）、文件选择对话框（由 Renderer 直接调用 dialog IPC）
+* **服务职责：** 管理混剪工程（`Project`）、卡槽（`Slot`）、片段（`Clip`）的增删改查与排序，并在打开工程时检测片段文件是否仍可访问
+* **服务类型：** API 服务（由界面进程按需调用，运行在主进程）
 * **关联实现单元 ID：** `mixer-service-project`
+* **关联上游能力：** `CAP-1`
 
----
+## 2. 触发、调度与全局容错
 
-## 2. 触发与调度
-
-> 服务类型为 IPC API 服务，跳过本节。
-
----
+| 属性 | 规则与参数 |
+|:---|:---|
+| 触发与调度 | 由调用方按需触发。工程因应用中途退出而停在 `RENDERING` 时，由 `mixer-service-export` 的 SVC-007 在应用启动时改为 `RENDER_FAILED`，本服务不处理 |
+| 并发与互斥锁 | 不另设锁，依靠数据库写事务串行化。所有写操作在**写事务内**重新读取工程 `status` 并确认目标卡槽、片段仍然存在，再执行写入；`status = RENDERING` 时一律返回 `ERR_PROJECT_LOCKED`（对应 `CAP-1/BR-03`），目标不存在时返回 `ERR_NOT_FOUND`。事务外的异步步骤（文件检测、时长解析）结束后，以事务内的这次校验为准 |
+| 超时与重试策略 | 文件可访问性检测：单个文件 **2 秒**内未返回判定为不可访问。时长解析（ffprobe）：单个文件超时 **10 秒**，同时最多运行 **4** 个解析进程，超时或解析失败判定为「不支持的素材」，不重试。数据库写入失败不重试，事务回滚后返回 `ERR_DB_WRITE` |
+| 幂等与补偿原则 | 工程、卡槽、片段数据写入本地数据库，应用关闭后重新打开可恢复（`CAP-1/BR-07`）；写操作均为单事务原子操作，失败时自动回滚，无需补偿；删除卡槽、移除片段、删除工程只删除数据库记录，**不删除本地素材文件**（`CAP-1/BR-04`）；可恢复的移除（移除片段、删除空卡槽）由调用方按原位置重新添加实现单步撤销，恢复的对象会得到新的 `id`（`CAP-1/BR-09`） |
 
 ## 3. 核心业务逻辑
 
+本章处理流程表的「处理内容」以「操作名：」开头时，同一张表里不同操作的步骤互不相连，各自从该操作的第一步开始执行。
+
+**文件路径来源约束**（SVC-004 的添加片段、重新定位片段使用）：传入的路径必须满足以下任一条件，否则返回 `ERR_PATH_NOT_ALLOWED`，不写入（`proposal.md` 5.7 决策记录 2）：
+- 本次运行中由主进程的系统文件选择对话框返回的路径（主进程记录对话框返回的全部路径）；
+- 本次运行中曾记录在本工程片段里、随后被移除的路径（供撤销移除时放回）。
+
 ### 3.1 工程管理 (ID: SVC-001)
 
-* **触发条件：** Renderer 通过 IPC 调用工程相关 channel（`project:list`、`project:create`、`project:delete`）
-* **前置条件：** SQLite 数据库已初始化，`projects` 表存在
+* **触发条件：** 用户打开工程列表、新建工程或删除工程
+* **前置条件：** 本地数据库已初始化
 
 **处理流程：**
 
-| 步骤 | 处理内容 | 输入 | 输出 | 校验/约束 |
+| 步骤 | 处理内容 | 输入 | 输出 | 校验/约束（含异常分支与上游 CAP-x/BR-xx 引用） |
 |:---:|:---|:---|:---|:---|
-| — | **[project:list]** 查询所有工程 | 无 | Array\<Project\>，按 `updated_at` 降序 | 无 |
-| 1 | **[project:create]** 校验工程名称非空 | `{ name: string }` | — | `name.trim()` 不可为空；否则返回 `ERR_NAME_EMPTY` |
-| 2 | 校验工程名称本地唯一 | `name` | — | 查询 `projects` 表是否存在同名记录；存在则返回 `ERR_NAME_DUPLICATE` |
-| 3 | 创建工程记录 | `name` | 新建的 Project | 生成 UUID 作为 `id`；`status = 'DRAFT'`；写入 `created_at` 和 `updated_at` |
-| 1 | **[project:delete]** 校验工程存在 | `{ id: string }` | — | `SELECT id FROM projects WHERE id`；不存在则返回 `ERR_NOT_FOUND` |
-| 2 | 在事务中级联删除工程及所有关联数据 | `id` | 成功确认 | 同一事务删除 Clip → Slot → Project；不删除本地素材文件 |
+| 1 | 获取工程列表：查询全部工程 | 无 | `Project[]`（`id, name, status, updatedAt`） | 固定按 `updatedAt` 倒序，不提供搜索与其他排序方式（`CAP-1/BR-08`） |
+| 2 | 获取工程列表：汇总每个工程的卡槽时长 | 步骤 1 输出的 `Project.id` | 每个工程附带运行时字段 `slotDurationsMs` | `slotDurationsMs` 按卡槽 `order` 升序，每项为该卡槽全部片段 `durationMs` 之和，没有片段的卡槽为 0，没有卡槽的工程为空数组；只读数据库，不检测文件可访问性 |
+| 1 | 新建工程：规整并校验名称 | `name` | 规整后的 `name` | 去除首尾空白；结果为空时返回 `ERR_NAME_EMPTY` |
+| 2 | 新建工程：在写事务内校验重名并写入工程记录 | 步骤 1 输出的 `name` | 新建的 `Project` | 与已有工程名称完全相同（区分大小写）时返回 `ERR_NAME_DUPLICATE`，不自动重命名（`CAP-1/BR-02`）；生成唯一 `id`，`status = DRAFT`，写入 `createdAt`、`updatedAt` |
+| 1 | 删除工程：在写事务内校验工程状态 | `projectId` | `Project` | 工程不存在时返回 `ERR_NOT_FOUND`；`status = RENDERING` 时返回 `ERR_PROJECT_LOCKED`（`CAP-1/BR-03`）；`DRAFT`、`EXPORTED`、`RENDER_FAILED` 均可删除 |
+| 2 | 删除工程：在同一事务内级联删除片段、卡槽、工程记录 | `projectId` | 成功确认 | 只删除数据库记录，不删除本地素材文件与已导出的视频（`CAP-1/BR-04`） |
 
 **状态变更：**
-- `[project:create]` → Project 新增记录，`status = DRAFT`
-- `[project:delete]` → Project 记录删除；级联删除关联的 Slot 和 Clip 记录
-
-**业务规则：**
-- BR-01：工程名称 `trim()` 后不可为空
-- BR-02：工程名称在 `projects` 表中**唯一**，重名时拒绝创建并返回明确错误码
-- BR-03：删除工程时**仅删除数据库记录**，不操作本地文件系统中的素材文件
+- `Project` 新增记录，`status = DRAFT`（新建工程）
+- `Project` 及其下 `Slot`、`Clip` 记录删除（删除工程）
 
 **事务边界：**
-- `project:delete` 中，删除 Project、Slot、Clip 三张表的操作在**同一数据库事务**中完成，确保不残留孤立数据
+- 新建工程的重名校验与写入在同一写事务中完成，防止并发新建同名工程
+- 删除工程的状态校验与三类记录的删除在同一写事务中完成，不残留孤立数据
 
 **对外能力概要：**
 
 | 能力名称 | 操作类型 | 输入概要 | 输出概要 | 备注 |
 |:---|:---|:---|:---|:---|
-| 获取工程列表 | 查询 | 无 | 按 updated_at 降序的 Project 数组 | — |
-| 创建工程 | 创建 | 工程名称 | 新建的 Project 对象 | 名称唯一性校验 |
-| 删除工程 | 删除 | 工程 ID | 成功确认 | 级联删除 Slot + Clip |
+| 获取工程列表 | 查询 | 无 | `Project[]`（`id, name, status, updatedAt, slotDurationsMs`），按 `updatedAt` 倒序 | 工程列表页使用 |
+| 新建工程 | 创建 | `name` | `Project` | 名称唯一；不支持事后重命名 |
+| 删除工程 | 删除 | `projectId` | 成功确认 | 渲染中不可删除 |
 
----
+### 3.2 打开工程与片段可访问性检测 (ID: SVC-002)
 
-### 3.2 工程打开与路径校验 (ID: SVC-002)
-
-* **触发条件：** Renderer 调用 `project:open`，打开指定工程进入编辑页
-* **前置条件：** 工程 ID 存在于 `projects` 表
+* **触发条件：** 用户从工程列表进入编辑页
+* **前置条件：** `projectId` 对应的工程存在
 
 **处理流程：**
 
-| 步骤 | 处理内容 | 输入 | 输出 | 校验/约束 |
+| 步骤 | 处理内容 | 输入 | 输出 | 校验/约束（含异常分支与上游 CAP-x/BR-xx 引用） |
 |:---:|:---|:---|:---|:---|
-| 1 | 查询工程主记录 | `{ id: string }` | Project | 不存在则返回 `ERR_NOT_FOUND` |
-| 2 | 查询该工程下所有 Slot，按 `order` 升序 | `project_id` | Array\<Slot\> | — |
-| 3 | 查询所有 Slot 下的 Clip，按 `slot_id` 和 `order` 升序 | `slot_id[]` | Array\<Clip\> | — |
-| 4 | **并发**校验每个 Clip 的 `file_path` 是否可访问（`fs.access`） | `file_path[]` | 每个 Clip 附带 `is_valid: boolean` | 并发执行，不串行等待；超时视为失效（单个超时上限 **2s**） |
-| 5 | 返回组装后的完整工程数据 | — | `{ project, slots: Slot[], clipsMap: Record<slotId, Clip[]>, invalidCount: number }` | `clipsMap` 使用普通对象而非 `Map`，确保通过 contextBridge IPC 序列化正常传递 |
+| 1 | 查询工程、卡槽、片段 | `projectId` | `Project`、`Slot[]`（按 `order` 升序）、`Clip[]`（按所属卡槽与 `order` 升序） | 工程不存在时返回 `ERR_NOT_FOUND` |
+| 2 | 并发检测每个片段的 `filePath` 是否可访问 | 步骤 1 输出的 `Clip.filePath` | 每个片段附带运行时字段 `isValid` | 「可访问」指文件存在、是普通文件且当前用户可读；超过 2 秒未返回判定为不可访问；存在失效片段时**不阻止打开工程**（`proposal.md` 3.2 异常分支） |
+| 3 | 组装并返回完整工程数据 | 步骤 1、2 的输出 | `{ project, slots, clipsBySlot, invalidCount }` | `clipsBySlot` 以 `Slot.id` 为键，没有片段的卡槽对应空数组；`invalidCount` 为 `isValid = false` 的片段总数 |
 
 **状态变更：**
-- 无持久化状态变更；`is_valid` 为运行时派生字段，不写入数据库
-
-**业务规则：**
-- BR-04：路径校验**并发**执行，不得串行阻塞；超时使用 `Promise.race([fs.access(path), timeout(2000)])` 实现，单个文件超时上限 **2 秒**，超时判定为失效
-- BR-05：存在失效片段时**不阻止工程打开**，仅在返回数据中标记 `is_valid = false` 并汇总 `invalidCount`
-- BR-06：工程打开时的路径校验结果**不持久化**到数据库，`is_valid` 是运行时派生字段，clips 表中无此列，每次打开重新检测
+- 无持久化变更；`isValid` 为运行时派生字段，不写入数据库，每次打开工程重新检测
 
 **事务边界：**
-- 全流程为只读查询 + 文件系统检测，无写操作，无事务
+- 只读查询加文件系统检测，无事务
 
 **对外能力概要：**
 
 | 能力名称 | 操作类型 | 输入概要 | 输出概要 | 备注 |
 |:---|:---|:---|:---|:---|
-| 打开工程（含路径校验） | 查询 | 工程 ID | Project + Slots + Clips（含 is_valid） | 并发检测所有片段路径 |
-
----
+| 打开工程 | 查询 | `projectId` | `project`、`slots`、`clipsBySlot`（`Clip` 含 `id, slotId, order, filePath, fileName, durationMs, isValid`）、`invalidCount` | 卡槽状态（`EMPTY` / `FILLED` / `PARTIAL_INVALID` / `ALL_INVALID`）由界面按 `isValid` 派生 |
 
 ### 3.3 卡槽管理 (ID: SVC-003)
 
-* **触发条件：** Renderer 调用 `project:add-slot`、`project:delete-slot`、`project:move-slot`
-* **前置条件：** 目标工程存在；服务层负责校验工程存在性和状态
+* **触发条件：** 用户添加、删除、移动卡槽，或撤销刚刚删除的空卡槽
+* **前置条件：** 目标工程存在
 
 **处理流程：**
 
-| 步骤 | 处理内容 | 输入 | 输出 | 校验/约束 |
+| 步骤 | 处理内容 | 输入 | 输出 | 校验/约束（含异常分支与上游 CAP-x/BR-xx 引用） |
 |:---:|:---|:---|:---|:---|
-| 1 | **[project:add-slot]** 校验工程状态 | `{ project_id: string }` | — | 查询工程；不存在返回 `ERR_NOT_FOUND`；`status = RENDERING` 返回 `ERR_PROJECT_LOCKED` |
-| 2 | 在事务内原子追加新卡槽 | `project_id` | 新建的 Slot | 事务内执行 `SELECT MAX(order) FROM slots WHERE project_id` 再 `INSERT`，防止并发时 order 重复；`name = "卡槽 {当前槽总数+1}"`；同步更新 `projects.updated_at` |
-| 1 | **[project:delete-slot]** 通过 `slot_id` 反查工程并校验状态 | `{ slot_id: string }` | — | 查询 Slot → 取 `project_id` → 查工程状态；`RENDERING` 时返回 `ERR_PROJECT_LOCKED`；Slot 不存在返回 `ERR_NOT_FOUND` |
-| 2 | 在事务内级联删除并重排 order | `slot_id` | 成功确认 | 同一事务：删除 Clip → 删除 Slot → 对同一工程剩余 Slot 重新按原 order 升序赋值 0,1,2...；更新 `projects.updated_at` |
-| 1 | **[project:move-slot]** 通过 `slot_id` 反查工程并校验状态 | `{ slot_id: string, direction: 'up' \| 'down' }` | — | 同上反查；`RENDERING` 返回 `ERR_PROJECT_LOCKED` |
-| 2 | 校验移动方向合法性 | `slot.order`, `direction` | — | `direction = 'up'` 且 `order = 0` → `ERR_BOUNDARY`；`direction = 'down'` 且已是最后一个 → `ERR_BOUNDARY` |
-| 3 | 在事务内交换两条 Slot 的 order 值，并更新 `projects.updated_at` | `slot_id`, `direction` | 该工程**全部** Slot 列表（按 order 升序） | 同一事务完成；返回全部 Slot 供 Renderer 整体刷新 |
+| 1 | 添加卡槽：在写事务内校验工程可编辑 | `projectId` | `Project` | 见第 2 章「并发与互斥锁」 |
+| 2 | 添加卡槽：写入卡槽记录 | `projectId`、可选 `name`、可选插入位置 `index` | 新建的 `Slot` | `index` 合法范围 `0 ～ 当前卡槽数`，越界返回 `ERR_BOUNDARY`；未给 `index` 时追加到末尾；插入时其后卡槽 `order` 依次加 1（撤销删除时使用，`CAP-1/BR-09`）；未给 `name` 时默认「卡槽 N」（N 为添加后的卡槽总数，允许与已有卡槽重名） |
+| 1 | 删除卡槽：在写事务内校验工程可编辑、卡槽存在 | `slotId` | `Project`、`Slot` | 见第 2 章「并发与互斥锁」 |
+| 2 | 删除卡槽：删除卡槽及其片段记录 | `slotId` | 成功确认 | 不删除本地素材文件（`CAP-1/BR-04`）；剩余卡槽 `order` 从 0 连续编号 |
+| 1 | 移动卡槽：在写事务内校验工程可编辑、卡槽存在 | `slotId` | `Project`、`Slot` | 见第 2 章「并发与互斥锁」 |
+| 2 | 移动卡槽：把卡槽移到目标位置 | `slotId`、`toIndex` | 工程全部 `Slot`，按 `order` 升序 | `toIndex` 合法范围 `0 ～ 卡槽数 - 1`，越界返回 `ERR_BOUNDARY`；移动后全部卡槽 `order` 从 0 连续编号；上移、下移一位和拖拽到任意位置共用本操作 |
+| 末步 | 以上三种操作：同步工程状态与更新时间 | 步骤 1 输出的 `Project` | 更新后的 `Project` | 更新 `Project.updatedAt`；`status = EXPORTED` 时改回 `DRAFT`（`proposal.md` 3.1「已导出 → 草稿：继续编辑」）；`RENDER_FAILED` 保持不变 |
 
 **状态变更：**
-- `add-slot` → Slot 新增记录
-- `delete-slot` → Slot 及关联 Clip 记录删除；剩余 Slot 的 `order` 字段重排
-- `move-slot` → 两条 Slot 记录的 `order` 字段互换
-
-**业务规则：**
-- BR-07：卡槽 `order` 字段在同一工程内**从 0 连续编号**，删除后自动重排，不留空洞
-- BR-08：卡槽移动到边界位置时（第一个或最后一个），对应方向的移动操作返回错误，不执行
-- BR-09：增删卡槽时同步更新所属工程的 `updated_at`
+- `Slot` 新增、删除记录，或 `order` 重排
+- `Project.updatedAt` 更新；`Project.status` 从 `EXPORTED` → `DRAFT`（仅当原状态为 `EXPORTED`）
 
 **事务边界：**
-- `add-slot`：`SELECT MAX(order)` + `INSERT` + 更新 `projects.updated_at`，在**同一事务**中完成（防并发竞态）
-- `delete-slot`：删除 Clip → 删除 Slot → order 重排 → 更新 `projects.updated_at`，在**同一事务**中完成
-- `move-slot`：两条 Slot 记录的 order 互换 + 更新 `projects.updated_at`，在**同一事务**中完成
+- 每种操作的全部步骤（校验、写入、重排 `order`、同步工程）在同一写事务中完成，防止并发时 `order` 重复或出现空洞
 
 **对外能力概要：**
 
 | 能力名称 | 操作类型 | 输入概要 | 输出概要 | 备注 |
 |:---|:---|:---|:---|:---|
-| 添加卡槽 | 创建 | 工程 ID | 新建的 Slot 对象 | 追加到末尾 |
-| 删除卡槽 | 删除 | 卡槽 ID | 成功确认 | 级联删除 Clip，并重排 order |
-| 移动卡槽 | 更新 | 卡槽 ID + 方向 | 更新后的 Slot 列表 | 边界校验 |
-
----
+| 添加卡槽 | 创建 | `projectId`, `name?`, `index?` | `Slot`（`id, projectId, order, name`） | `index` 用于撤销删除空卡槽 |
+| 删除卡槽 | 删除 | `slotId` | 成功确认 | 级联删除片段记录 |
+| 移动卡槽 | 更新 | `slotId`, `toIndex` | `Slot[]` | 按钮移动与拖拽共用 |
 
 ### 3.4 片段管理 (ID: SVC-004)
 
-* **触发条件：** Renderer 调用 `project:add-clips`、`project:delete-clip`、`project:move-clip`
-* **前置条件：** 目标卡槽存在；服务层负责通过 `slot_id` 或 `clip_id` 反查工程状态
+* **触发条件：** 用户向卡槽添加片段、移除片段、调整片段顺序、重新定位失效片段，或撤销刚刚移除的片段
+* **前置条件：** 目标卡槽存在；传入的文件路径满足本章开头的「文件路径来源约束」
 
 **处理流程：**
 
-| 步骤 | 处理内容 | 输入 | 输出 | 校验/约束 |
+| 步骤 | 处理内容 | 输入 | 输出 | 校验/约束（含异常分支与上游 CAP-x/BR-xx 引用） |
 |:---:|:---|:---|:---|:---|
-| 1 | **[project:add-clips]** 通过 `slot_id` 反查工程并校验状态 | `{ slot_id: string, file_paths: string[] }` | — | Slot 不存在返回 `ERR_NOT_FOUND`；工程 `status = RENDERING` 返回 `ERR_PROJECT_LOCKED` |
-| 2 | **并发**解析每个文件的元数据 | `file_paths[]` | `{ file_path, duration_ms }[]` | 使用 `ffprobe` 并发解析（`Promise.all`）；解析失败的文件 `duration_ms = 0`，不阻止添加（BR-13） |
-| 3 | 在事务内批量创建 Clip 记录 | 解析结果 + `slot_id` | Array\<Clip\> | 事务内先 `SELECT MAX(order) FROM clips WHERE slot_id`，再批量 INSERT，order 从 `MAX+1` 开始递增（每条 +1）；允许同一 `file_path` 多次添加（BR-11）；更新 `projects.updated_at` |
-| 1 | **[project:delete-clip]** 通过 `clip_id` 反查工程并校验状态 | `{ clip_id: string }` | — | 查询 Clip → `slot_id` → `project_id` → 工程状态；`RENDERING` 返回 `ERR_PROJECT_LOCKED`；Clip 不存在返回 `ERR_NOT_FOUND` |
-| 2 | 在事务内删除片段并重排 order | `clip_id` | 成功确认 | 同一事务：删除 Clip → 对同一卡槽剩余 Clip 重新赋值 0,1,2...；更新 `projects.updated_at` |
-| 1 | **[project:move-clip]** 通过 `clip_id` 反查工程并校验状态 | `{ clip_id: string, direction: 'up' \| 'down' }` | — | 同上反查；`RENDERING` 返回 `ERR_PROJECT_LOCKED` |
-| 2 | 校验移动方向合法性 | `clip.order`, `direction` | — | 同 BR-08：边界时返回 `ERR_BOUNDARY` |
-| 3 | 在事务内交换两条 Clip 的 order 值，并更新 `projects.updated_at` | `clip_id`, `direction` | 该卡槽**全部** Clip 列表（按 order 升序） | 同一事务完成；返回全部 Clip 供 Renderer 整体刷新 |
+| 1 | 添加片段：校验输入 | `slotId`、`filePaths[]`、可选 `index` | 待解析的路径列表 | `filePaths` 为空时返回 `ERR_INVALID_PARAMS`；任一路径不满足「文件路径来源约束」时整批返回 `ERR_PATH_NOT_ALLOWED` |
+| 2 | 添加片段：并发解析每个文件的时长（事务外） | 步骤 1 的路径列表 | 可用文件的 `fileName`、`durationMs`；不支持的文件列表 | 时长取 ffprobe 输出中容器级时长，换算为毫秒；片段使用文件完整时长（`CAP-1/BR-06`）；解析失败、超时或时长 ≤ 0 的文件列为「不支持的素材」，不添加 |
+| 3 | 添加片段：在写事务内校验工程可编辑、卡槽存在，写入片段记录 | 步骤 2 的可用文件、`slotId`、`index` | 新建的 `Clip[]`（`isValid = true`）、不支持的文件列表 | 见第 2 章「并发与互斥锁」；只记录路径引用，不复制文件；同一文件可被同一卡槽的多个片段引用；`index` 合法范围 `0 ～ 当前片段数`，越界返回 `ERR_BOUNDARY`；未给时追加到末尾，给出时插入该位置（撤销移除时使用，`CAP-1/BR-09`）；片段 `order` 从 0 连续编号（`CAP-1/BR-05`）；全部文件都不支持时不写入，返回 `ERR_UNSUPPORTED_MEDIA` 并附列表 |
+| 1 | 移除片段：在写事务内校验工程可编辑、片段存在 | `clipId` | `Project`、`Clip` | 见第 2 章「并发与互斥锁」 |
+| 2 | 移除片段：删除片段记录，并记下其路径 | `clipId` | 成功确认 | 不删除本地素材文件（`CAP-1/BR-04`）；剩余片段 `order` 从 0 连续编号；被移除片段的 `filePath` 记入「文件路径来源约束」第二条（供撤销） |
+| 1 | 移动片段：在写事务内校验工程可编辑、片段存在 | `clipId` | `Project`、`Clip` | 见第 2 章「并发与互斥锁」 |
+| 2 | 移动片段：把片段移到卡槽内目标位置 | `clipId`、`toIndex` | 卡槽全部 `Clip`，按 `order` 升序 | `toIndex` 合法范围 `0 ～ 片段数 - 1`，越界返回 `ERR_BOUNDARY`；移动后卡槽内片段 `order` 从 0 连续编号（`CAP-1/BR-05`） |
+| 1 | 重新定位片段：校验新路径可访问并解析时长（事务外） | `clipId`、新的 `filePath` | 新的 `fileName`、`durationMs` | 路径不满足「文件路径来源约束」时返回 `ERR_PATH_NOT_ALLOWED`；不可访问时返回 `ERR_FILE_NOT_ACCESSIBLE`；时长解析失败、超时或 ≤ 0 时返回 `ERR_UNSUPPORTED_MEDIA`；以上情况原记录不变 |
+| 2 | 重新定位片段：在写事务内校验工程可编辑、片段存在，更新片段记录 | 步骤 1 的输出 | 更新后的 `Clip`（`isValid = true`） | 见第 2 章「并发与互斥锁」；覆盖 `filePath`、`fileName`、`durationMs`，`order` 不变；用于修复失效片段（`proposal.md` 3.2「修复失效片段」） |
+| 末步 | 以上四种操作：同步工程状态与更新时间 | 写事务内读到的 `Project` | 更新后的 `Project` | 更新 `Project.updatedAt`；`status = EXPORTED` 时改回 `DRAFT`（`proposal.md` 3.1）；`RENDER_FAILED` 保持不变 |
 
 **状态变更：**
-- `add-clips` → Clip 新增记录（clips 表无 `is_valid` 列，有效性仅在 `project:open` 时运行时派生）
-- `delete-clip` → Clip 记录删除；剩余 Clip 的 `order` 字段重排
-
-**业务规则：**
-- BR-10：片段使用本地文件**完整时长**，`duration_ms` 在添加时解析并缓存到数据库，后续不重新解析
-- BR-11：同一文件路径可被同一卡槽内的**多个片段**引用，不去重
-- BR-12：片段 `order` 字段在同一卡槽内从 0 连续编号，删除后自动重排
-- BR-13：`ffprobe` 解析 `duration_ms` 失败时，`duration_ms` 记为 **0**，不阻止添加，但在 UI 层显示警告
+- `Clip` 新增、删除记录，`order` 重排，或 `filePath`、`fileName`、`durationMs` 更新
+- `Project.updatedAt` 更新；`Project.status` 从 `EXPORTED` → `DRAFT`（仅当原状态为 `EXPORTED`）
 
 **事务边界：**
-- `add-clips`：步骤 2（`ffprobe` 并发解析）在事务外执行（I/O 操作，失败仅影响单条 duration）；步骤 3（批量 INSERT + `MAX(order)` 读取 + 更新 `updated_at`）在**同一事务**中完成
-- `delete-clip`：删除 Clip + 剩余 Clip order 重排 + 更新 `projects.updated_at`，在**同一事务**中完成
+- 时长解析、可访问性检测在事务外执行，不持有事务
+- 每种操作的写入步骤与「末步」在同一写事务中完成，并在事务内重新校验工程状态与目标是否存在（见第 2 章）
 
 **对外能力概要：**
 
 | 能力名称 | 操作类型 | 输入概要 | 输出概要 | 备注 |
 |:---|:---|:---|:---|:---|
-| 批量添加片段 | 创建 | 卡槽 ID + 文件路径数组 | 新建的 Clip 数组 | 自动解析 duration_ms |
-| 删除片段 | 删除 | 片段 ID | 成功确认 | 重排 order |
-| 移动片段 | 更新 | 片段 ID + 方向 | 更新后的 Clip 列表 | 边界校验 |
-
----
-
-## 4. 错误处理策略
-
-| 错误场景 | 错误类型 | 处理策略 | 影响范围 |
-|:---|:---|:---|:---|
-| 工程名称为空 | 业务异常 | 返回 `ERR_NAME_EMPTY`，不写入数据库 | 当前创建操作终止 |
-| 工程名称重复 | 业务异常 | 返回 `ERR_NAME_DUPLICATE`，Renderer 显示内联错误文案 | 当前创建操作终止 |
-| 工程 / 卡槽 / 片段 ID 不存在 | 业务异常 | 返回 `ERR_NOT_FOUND` | 当前操作终止 |
-| 卡槽 / 片段移动到边界 | 业务异常 | 返回 `ERR_BOUNDARY`，不执行 order 交换 | 当前移动操作终止 |
-| 对 `RENDERING` 状态工程执行写操作 | 业务异常 | 返回 `ERR_PROJECT_LOCKED` | 当前操作终止 |
-| SQLite 写操作失败（磁盘满 / 文件损坏） | 系统异常 | 事务回滚，返回 `ERR_DB_WRITE`，Renderer 显示 Toast 错误 | 当前操作终止，已有数据不受影响 |
-| `ffprobe` 解析 duration 失败 | 外部依赖异常 | `duration_ms = 0`，继续写入 Clip 记录，附带警告标记 | 单个片段时长显示为空，不阻断批量添加 |
-| 片段路径校验（`fs.access`）超时（> 2s） | 系统异常 | 该片段 `is_valid = false`，其他片段继续并发校验 | 单个片段标记失效，不影响工程打开 |
-
-#### 补偿与回滚
-
-- **可补偿操作：** 无（所有写操作均为原子事务，失败时数据库自动回滚）
-- **不可逆操作：** 工程删除（级联删除 Project + Slot + Clip）；防护措施：由 UI 层的二次确认弹窗保护，服务层不额外加锁
-
----
-
-## 5. UML 图
-
-```mermaid
-sequenceDiagram
-    participant Renderer
-    participant IPC as IPC Handler
-    participant SVC as mixer-service-project
-    participant DB as SQLite
-    participant FS as 文件系统(ffprobe/fs.access)
-
-    Note over Renderer,FS: SVC-002: 工程打开流程
-    Renderer->>IPC: invoke('project:open', { id })
-    IPC->>SVC: open(id)
-    SVC->>DB: SELECT project WHERE id
-    SVC->>DB: SELECT slots WHERE project_id ORDER BY order
-    SVC->>DB: SELECT clips WHERE slot_id IN [...] ORDER BY order
-    par 并发校验片段路径
-        SVC->>FS: fs.access(clip1.file_path) [timeout 2s]
-        SVC->>FS: fs.access(clip2.file_path) [timeout 2s]
-        SVC->>FS: fs.access(clipN.file_path) [timeout 2s]
-    end
-    SVC-->>IPC: { project, slots, clipsMap: Record<slotId,Clip[]>, invalidCount }
-    IPC-->>Renderer: 完整工程数据（含各 Clip 的 is_valid）
-
-    Note over Renderer,FS: SVC-004: 批量添加片段流程
-    Renderer->>IPC: invoke('project:add-clips', { slot_id, file_paths })
-    IPC->>SVC: addClips(slot_id, file_paths)
-    par 并发解析 duration（Promise.all，事务外）
-        SVC->>FS: ffprobe(file_path_1) → duration_ms
-        SVC->>FS: ffprobe(file_path_2) → duration_ms
-        SVC->>FS: ffprobe(file_path_N) → duration_ms
-    end
-    SVC->>DB: BEGIN TRANSACTION
-    SVC->>DB: INSERT clips (批量)
-    SVC->>DB: UPDATE projects.updated_at
-    SVC->>DB: COMMIT
-    SVC-->>IPC: Array<Clip>
-    IPC-->>Renderer: 新增的 Clip 列表
-```
-
----
-
-## 6. 变更日志
-
-| 版本 | 日期 | 变更类型 | 变更摘要 | 变更人 |
-|:---|:---|:---|:---|:---|
-| v1.0.0 | 2026-04-16 | 初始发布 | 完成服务实现规范文档 | — |
+| 添加片段 | 创建 | `slotId`, `filePaths[]`, `index?` | `Clip[]`（`id, slotId, order, filePath, fileName, durationMs, isValid`）、`unsupported[]`（不支持的文件路径） | `index` 用于撤销移除；恢复的片段得到新 `id` |
+| 移除片段 | 删除 | `clipId` | 成功确认 | 不删除素材文件 |
+| 移动片段 | 更新 | `clipId`, `toIndex` | `Clip[]` | 按钮移动与拖拽共用 |
+| 重新定位片段 | 更新 | `clipId`, `filePath` | `Clip` | 修复失效片段 |

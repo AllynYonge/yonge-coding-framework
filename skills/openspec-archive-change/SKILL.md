@@ -472,7 +472,7 @@ metadata:
 ## 归档与同步完成
 
 **变更：** hot-trends-multi-platform
-**工作流：** pmcoder4
+**工作流：** my-spec-driven
 **已归档至：** openspec/changes/archive/2026-10-14-hot-trends-multi-platform/
 **知识沉淀：** ✓ 已沉淀至 knowledge 文档库
 
@@ -504,7 +504,7 @@ metadata:
 ## 归档完成
 
 **变更：** hot-trends-multi-platform
-**工作流：** pmcoder4
+**工作流：** my-spec-driven
 **已归档至：** openspec/changes/archive/2026-10-14-hot-trends-multi-platform/
 **知识沉淀：** ✓ 已沉淀至 knowledge 文档库
 

@@ -45,14 +45,14 @@
 1. **识别 capability** — 按业务域收敛 channel，如 `project.*`、`mixer.*`、`settings.*`
 2. **判定 channel 类型** — 每个 channel 标记为 `Query` / `Command` / `Event`
 3. **判定调用方向** — `renderer -> main`、`main -> renderer`、`preload -> renderer` 的暴露方式
-4. **识别长任务** — 对导入、扫描、渲染、导出等耗时操作，显式设计启动、进度、取消、状态查询机制
+4. **识别长任务** — 对导入、扫描、渲染、导出等耗时操作，显式设计启动、进度、完成与失败通知；取消与状态查询按需求范围设计：需求明确排除取消时不设取消接口，调用方能通过事件持续掌握任务状态时可不设状态查询（接口只承载需求范围内的能力，多出的接口会让下游实现越过需求边界）
 5. **标注安全暴露策略** — 明确该能力是否通过 preload 暴露、是否需要参数校验、是否为内部保留 channel
 
 向用户展示 **IPC Channel 规划表**，确认后再进入详细设计。
 
 ## 规范输出
 
-参考 [ipc-output-template.md](ipc-output-template.md) 输出完整的 IPC 接口规约文档，至少包含：
+参考 [ipc-template.md](ipc-template.md) 输出完整的 IPC 接口规约文档，至少包含：
 - 通用约定（命名、结果包装、错误对象、事件推送规则）
 - capability 索引
 - channel 总览表
@@ -69,13 +69,13 @@
 | **交互模式清晰** | Query 只读、Command 有副作用、Event 负责异步通知 |
 | **数据模型对齐** | payload 字段、状态枚举、错误码与数据模型和服务规范保持一致 |
 | **最小暴露** | renderer 只能访问业务需要的白名单 API，不直连 Node / DB / ffmpeg |
-| **长任务显式建模** | 长耗时任务必须设计进度、状态查询、取消与完成通知 |
+| **长任务显式建模** | 长耗时任务必须设计进度与完成、失败通知；取消、状态查询在需求范围内时设计 |
 
 > **Electron IPC 参考：** 设计时遵循 [electron-ipc-patterns.md](electron-ipc-patterns.md) 中的约定与模式。
 
 ## 关键约束
 
-1. **命名一致** — channel 使用 `capability.action` 风格；payload 字段名默认与数据模型保持一致
+1. **命名一致** — channel 使用 `capability.action` 风格；payload 字段名与调用方单元规范的业务字段一致（页面规范「页面数据需求」章、服务规范处理流程），因为调用方代码直接使用这些字段；命名风格与数据模型列名不同时，在通用约定中写明对应关系（如 `projectId` ↔ `project_id`）
 2. **类型显式** — 每个 channel 必须标注 `Query` / `Command` / `Event`
 3. **错误标准化** — 使用统一错误对象，如 `{ code, message, details, retryable }`
 4. **安全暴露标注** — 每个 channel 必须说明是否通过 preload 暴露、是否允许 renderer 调用
@@ -88,10 +88,10 @@
 - [ ] 所有能力域的核心 channel 已覆盖
 - [ ] 每个 channel 有明确的类型、方向、调用语义和 payload 定义
 - [ ] Query / Command / Event 的职责边界清晰，无混用
-- [ ] 长任务场景已覆盖启动、进度、取消、完成/失败通知
+- [ ] 长任务场景已覆盖启动、进度、完成/失败通知，取消与状态查询和需求范围一致
 - [ ] 错误对象和错误码格式全局一致
 - [ ] preload 暴露 API 与主进程 channel 映射关系明确
-- [ ] 字段命名与数据模型保持一致
+- [ ] 字段命名与调用方单元规范一致，与数据模型列名的对应关系已写明
 - [ ] channel 总览表与详细定义一致
 - [ ] 安全边界、校验要求和敏感能力隔离已明确
 

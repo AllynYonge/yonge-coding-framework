@@ -7,10 +7,10 @@ artifacts:
     description: Initial proposal document outlining the change
     template: proposal.md
     instruction: |
-      **CRITICAL**: 调用`pmcoder-prd-design`技能创建业务与方案设计文档
+      **CRITICAL**: 调用`pmcoder-write-prd`技能创建业务与方案设计文档
 
       **执行要点：**
-      - 遵循 pmcoder-prd-design 的工作流程（上下文感知 → 输入路由 → 问题分析与方案定向 → 需求收敛与架构设计）
+      - 遵循 pmcoder-write-prd 的工作流程（上下文感知 → 输入路由 → 问题分析与方案定向 → 需求收敛与架构设计）
       - 每个确认点都需暂停等待用户反馈
       - 产出文档必须包含**业务能力清单**、**用户故事**，以及第五章**功能拆解与架构方案**（实现单元拆解、架构影响分析）
     requires: []
@@ -20,7 +20,7 @@ artifacts:
     description: Detailed specifications for the change
     template: impl-spec.md
     instruction: |
-      **CRITICAL**: 请针对 proposal.md 第五章「5.1 实现单元拆解」中的每一个实现单元，调用 `pmcoder-tech-spec` 技能创建对应的实现规范文件（路径为 `specs/<unit-id>/spec.md`；view 类型单元另有同目录的 `prototype.html` 交互原型）。技能会按实现单元的 **DevType**（`view` / `service`）自动路由到对应模板。
+      **CRITICAL**: 请针对 proposal.md 第五章「5.1 实现单元拆解」中的每一个实现单元，调用 `pmcoder-write-implspec` 技能创建对应的实现规范文件（路径为 `specs/<unit-id>/spec.md`；view 类型单元另有同目录的 `prototype.html` 交互原型）。技能会按实现单元的 **DevType**（`view` / `service`）自动路由到对应模板。
     requires:
       - proposal
 
@@ -29,7 +29,7 @@ artifacts:
     description: 数据模型规约，包含 ER 图和数据字典
     template: data-model.md
     instruction: |
-      **CRITICAL**: 调用 `pmcoder-data-model` 技能创建数据模型规约。
+      **CRITICAL**: 调用 `pmcoder-write-datamodel` 技能创建数据模型规约。
 
       **【工作流上下文与路径约束】**
       - 数据模型规范目录请强制设为：`openspec/specs/data-model/`
@@ -45,7 +45,7 @@ artifacts:
     description: REST API 接口规约，包含端点定义和请求/响应格式
     template: api-spec.md
     instruction: |
-      **CRITICAL**: 调用 `pmcoder-interface-design` 技能创建 API 接口规约。
+      **CRITICAL**: 调用 `pmcoder-write-api` 技能创建 API 接口规约。
 
       **【工作流上下文与路径约束】**
       - API 规范目录请强制设为：`openspec/specs/api/`
@@ -62,7 +62,7 @@ artifacts:
     description: 测试用例规约，覆盖功能/异常/状态/边界/集成测试
     template: test-spec.md
     instruction: |
-      **CRITICAL**: 调用 `pmcoder-writing-testcase` 技能创建测试用例规约。
+      **CRITICAL**: 调用 `pmcoder-write-testcase` 技能创建测试用例规约。
 
       **执行要点：**
       - 综合上游所有规范文档（impl-spec、data-model、api-spec）提取测试点，直接从 impl-spec 中识别用户场景
@@ -78,13 +78,13 @@ artifacts:
     description: 包含可跟踪任务的实现清单
     template: tasks.md
     instruction: |
-      **CRITICAL**: 调用 `pmcoder-writing-plans` 技能生成任务清单。
+      **CRITICAL**: 调用 `pmcoder-write-plans` 技能生成任务清单。
 
       **【工作流上下文与路径约束】**
       - 请读取当前所在的工作流目录 (`openspec/changes/{change-name}/`) 下所有的可用上游文档作为上下文输入。
       - 测试执行报告持久化路径为：`openspec/changes/{change-name}/test-report.md`
 
-      若 pmcoder-writing-plans 技能不可用，遵循以下最小规则：
+      若 pmcoder-write-plans 技能不可用，遵循以下最小规则：
       - 在 ## 编号标题下对相关任务进行分组
       - 每个任务必须是复选框：`- [ ] X.Y 任务描述`
       - 按依赖关系排序
