@@ -24,7 +24,7 @@
 
 | 方向 | 技能 | 输入/输出 |
 |------|------|-----------|
-| **上游** | `pmcoder-writing-prd` | 输入：`proposal.md`（业务与方案设计文档，含实现单元和架构概要） |
+| **上游** | `pmcoder-write-prd` | 输入：`proposal.md`（业务与方案设计文档，含实现单元和架构概要） |
 | **本技能产出** | `pmcoder-write-implspec` | 输出：技术实现规范文档（页面规范为 `spec.md` + `prototype.html`；服务规范为 `spec.md`） |
 | **下游** | `pmcoder-write-datamodel` | 输入：页面规范「页面数据需求」章、服务规范；输出：数据模型规约 |
 | **下游** | `pmcoder-write-api` | 输入：页面规范「操作与时序」章、服务规范 + 数据模型；输出：接口规约 |

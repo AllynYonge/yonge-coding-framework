@@ -15,6 +15,7 @@
 | 功能模块文件 | `{功能模块目录}/requirement.md`、`feature-arch.md`、`ipc.md`/`api.md`、`data-model.md` |
 | 功能索引 | `openspec/specs/features/feature-index.md` |
 | 变更规范目录 | `openspec/changes/{PR name}/specs/{unit-id}/spec.md`（unit-id 格式：`{domain}-{dev-type}-{feature}`） |
+| 测试用例规约 | `openspec/changes/{PR name}/test-spec.md`（本技能产出，每个变更一份，覆盖全部实现单元及跨单元的集成测试） |
 | 变更日志目录 | `openspec/specs/changelog/PR-change/` |
 | 变更日志索引 | `openspec/specs/changelog/PR-change-index.md` |
 | 实现任务清单目录 | `openspec/changes/{PR name}/` |

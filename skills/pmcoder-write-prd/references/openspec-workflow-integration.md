@@ -26,7 +26,7 @@
 |------|------|-----------|
 | **上游** | `pmcoder-grilling` | 输入：经用户确认的需求说明或产品方案；按「明确需求型」进入 `proposal` 工作流 Step 3，「技术侧待确认」并入文档 6.1 待验证技术前提 |
 | **上游** | `pmcoder-poc` | 回流：技术可行性报告中的能力受限项，按 `references/doc-revision.md` 修订文档，调整版本范围与业务规则 |
-| **本技能产出** | `pmcoder-writing-prd` | 输出：业务与方案设计文档（含实现单元）；指定 `product-brief` 模板时输出产品方案，不含实现单元，下游技术实现规范不直接使用 |
+| **本技能产出** | `pmcoder-write-prd` | 输出：业务与方案设计文档（含实现单元）；指定 `product-brief` 模板时输出产品方案，不含实现单元，下游技术实现规范不直接使用 |
 | **下游** | `pmcoder-poc` | 输入：业务与方案设计文档 6.1 待验证技术前提 |
 | **协同** | `pmcoder-design-proto` | 输入：文档 5.5 页面架构与相关能力的交互意图；输出：pencil 关键页面设计稿（`references/pencil-design.md`「生成关键页面设计」），之后用 `--sync` 与文档双向同步；页面与设计规范的对齐由 `pmcoder-design-proto --align-spec` 完成 |
 | **下游** | `pmcoder-write-implspec` | 输入：业务与方案设计文档；输出：技术实现规范文档（view / service） |

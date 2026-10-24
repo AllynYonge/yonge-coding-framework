@@ -28,7 +28,7 @@
 
 | 变更类型 | 功能名称 | 功能摘要 | 关键业务规则 | 优先级 | 来源 |
 |----------|----------|----------|--------------|:------:|------|
-| {{type}} | {{name}} | {{summary}} | {{规则要点，多条用无序列表样式展示}} | {{priority}} | [changes/{{change-name}}/specs/{{unit-id}}/spec.md]({{spec-path}}) |
+| {{type}} | {{name}} | {{summary}} | {{规则要点，多条用无序列表样式展示}} | {{priority}} | [changes/archive/{{target-name}}/specs/{{unit-id}}/spec.md]({{spec-path}}) |
 
 ---
 

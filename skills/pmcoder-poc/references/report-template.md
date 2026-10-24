@@ -212,11 +212,11 @@ plan_sha256: <由 begin 写入>
 | 移交内容 | 接收技能 | 具体条目 |
 |:---|:---|:---|
 | 技术选型结论与证据 | pmcoder-build-appframework / pmcoder-design-sys-arch | ... |
-| 能力受限、需要缩小的范围 | pmcoder-writing-prd / pmcoder-grilling | ... |
+| 能力受限、需要缩小的范围 | pmcoder-write-prd / pmcoder-grilling | ... |
 | 有条件成立的条件 | pmcoder-write-plans | ... |
 | 正式开发参考 | pmcoder-write-plans | ... |
 | 踩坑记录与技巧 | knowledge-deposit | ... |
-| 验证中提出的产品问题 | pmcoder-grilling / pmcoder-writing-prd | ... |
+| 验证中提出的产品问题 | pmcoder-grilling / pmcoder-write-prd | ... |
 
 ## 7. 复现方式
 实验代码位于 `poc/{主题}/`，验证卡见 `poc/{主题}/cards.md`，各假设目录的 README.md 含复现命令，`round-NN.md` 含每轮的计划、运行记录与判定。浏览和手动运行：`uv run poc/runner.py serve`。所需环境变量：<变量名列表>

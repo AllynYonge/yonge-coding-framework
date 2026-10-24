@@ -8,7 +8,7 @@
 
 {{summary}}
 
-> 来源：[changes/{{change-name}}/proposal.md](../../../changes/{{change-name}}/proposal.md)
+> 来源：[changes/archive/{{target-name}}/proposal.md](../../../changes/archive/{{target-name}}/proposal.md)
 
 ## 架构变更说明
 
@@ -19,13 +19,13 @@
 
 | 章节/位置 | 操作 | 变动说明 | 变更参考 |
 |-----------|------|----------|----------|
-| {{§N section-name}} | {{新增/更新/删除}} | {{具体变动说明，如：技术栈新增 electron-store 依赖}} | [changes/{{change-name}}/proposal.md#5.6 架构影响分析](../../../changes/{{change-name}}/proposal.md#56-架构影响分析) |
+| {{§N section-name}} | {{新增/更新/删除}} | {{具体变动说明，如：技术栈新增 electron-store 依赖}} | [changes/archive/{{target-name}}/proposal.md#5.6 架构影响分析](../../../changes/archive/{{target-name}}/proposal.md#56-架构影响分析) |
 
 ### 系统架构
 
 | 章节/位置 | 操作 | 变动说明 | 变更参考 |
 |-----------|------|----------|----------|
-| {{§N section-name}} | {{新增/更新/删除}} | {{具体变动说明，如：数据存储补充 SQLite 三张核心表字段定义}} | [changes/{{change-name}}/proposal.md#5.6 架构影响分析](../../../changes/{{change-name}}/proposal.md#56-架构影响分析) |
+| {{§N section-name}} | {{新增/更新/删除}} | {{具体变动说明，如：数据存储补充 SQLite 三张核心表字段定义}} | [changes/archive/{{target-name}}/proposal.md#5.6 架构影响分析](../../../changes/archive/{{target-name}}/proposal.md#56-架构影响分析) |
 
 ## 功能模块变更说明
 
@@ -37,8 +37,8 @@
 
 | 实现单元 ID | 类型 | 操作 | 变更说明 | 变更参考 |
 |-------------|------|------|----------|----------|
-| `{{unit-id-1}}` | {{view/service}} | {{新增/更新/删除}} | {{变更说明}} | [changes/{{change-name}}/specs/{{unit-id-1}}/spec.md](../../../changes/{{change-name}}/specs/{{unit-id-1}}/spec.md) |
-| `{{unit-id-2}}` | {{view/service}} | {{新增/更新/删除}} | {{变更说明}} | [changes/{{change-name}}/specs/{{unit-id-2}}/spec.md](../../../changes/{{change-name}}/specs/{{unit-id-2}}/spec.md) |
+| `{{unit-id-1}}` | {{view/service}} | {{新增/更新/删除}} | {{变更说明}} | [changes/archive/{{target-name}}/specs/{{unit-id-1}}/spec.md](../../../changes/archive/{{target-name}}/specs/{{unit-id-1}}/spec.md) |
+| `{{unit-id-2}}` | {{view/service}} | {{新增/更新/删除}} | {{变更说明}} | [changes/archive/{{target-name}}/specs/{{unit-id-2}}/spec.md](../../../changes/archive/{{target-name}}/specs/{{unit-id-2}}/spec.md) |
 
 ---
 
@@ -53,6 +53,6 @@
 
 | 文件 | 操作 | 内容说明 |
 |------|------|----------|
-| [changes/{{change-name}}/ipc.md](../../../changes/{{change-name}}/ipc.md) | {{新建/更新}} | {{接口内容概要}} |
-| [changes/{{change-name}}/data-model.md](../../../changes/{{change-name}}/data-model.md) | {{新建/更新}} | {{数据模型概要}} |
-| [changes/{{change-name}}/tasks.md](../../../changes/{{change-name}}/tasks.md) | {{新建/更新}} | {{任务清单概要}} |
+| [changes/archive/{{target-name}}/ipc.md](../../../changes/archive/{{target-name}}/ipc.md) | {{新建/更新}} | {{接口内容概要}} |
+| [changes/archive/{{target-name}}/data-model.md](../../../changes/archive/{{target-name}}/data-model.md) | {{新建/更新}} | {{数据模型概要}} |
+| [changes/archive/{{target-name}}/tasks.md](../../../changes/archive/{{target-name}}/tasks.md) | {{新建/更新}} | {{任务清单概要}} |

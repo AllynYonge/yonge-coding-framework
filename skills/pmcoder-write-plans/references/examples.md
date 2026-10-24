@@ -10,7 +10,7 @@
 # 批量文件操作工具 实现计划
 **目标：** 实现支持 copy/move/rename 三个子命令的批量文件操作 CLI 工具
 **范围边界：** 包含三个子命令的核心逻辑、错误处理、配置支持；不包含 GUI、远程文件系统
-**输入依据：** `specs/file-ops/spec.md`, `specs/file-ops/test-spec.md`
+**输入依据：** `specs/file-ops/spec.md`, `test-spec.md`
 **代码库上下文：** Node.js + TypeScript，已有 commander 参数解析模式，无已有实现
 **分组策略：** 操作边界（按子命令分组）+ 横切关注点后置
 **风险/假设：** 跨分区 move 依赖 OS 原子性保证（Linux/macOS 支持，Windows 需 fallback）
@@ -61,7 +61,7 @@
 - [ ] 2.2 测试 copy 操作（单元测试模式，覆盖正常路径、冲突处理、dry-run）
   文件：`tests/commands/copy.test.ts`
   依赖：2.1
-  引用：specs/file-ops/test-spec.md :: "TC-COPY"
+  引用：test-spec.md :: "TC-COPY"
   技能：<匹配的测试技能>
   验证：运行 `npm test -- --grep "copy"`，预期所有 copy 相关测试通过；失败时检查测试输出中的断言错误信息并确认文件系统 mock 是否正确
 
@@ -77,7 +77,7 @@
 - [ ] 3.2 测试 move 操作（单元测试模式，含跨分区 fallback 与回滚场景）
   文件：`tests/commands/move.test.ts`
   依赖：3.1
-  引用：specs/file-ops/test-spec.md :: "TC-MOVE"
+  引用：test-spec.md :: "TC-MOVE"
   技能：<匹配的测试技能>
   验证：运行 `npm test -- --grep "move"`，预期所有 move 相关测试通过；失败时检查跨分区测试是否正确模拟了不同文件系统
 
@@ -93,7 +93,7 @@
 - [ ] 4.2 测试 rename 操作（单元测试模式）
   文件：`tests/commands/rename.test.ts`
   依赖：4.1
-  引用：specs/file-ops/test-spec.md :: "TC-RENAME"
+  引用：test-spec.md :: "TC-RENAME"
   技能：<匹配的测试技能>
   验证：运行 `npm test -- --grep "rename"`，预期所有 rename 相关测试通过；失败时检查正则模式替换的边界用例
 
@@ -123,7 +123,7 @@
 - [ ] 6.1 测试跨子命令集成场景（API 集成测试模式，覆盖组合操作、边界场景）
   文件：`tests/integration.test.ts`
   依赖：无（可并行）
-  引用：specs/file-ops/test-spec.md :: "TC-INTEGRATION"
+  引用：test-spec.md :: "TC-INTEGRATION"
   技能：<匹配的测试技能>
   验证：运行 `npm test -- --grep "integration"`，预期组合操作场景全部通过；失败时检查子命令间共享状态是否正确隔离
 - [ ] 6.2 验证 CLI 端到端流程（执行各子命令，检查输出与退出码）
@@ -184,7 +184,7 @@
 - [ ] 2.4 测试数据采集模块（单元测试模式，含边界场景）
   文件：`tests/collection/collection.test.ts`
   依赖：2.1, 2.2, 2.3
-  引用：specs/collection/test-spec.md :: "TC-COLLECTION"
+  引用：test-spec.md :: "TC-COLLECTION"
   技能：<匹配的测试技能>
   验证：运行 `npm test -- --grep "collection"`，预期所有采集模块测试通过；失败时检查事件去重逻辑和消息发布 mock
 
@@ -208,7 +208,7 @@
 - [ ] 3.4 测试归因匹配引擎（单元测试模式，含多种归因场景）
   文件：`tests/attribution/attribution.test.ts`
   依赖：3.2, 3.3
-  引用：specs/attribution/test-spec.md :: "TC-ATTRIBUTION"
+  引用：test-spec.md :: "TC-ATTRIBUTION"
   技能：<匹配的测试技能>
   验证：运行 `npm test -- --grep "attribution"`，预期归因测试全部通过；失败时检查归因窗口过期边界条件
 
@@ -228,7 +228,7 @@
 - [ ] 4.3 测试报表模块（单元测试模式）
   文件：`tests/reporting/reporting.test.ts`
   依赖：4.1, 4.2
-  引用：specs/reporting/test-spec.md :: "TC-REPORTING"
+  引用：test-spec.md :: "TC-REPORTING"
   技能：<匹配的测试技能>
   验证：运行 `npm test -- --grep "reporting"`，预期报表聚合与过滤测试全部通过；失败时检查时间维度聚合时区处理
 
@@ -240,13 +240,13 @@
 - [ ] 5.1 测试事件采集→归因匹配→报表生成全链路（API 集成测试模式）
   文件：`tests/integration/pipeline.test.ts`
   依赖：无（可并行）
-  引用：specs/test-spec.md :: "TC-E2E-PIPELINE"
+  引用：test-spec.md :: "TC-E2E-PIPELINE"
   技能：<匹配的测试技能>
   验证：运行 `npm run test:integration`，预期全链路场景通过（含消息传递验证）；失败时检查模块间消息格式是否一致
 - [ ] 5.2 测试异常场景（API 集成测试模式，覆盖消息丢失、重复事件、归因冲突）
   文件：`tests/integration/fault.test.ts`
   依赖：无（可并行）
-  引用：specs/test-spec.md :: "TC-E2E-FAULT"
+  引用：test-spec.md :: "TC-E2E-FAULT"
   技能：<匹配的测试技能>
   验证：运行 `npm run test:integration -- --grep "fault"`，预期异常幂等与冲突场景全部通过；失败时检查重复事件幂等键生成逻辑
 ```
@@ -358,19 +358,19 @@
 - [ ] 7.1 测试认证服务（单元测试模式，覆盖正常登录、密码错误、账户锁定）
   文件：`tests/unit/auth.test.ts`
   依赖：无（可并行）
-  引用：specs/login/test-spec.md :: "TC-AUTH-UNIT"
+  引用：test-spec.md :: "TC-AUTH-UNIT"
   技能：<匹配的测试技能>
   验证：运行 `npm test -- --grep "auth"`，预期认证服务测试全部通过；失败时检查密码哈希比对逻辑
 - [ ] 7.2 测试 API 端点（API 集成测试模式，含 Token 生命周期）
   文件：`tests/integration/auth-api.test.ts`
   依赖：无（可并行）
-  引用：specs/login/test-spec.md :: "TC-AUTH-API"
+  引用：test-spec.md :: "TC-AUTH-API"
   技能：<匹配的测试技能>
   验证：运行 `npm test -- --grep "auth-api"`，预期接口契约与状态码断言全部通过；失败时检查中间件挂载顺序
 - [ ] 7.3 测试登录全链路流程（E2E 测试模式，覆盖表单提交→认证→跳转→会话保持→登出）
   文件：`tests/e2e/login.spec.ts`
   依赖：无（可并行）
-  引用：specs/login/test-spec.md :: "TC-AUTH-E2E"
+  引用：test-spec.md :: "TC-AUTH-E2E"
   技能：<匹配的测试技能>
   验证：运行 `npx playwright test login.spec.ts`，预期 E2E 测试通过且截图无异常；失败时检查 Playwright trace 文件和网络请求日志
 ```
