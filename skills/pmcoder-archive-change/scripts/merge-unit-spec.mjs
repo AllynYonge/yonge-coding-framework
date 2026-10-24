@@ -29,10 +29,10 @@ export const isDelta = (md) => {
   return !!h1 && DELTA_TITLE.test(mdText(h1));
 };
 
-// 章节键：编号（2、3.1）> 行内 ID（SVC-003）> 去掉标记后的标题全文
+// 章节键：行内 ID（SVC-003）> 编号（2、3.1）> 去掉标记后的标题全文
 function sectionKey(text) {
   const t = text.replace(MARK, '').trim();
-  return t.match(/^(\d+(?:\.\d+)*)[.\s]/)?.[1] ?? t.match(/\b[A-Z]+-\d+\b/)?.[0] ?? t;
+  return t.match(/\(ID:\s*([A-Z]+-\d+)\)/)?.[1] ?? t.match(/\bSVC-\d+\b/)?.[0] ?? t.match(/^(\d+(?:\.\d+)*)[.\s]/)?.[1] ?? t;
 }
 
 // 把文档切成章节树：每个章节记录标题、自身区域（到第一个子标题为止）和子章节，区间为 [标题起点, 下一个同级或更高级标题起点)
@@ -87,7 +87,7 @@ export function mergeSpec(baseMd, deltaMd) {
   const delta = sectionTree(deltaMd);
 
   const h1 = delta.children.find((s) => s.depth === 1);
-  if (!h1 || !DELTA_TITLE.test(mdText(h1.heading))) fail('DELTA_TITLE_MISSING', '增量规范标题', '一级标题没有以「（增量）」结尾', '标题写作「# {unit-id} 页面实现规范（增量）」或「# {unit-id} 服务实现规范（增量）」');
+  if (!h1 || !DELTA_TITLE.test(mdText(h1.heading))) fail('DELTA_TITLE_MISSING', '增量规范标题', '一级标题没有以「（增量）」结尾', '标题写作「# {页面名称} 页面实现规范({unit-id})（增量）」或「# {服务名称} 服务实现规范({unit-id})（增量）」');
   const baseH1 = base.children.find((s) => s.depth === 1);
   if (!baseH1) fail('BASE_TITLE_MISSING', '基准规范标题', '基准规范没有一级标题', '基准规范必须是完整规范');
   if (errors.length) return { ok: false, md: '', stats, errors };
@@ -400,7 +400,7 @@ export async function findBaseSpec(fromDir, unitId) {
   }
 }
 
-// 用法：node archive-unit-spec.mjs <实现单元目录> [--base <基准 spec.md>] [--out <输出路径>] [--qualify <来源 proposal.md>] [--proto-out <原型输出路径>]
+// 用法：node merge-unit-spec.mjs <实现单元目录> [--base <基准 spec.md>] [--out <输出路径>] [--qualify <来源 proposal.md>] [--proto-out <原型输出路径>]
 // 实现单元目录下的 spec.md 是增量时与基准合并，是完整规范时原样输出；--qualify 把裸写的 CAP-x/BR-yy 改写成指向来源 proposal.md 中对应 CAP-x 章节的相对链接（来源中无对应 CAP-x 标题时只链接到文件）
 // --out 覆盖已有主规范时，检查同一单元的其他活跃增量是否因本次写入而过时，结果在 staleDeltas 中，不影响本次写入
 // 输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1，不写入文件；未指定 --out 时 JSON 中带合并结果 md
@@ -413,7 +413,7 @@ if (process.argv[1] && realpathSync(path.resolve(process.argv[1])) === fileURLTo
     else if (!argv[i].startsWith('--') && !opt.unit) opt.unit = argv[i];
   }
   const report = (r, code) => (console.log(JSON.stringify(r, null, 2)), process.exit(code));
-  const usage = '用法：node archive-unit-spec.mjs <实现单元目录> [--base <基准 spec.md>] [--out <输出路径>] [--qualify <来源 proposal.md>] [--proto-out <原型输出路径>]';
+  const usage = '用法：node merge-unit-spec.mjs <实现单元目录> [--base <基准 spec.md>] [--out <输出路径>] [--qualify <来源 proposal.md>] [--proto-out <原型输出路径>]';
   if (!opt.unit) report({ ok: false, errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: usage }], written: false }, 1);
   const unitDir = path.resolve(opt.unit);
   const specPath = path.join(unitDir, 'spec.md');
@@ -441,7 +441,7 @@ if (process.argv[1] && realpathSync(path.resolve(process.argv[1])) === fileURLTo
   const readIf = async (p) => (p && existsSync(path.resolve(p)) ? readFile(path.resolve(p), 'utf8') : null);
   const oldBase = { md: await readIf(opt.out), html: await readIf(opt['proto-out']) };
   let newHtml = oldBase.html;
-  // 原型：增量原型按画面合并进主规范原型；完整原型或主规范尚无原型时整份写入。写入后需用 archive-view-unit.mjs --spec/--proto 按合并后的规范重新构建
+  // 原型：增量原型按画面合并进主规范原型；完整原型或主规范尚无原型时整份写入。写入后需用 build-view-prototype.mjs --spec/--proto 按合并后的规范重新构建
   if (opt['proto-out']) {
     const protoIn = path.join(unitDir, 'prototype.html');
     if (!existsSync(protoIn)) report({ ...r, ok: false, errors: [{ code: 'FILE_MISSING', where: protoIn, message: '文件不存在', fix: '页面单元必须有 prototype.html；服务单元不要传 --proto-out' }] }, 1);

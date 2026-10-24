@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node archive-view-unit.mjs",
+    "check:view": "node check-view-format.mjs",
+    "check:service": "node check-service-format.mjs",
+    "build": "node build-view-prototype.mjs",
     "test": "node --test merge-spec.test.mjs"
   },
   "dependencies": {

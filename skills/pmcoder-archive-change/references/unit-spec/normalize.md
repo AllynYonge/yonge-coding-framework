@@ -1,6 +1,6 @@
 # 规范化变更单元规范
 
-把步骤 7 单元清单中每个单元的上游内容，转换为统一格式的 `<changeRoot>/specs/{unit-id}/spec.md`，供后续的一致性校验和 `archive-unit-spec.mjs` 合并使用。上游可以是任何形式：统一格式的完整或增量规范、旧版模板、自由格式文档，或者只有 `proposal.md`。
+把步骤 7 单元清单中每个单元的上游内容，转换为统一格式的 `<changeRoot>/specs/{unit-id}/spec.md`，供后续的一致性校验和 `merge-unit-spec.mjs` 合并使用。上游可以是任何形式：统一格式的完整或增量规范、旧版模板、自由格式文档，或者只有 `proposal.md`。
 
 统一格式定义：页面单元见 `view-spec-format.md`，服务单元见 `service-spec-format.md`，增量见 `delta-spec-format.md`。
 
@@ -8,9 +8,8 @@
 
 | 单元 | 判断方式 |
 |:---|:---|
-| 页面，完整规范 | `node scripts/archive-view-unit.mjs <单元目录> --spec-only` 返回 `ok: true` |
-| 页面或服务，增量规范 | `node scripts/archive-unit-spec.mjs <单元目录>`（不带 `--out`）返回 `ok: true`；页面单元再加上一行的校验 |
-| 服务，完整规范 | 模型逐章对照 `service-spec-format.md`：一级标题、三章编号与标题、`SVC-xxx` 小节结构、处理流程表表头都一致 |
+| 页面单元（完整或增量） | `node scripts/check-view-format.mjs <单元目录> --spec-only` 返回 `ok: true`（增量规范自动先与主规范合并再校验） |
+| 服务单元（完整或增量） | `node scripts/check-service-format.mjs <单元目录>` 返回 `ok: true`（增量规范自动先与主规范合并再校验） |
 
 已是统一格式且目录名就是单元 ID 时，原样使用，跳到第 5 节处理原型。重跑归档时，上次转换的结果会在这一步通过，不会重复转换。
 
@@ -25,7 +24,7 @@
 - **增量只写本次变更范围内的改动**：上游内容与主规范之间的差异，只有落在本次 `proposal.md` 范围内的才写进增量。其余差异可能来自上游起草之后才归档的其他变更，写进来会把那些改动回滚。拿不准某处差异是否属于本次范围时，列给用户判断
 - **缺失信息从代码补齐**：统一格式要求、上游又没写的内容（组件树、状态画面、事件编号等），按「代码是最终真相」按 SKILL.md 步骤 8.1 的方法定位代码文件并从中提取。代码也无法确定的，汇总列给用户决定，禁止编造
 - **规则引用**：引用本次 `proposal.md` 中存在的规则时，改写为 `CAP-x/BR-xx` 裸写；`proposal.md` 中没有对应编号的规则写规则原文。主规范中已有的规则链接按 `delta-spec-format.md` 第 5 节保留
-- **单元 ID**：使用步骤 7 确定的单元 ID，一级标题中的 `{unit-id}` 同步使用该 ID
+- **单元 ID 与标题**：使用步骤 7 确定的单元 ID，一级标题写作 `# {页面/服务名称} 页面/服务实现规范({unit-id})`（增量末尾加 `（增量）`），括号内的 `{unit-id}` 同步使用该 ID
 
 ## 4. 写入与校验
 
@@ -39,7 +38,7 @@
 
 ## 5. 原型
 
-只处理页面单元。上游的 `prototype.html` 用 `archive-view-unit.mjs`（不带 `--spec-only`）校验结构：
+只处理页面单元。上游的 `prototype.html` 用 `check-view-format.mjs`（不带 `--spec-only`）校验结构：
 
 | 情况 | 处理 |
 |:---|:---|

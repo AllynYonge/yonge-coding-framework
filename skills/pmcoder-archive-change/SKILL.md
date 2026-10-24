@@ -51,7 +51,7 @@ metadata:
 - **统一格式**：主规范及其增量的格式，由本技能定义：页面单元见 `references/unit-spec/view-spec-format.md`，服务单元见 `references/unit-spec/service-spec-format.md`，增量见 `references/unit-spec/delta-spec-format.md`。
 - **实现单元主规范**（简称主规范）：`{module}/units/{unit-id}/spec.md`，该单元当前有效的完整规范；页面单元另有原型 `{module}/units/{unit-id}/{unit-id}.html`。
 - **变更单元规范**：`<changeRoot>/specs/{unit-id}/spec.md`（页面单元另有同目录的 `prototype.html`），统一格式的本次变更中的实现单元规范，已有主规范时为增量。上游写成什么形式都由步骤 7.2 转换为变更单元规范，步骤 8～10 只读变更单元规范。
-- **`$MERGE`**：`node <本技能目录>/scripts/archive-unit-spec.mjs`，增量合并与规则引用改写脚本；**`$BUILD`**：`node <本技能目录>/scripts/archive-view-unit.mjs`，页面单元结构校验与原型构建脚本。首次运行前若 `scripts/node_modules` 不存在，执行 `npm ci --prefix <本技能目录>/scripts`。
+- **`$MERGE`**：`node <本技能目录>/scripts/merge-unit-spec.mjs`，增量合并与规则引用改写脚本；**`$CHECK_VIEW`**：`node <本技能目录>/scripts/check-view-format.mjs`，页面单元结构校验脚本；**`$CHECK_SVC`**：`node <本技能目录>/scripts/check-service-format.mjs`，服务单元结构校验脚本；**`$BUILD`**：`node <本技能目录>/scripts/build-view-prototype.mjs`，页面单元原型构建脚本。首次运行前若 `scripts/node_modules` 不存在，执行 `npm ci --prefix <本技能目录>/scripts`。
 
 ## 输入与参数
 
@@ -220,7 +220,7 @@ metadata:
 
   - 已是统一格式的变更单元规范原样使用；其余按「已有主规范产出增量、没有主规范产出完整规范」转换，写入 `<changeRoot>/specs/{unit-id}/spec.md`，已存在则覆盖
   - 增量只写本次 `proposal.md` 范围内的改动；统一格式要求而上游缺失的内容从代码补齐，代码也无法确定的列给用户，禁止编造
-  - 转换结果必须通过 `$BUILD --spec-only` / `$MERGE` 校验
+  - 转换结果必须通过 `$CHECK_VIEW --spec-only`（页面单元）或 `$CHECK_SVC`（服务单元）校验
   - 页面单元的原型不符合统一结构或缺失时，询问用户画或不画
   - 全部完成后，`specs/` 下不属于变更单元规范的上游文件经用户确认后删除；`specs/` 以外的上游文档保留
 
@@ -377,7 +377,7 @@ metadata:
 ### 原型与原型索引
 
   - **原型符合统一结构**：在生成 `units/{unit-id}/spec.md` 的同一条 `$MERGE` 命令后追加 `--proto-out <模块目录>/units/{unit-id}/{unit-id}.html`（增量原型按画面合并，完整原型直接写入），再运行 `$BUILD --spec <模块目录>/units/{unit-id}/spec.md --proto <模块目录>/units/{unit-id}/{unit-id}.html` 按合并后的规范重新构建，两者都必须 `ok: true`；然后按模板在 `ui-wireframe.md` 中列出页面和状态画面，链接到该原型
-  - **步骤 7.2 中选择「不画」的单元**：不追加 `--proto-out`。主规范已有原型时，取 `$BUILD <changeRoot>/specs/{unit-id} --spec-only` 输出的 `requiredScenes`（需要更新的画面及原因），按模板「原型待更新」写法列出；主规范没有原型时按模板「原型缺失」写法生成
+  - **步骤 7.2 中选择「不画」的单元**：不追加 `--proto-out`。主规范已有原型时，取 `$CHECK_VIEW <changeRoot>/specs/{unit-id} --spec-only` 输出的 `requiredScenes`（需要更新的画面及原因），按模板「原型待更新」写法列出；主规范没有原型时按模板「原型缺失」写法生成
 
 ### 合并规则
 

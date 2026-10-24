@@ -1,4 +1,4 @@
-/* 画面基础样式：archive-view-unit.mjs 把它、限定在画面内的 preflight 和视觉依据样式一起写入 prototype.html 的 #scene-style，由浏览器中的 Tailwind 运行时编译 */
+/* 画面基础样式：build-view-prototype.mjs 把它、限定在画面内的 preflight 和视觉依据样式一起写入 prototype.html 的 #scene-style，由浏览器中的 Tailwind 运行时编译 */
 /* vw-reset 排在 Tailwind 各层之前：先清掉画面从查看器继承的样式，再由 preflight 和视觉依据重新设置，画面才与生产环境一致 */
 @layer vw-reset, theme, base, components, utilities;
 @import "tailwindcss/theme" layer(theme);
