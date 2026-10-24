@@ -50,7 +50,7 @@ flowchart TB
     start["运行 openspec CLI，读取上下文文件，提取任务并划分任务组"]
     moreGroups{"还有更多任务组吗？"}
     finalReview["派遣最终代码审查子代理对整个实现进行审查"]
-    cleanup["使用 superpower-cleanup-development-branch"]
+    cleanup["使用 pmcoder-cleanup-development-branch"]
     done["显示 OpenSpec 完成状态，建议归档"]
 
     subgraph perGroup["每个任务组"]
@@ -162,7 +162,7 @@ flowchart TB
 
 所有任务完成后：
 1. 为整个实施过程派发最终的代码审查员，同时提供各任务组积累的 Minor 问题清单
-2. 使用 **superpower-cleanup-development-branch** 技能处理合并/PR/清理
+2. 使用 **pmcoder-cleanup-development-branch** 技能处理合并/PR/清理
 3. 显示 OpenSpec 完成状态（根据 `./references/openspec-workflow.md` 第 6 节）
 4. 建议用户执行针对此变更的归档操作
 
@@ -230,7 +230,7 @@ flowchart TB
 **必需项（Required）：**
 - **OpenSpec CLI** — 任务发现、状态和状态管理
 - **superpowers-using-git-worktrees** - REQUIRED: 开始前设置隔离的工作区
-- **superpower-cleanup-development-branch** - 在所有任务后完成开发
+- **pmcoder-cleanup-development-branch** - 在所有任务后完成开发
 
 **所有任务完成之后（Post-completion）：**
 - 建议运行 `openspec archive`

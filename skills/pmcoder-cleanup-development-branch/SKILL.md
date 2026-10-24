@@ -1,5 +1,5 @@
 ---
-name: superpower-cleanup-development-branch
+name: pmcoder-cleanup-development-branch
 description: Use when implementation is complete and you need to decide how to integrate the work - presents structured options for merge, PR, keep, or discard, then handles worktree cleanup
 ---
 
