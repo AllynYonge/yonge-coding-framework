@@ -1,5 +1,5 @@
 ---
-name: view-reviewer
+name: view-spec-reviewer
 description: 以开发视角审核 view 类型页面实现规范 spec.md，按阻塞/风险/建议三级输出问题，不修改文件
 model: strong
 inherit_context: false

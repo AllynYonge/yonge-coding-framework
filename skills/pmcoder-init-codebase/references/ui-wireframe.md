@@ -18,13 +18,13 @@
 
 ## {{unit-id-1}}
 
-> 原型：[prototypes/{{unit-id-1}}.html](prototypes/{{unit-id-1}}.html) · 来源：`specs/{{unit-id-1}}/prototype.html`
+> 原型：[units/{{unit-id-1}}/{{unit-id-1}}.html](units/{{unit-id-1}}/{{unit-id-1}}.html) · 来源：`specs/{{unit-id-1}}/prototype.html`
 
 <!-- 页面取自 spec.md §1 页面清单，状态画面取自 §3.3 -->
 
 | 页面 | 状态画面 |
 |------|----------|
-| {{page-id}} {{page-name}} | [{{scene-name}}](prototypes/{{unit-id-1}}.html#{{scene-id}})、[{{scene-name}}](prototypes/{{unit-id-1}}.html#{{scene-id}}) |
+| {{page-id}} {{page-name}} | [{{scene-name}}](units/{{unit-id-1}}/{{unit-id-1}}.html#{{scene-id}})、[{{scene-name}}](units/{{unit-id-1}}/{{unit-id-1}}.html#{{scene-id}}) |
 
 ---
 

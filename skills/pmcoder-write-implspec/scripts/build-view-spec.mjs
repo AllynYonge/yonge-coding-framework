@@ -21,8 +21,7 @@ import { select, selectAll } from 'hast-util-select';
 import { visit, SKIP } from 'unist-util-visit';
 import { isDelta, mergeSpec, findBaseSpec, requiredScenes, baseProtoPath } from './merge-spec.mjs';
 
-// 用法：node build-view-spec.mjs <实现单元目录> [--style <样式表路径或远程URL>...]
-//      node build-view-spec.mjs --spec <spec.md> --proto <原型 html>   （归档后构建主规范中的原型）
+// 用法：node build-view-spec.mjs <实现单元目录> [--spec-only] [--style <样式表路径或远程URL>...]
 // 读取 <目录>/spec.md 与 <目录>/prototype.html，核对引用，通过后把视觉依据样式、标注数据、文档和查看器写回 prototype.html
 // spec.md 是增量规范时，先与主规范 openspec/specs/features/*/units/<目录名>/spec.md 合并，核对与生成都基于合并结果；
 // 原型只需包含本次新增、修改和受影响的画面（增量原型）
@@ -32,24 +31,20 @@ const viewerDir = path.join(here, '..', 'assets', 'view-prototype');
 const argv = process.argv.slice(2);
 const styleArgs = [];
 let unitArg = '';
-let specArg = '';
-let protoArg = '';
 // --spec-only：只核对 spec.md 自身与 proposal.md 的引用，不读取也不写入 prototype.html（用于写完 spec.md、绘制原型之前）
 let specOnly = false;
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--style' && argv[i + 1]) styleArgs.push(argv[++i]);
-  else if (argv[i] === '--spec' && argv[i + 1]) specArg = argv[++i];
-  else if (argv[i] === '--proto' && argv[i + 1]) protoArg = argv[++i];
   else if (argv[i] === '--spec-only') specOnly = true;
   else if (!argv[i].startsWith('--') && !unitArg) unitArg = argv[i];
 }
-if (!unitArg && !specArg) {
-  console.log(JSON.stringify({ ok: false, unit: '', errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: '用法：node build-view-spec.mjs <实现单元目录> [--spec-only] [--style <样式表路径或远程URL>]；或 --spec <spec.md> --proto <原型 html>' }], written: false }, null, 2));
+if (!unitArg) {
+  console.log(JSON.stringify({ ok: false, unit: '', errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: '用法：node build-view-spec.mjs <实现单元目录> [--spec-only] [--style <样式表路径或远程URL>]' }], written: false }, null, 2));
   process.exit(1);
 }
-const specPath = specArg ? path.resolve(specArg) : path.join(path.resolve(unitArg), 'spec.md');
-const unitDir = path.dirname(specPath);
-const protoPath = protoArg ? path.resolve(protoArg) : path.join(unitDir, 'prototype.html');
+const unitDir = path.resolve(unitArg);
+const specPath = path.join(unitDir, 'spec.md');
+const protoPath = path.join(unitDir, 'prototype.html');
 
 const errors = [];
 const fail = (code, where, message, fix) => errors.push({ code, where, message, fix });
@@ -78,19 +73,19 @@ const html = specOnly ? '' : await readFile(protoPath, 'utf8');
 // 增量规范：先与主规范中的基准合并，再按完整规范核对与生成
 let basePath = '';
 // 增量模式下：required 为增量原型必须画出的画面（编号 → 原因），annos 为本次界面元素的增删改
-let delta = null;
+let sceneCheck = null;
 if (isDelta(md)) {
   const hits = await findBaseSpec(unitDir, path.basename(unitDir));
   const merged = hits.length === 1 ? mergeSpec(await readFile(hits[0], 'utf8'), md) : null;
   if (!merged?.ok) {
     const errs = merged?.errors ?? [{ code: hits.length > 1 ? 'BASE_AMBIGUOUS' : 'BASE_NOT_FOUND', where: hits.join('、') || `openspec/specs/features/*/units/${path.basename(unitDir)}/spec.md`, message: hits.length > 1 ? '多个功能模块下有同名实现单元' : '找不到增量规范的基准', fix: '尚未上线的实现单元写完整规范，标题不加（增量）；已上线的单元确认主规范中存在 units/{unit-id}/spec.md' }];
-    console.log(JSON.stringify({ ok: false, mode: 'delta-merge', unit: path.basename(unitDir), base: hits[0] ?? '', errors: errs, written: false }, null, 2));
+    console.log(JSON.stringify({ ok: false, mode: specOnly ? 'spec-only' : 'build', unit: path.basename(unitDir), base: hits[0] ?? '', errors: errs, written: false }, null, 2));
     process.exit(1);
   }
   basePath = hits[0];
   const baseProto = baseProtoPath(basePath);
   const baseHtml = existsSync(baseProto) ? await readFile(baseProto, 'utf8') : null;
-  delta = requiredScenes(await readFile(basePath, 'utf8'), merged.md, baseHtml);
+  sceneCheck = requiredScenes(await readFile(basePath, 'utf8'), merged.md, baseHtml);
   md = merged.md;
 }
 // 旧版 7 章模板（含 3.3「状态画面」、第 4 章「业务规则」、第 7 章「操作与时序」）与当前 6 章模板的章节编号不兼容：直接给出迁移提示，不在解析中途崩溃
@@ -102,7 +97,7 @@ const mdTree = unified().use(remarkParse).use(remarkGfm).parse(md);
 
 // 章节编号 → 章名：错误信息统一写成「spec.md 第 N 章「章名」」，不使用裸 §N
 const SEC = { '1': '阅读指引', '2': '页面数据需求', '3': '状态模型', '3.1': '状态取值', '3.2': '状态画面', '4': '组件结构与分工', '5': '界面元素', '6': '操作与时序', '6.1': '用户操作', '6.2': '页面生命周期与系统事件' };
-const sec = (num) => `spec.md ${num.includes('.') ? `第 ${num} 节` : `第 ${num} 章`}「${SEC[num]}」`;
+const secLabel = (num) => `spec.md ${num.includes('.') ? `第 ${num} 节` : `第 ${num} 章`}「${SEC[num]}」`;
 // 按编号取章节内容：'6' 对应「## 6. xxx」，'3.2' 对应「### 3.2 xxx」
 function section(num) {
   const depth = num.includes('.') ? 3 : 2;
@@ -110,7 +105,7 @@ function section(num) {
   const kids = mdTree.children;
   const start = kids.findIndex((n) => n.type === 'heading' && n.depth === depth && head.test(mdText(n).trim()));
   if (start < 0) {
-    fail('SECTION_MISSING', sec(num), `找不到以「${'#'.repeat(depth)} ${num}」开头的「${SEC[num]}」标题`, '按 view-spec 模板补齐章节标题，标题编号必须保留');
+    fail('SECTION_MISSING', secLabel(num), `找不到以「${'#'.repeat(depth)} ${num}」开头的「${SEC[num]}」标题`, '按 view-spec 模板补齐章节标题，标题编号必须保留');
     return [];
   }
   const end = kids.findIndex((n, i) => i > start && n.type === 'heading' && n.depth <= depth);
@@ -138,7 +133,7 @@ function tables(num, nodes = section(num)) {
 
 function requireCols(rows, num, names) {
   const cols = rows[0]?.cols ?? [];
-  for (const n of names) if (!cols.includes(n)) fail('COLUMN_MISSING', sec(num), `表格缺少「${n}」列`, `表头必须包含：${names.join('、')}`);
+  for (const n of names) if (!cols.includes(n)) fail('COLUMN_MISSING', secLabel(num), `表格缺少「${n}」列`, `表头必须包含：${names.join('、')}`);
   return names.every((n) => cols.includes(n));
 }
 
@@ -205,7 +200,7 @@ if (existsSync(proposalPath)) {
 // 组件结构与分工章的组件树：根节点行与缩进子组件行的 PascalCase 标识符是组件名，其余行是说明
 const tree = section('4').find((n) => n.type === 'code')?.value ?? '';
 const components = new Set(tree.split('\n').map((l) => l.match(/^(?:[│├└─\s])*([A-Z][A-Za-z0-9]*)/)?.[1]).filter(Boolean));
-if (!components.size) fail('COMPONENT_TREE_MISSING', sec('4'), '没有组件树代码块', '在「组件结构与分工」章写一个代码块，每行以组件名开头');
+if (!components.size) fail('COMPONENT_TREE_MISSING', secLabel('4'), '没有组件树代码块', '在「组件结构与分工」章写一个代码块，每行以组件名开头');
 
 // 操作与时序章：用户操作表；页面生命周期与系统事件节
 const opRows = tables('6.1')[0] ?? [];
@@ -214,7 +209,7 @@ requireCols(opRows, '6.1', ['事件', '操作']);
 const events = {};
 for (const r of opRows) {
   const ids = r.key.match(RE.event) ?? [];
-  if (!ids.length) fail('EVENT_ID_INVALID', `${sec('6.1')}「${r.key}」`, '「事件」列没有合法的事件编号', '事件编号格式为 E-组件缩写-两位序号，例如 E-ESM-05');
+  if (!ids.length) fail('EVENT_ID_INVALID', `${secLabel('6.1')}「${r.key}」`, '「事件」列没有合法的事件编号', '事件编号格式为 E-组件缩写-两位序号，例如 E-ESM-05');
   const bare = r.cols.filter((c) => !['事件', '操作'].includes(c)).flatMap((c) => bareRules(r.cell(c)));
   for (const id of ids) events[id] = { title: r.text('操作'), fields: extraFields(r, ['事件', '操作']), bare };
 }
@@ -324,11 +319,11 @@ const specAnnos = new Set(annotations.map((a) => a.id));
 const pageIds = new Set(pages.map((p) => p.id));
 
 for (const a of annotations) {
-  const where = `${sec('5')}「${a.id}」`;
+  const where = `${secLabel('5')}「${a.id}」`;
   if (!RE.anno.test(a.id)) fail('ANNO_ID_INVALID', where, '标注编号格式不合法', '格式为「组件名」或「组件名.元素键」，元素键用小驼峰');
   if (!components.has(a.id.split('.')[0])) fail('ANNO_UNKNOWN_COMPONENT', where, `组件 ${a.id.split('.')[0]} 不在「组件结构与分工」章的组件树中`, '修正标注编号的组件名，或在该组件树中补上该组件');
   // 增量原型只要求本次新增或修改的标注出现，未改动的标注由主规范原型承载
-  const annoRequired = !delta || delta.annos.added.includes(a.id) || delta.annos.modified.includes(a.id);
+  const annoRequired = !sceneCheck || sceneCheck.annos.added.includes(a.id) || sceneCheck.annos.modified.includes(a.id);
   if (!specOnly && annoRequired && !htmlAnnos.has(a.id)) fail('ANNO_MISSING_IN_HTML', where, '原型中没有 data-anno 为该编号的元素', `在 prototype.html 对应元素上加 data-anno="${a.id}"`);
   for (const e of a.actions) if (!events[e]) fail('REF_UNKNOWN_EVENT', where, `引用的 ${e} 不在「用户操作」表中`, `在「用户操作」表补上 ${e}，或修正引用`);
   if (hasProposalRules) for (const b of a.bare) if (!rules[b]) fail('REF_UNKNOWN_RULE', where, `引用的 ${b} 不在上游 proposal.md 中`, `核对 proposal.md 第四章对应的 CAP-x/BR-xx 编号，或修正引用`);
@@ -336,18 +331,18 @@ for (const a of annotations) {
 for (const id of htmlAnnos) if (!specAnnos.has(id)) fail('ANNO_MISSING_IN_SPEC', `prototype.html data-anno="${id}"`, '「界面元素」章的表格没有这个标注', '在「界面元素」章补一行，或删除该 data-anno');
 
 const referenced = new Set(annotations.flatMap((a) => a.actions));
-for (const id of Object.keys(events)) if (!referenced.has(id)) fail('EVENT_UNREFERENCED', `${sec('6.1')}「${id}」`, '没有任何界面元素触发这个操作', `在「界面元素」章触发它的元素行「操作」列写上 ${id}；系统触发的事件写到「页面生命周期与系统事件」节`);
-if (hasProposalRules) for (const [id, e] of Object.entries(events)) for (const b of e.bare) if (!rules[b]) fail('REF_UNKNOWN_RULE', `${sec('6.1')}「${id}」`, `引用的 ${b} 不在上游 proposal.md 中`, `核对 proposal.md 第四章对应的 CAP-x/BR-xx 编号，或修正引用`);
+for (const id of Object.keys(events)) if (!referenced.has(id)) fail('EVENT_UNREFERENCED', `${secLabel('6.1')}「${id}」`, '没有任何界面元素触发这个操作', `在「界面元素」章触发它的元素行「操作」列写上 ${id}；系统触发的事件写到「页面生命周期与系统事件」节`);
+if (hasProposalRules) for (const [id, e] of Object.entries(events)) for (const b of e.bare) if (!rules[b]) fail('REF_UNKNOWN_RULE', `${secLabel('6.1')}「${id}」`, `引用的 ${b} 不在上游 proposal.md 中`, `核对 proposal.md 第四章对应的 CAP-x/BR-xx 编号，或修正引用`);
 
 for (const s of scenes) {
-  const where = `${sec('3.2')}「${s.id}」`;
+  const where = `${secLabel('3.2')}「${s.id}」`;
   if (!RE.scene.test(s.id)) fail('SCENE_ID_INVALID', where, '画面编号格式不合法', '格式为「页面编号@状态键」，例如 PAGE-001@rendering');
   if (!pageIds.has(s.page)) fail('SCENE_UNKNOWN_PAGE', where, `页面 ${s.page} 不在「阅读指引」章的页面清单中`, '修正画面编号，或在「阅读指引」章补上该页面');
-  if (!specOnly && !delta && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, '原型中没有该画面', `在 prototype.html 加 <section class="scene" data-scene="${s.id}">`);
-  if (!specOnly && delta?.required.has(s.id) && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, `增量原型缺少该画面：${delta.required.get(s.id)}`, `从主规范原型复制该画面到 prototype.html 并按本次改动重画；新画面加 <section class="scene" data-scene="${s.id}">`);
+  if (!specOnly && !sceneCheck && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, '原型中没有该画面', `在 prototype.html 加 <section class="scene" data-scene="${s.id}">`);
+  if (!specOnly && sceneCheck?.required.has(s.id) && !htmlScenes.has(s.id)) fail('SCENE_MISSING_IN_HTML', where, `增量原型缺少该画面：${sceneCheck.required.get(s.id)}`, `从主规范原型复制该画面到 prototype.html 并按本次改动重画；新画面加 <section class="scene" data-scene="${s.id}">`);
 }
 for (const id of htmlScenes) if (!scenes.some((s) => s.id === id)) fail('SCENE_MISSING_IN_SPEC', `prototype.html data-scene="${id}"`, '「状态画面」表没有这个画面', '在「状态画面」表补一行，或删除该画面');
-for (const v of enumValues) if (!shownStates.has(v)) fail('STATE_NOT_SHOWN', `${sec('3.1')}「${v}」`, '没有任何状态画面展示这个取值', '在「状态画面」表某个画面的「展示的状态」中用行内代码写出该取值，并在原型中画出');
+for (const v of enumValues) if (!shownStates.has(v)) fail('STATE_NOT_SHOWN', `${secLabel('3.1')}「${v}」`, '没有任何状态画面展示这个取值', '在「状态画面」表某个画面的「展示的状态」中用行内代码写出该取值，并在原型中画出');
 for (const el of sceneEls) {
   const sceneWhere = `prototype.html data-scene="${el.properties.dataScene}"`;
   const annos = selectAll('[data-anno]', el).map((n) => n.properties.dataAnno);
@@ -378,7 +373,7 @@ const report = {
   mode: specOnly ? 'spec-only' : 'build',
   unit: path.basename(unitDir),
   ...(basePath ? { base: basePath } : {}),
-  ...(delta ? { requiredScenes: Object.fromEntries(delta.required) } : {}),
+  ...(sceneCheck ? { requiredScenes: Object.fromEntries(sceneCheck.required) } : {}),
   stats: { pages: pages.length, scenes: scenes.length, annotations: annotations.length, events: Object.keys(events).length, rules: Object.keys(rules).length },
   errors,
   written: false,
@@ -394,7 +389,7 @@ if (specOnly) {
 
 // —— 生成 ——
 // 增量原型只标注本次新增和修改的元素；未改动元素保留 data-anno 供归档合并后的主规范原型使用，但不显示编号
-const shownAnnos = delta ? annotations.filter((a) => delta.annos.added.includes(a.id) || delta.annos.modified.includes(a.id)) : annotations;
+const shownAnnos = sceneCheck ? annotations.filter((a) => sceneCheck.annos.added.includes(a.id) || sceneCheck.annos.modified.includes(a.id)) : annotations;
 const shownIds = new Set(shownAnnos.map((a) => a.id));
 const known = new Set([...pageIds, ...scenes.map((s) => s.id), ...Object.keys(rules), ...Object.keys(events), ...specAnnos]);
 // 表格外包一层可横向滚动的容器，列内容过宽时不再撑破文档卡片
@@ -444,7 +439,7 @@ const proposalHtml = existsSync(proposalPath)
   : null;
 
 // 增量原型的画面导航只列出原型中实际画出的画面
-const payload = { unit: report.unit, delta: !!delta, pages, scenes: delta ? scenes.filter((s) => htmlScenes.has(s.id)) : scenes, annotations: shownAnnos, events, rules, docHtml, proposalHtml };
+const payload = { unit: report.unit, delta: !!sceneCheck, pages, scenes: sceneCheck ? scenes.filter((s) => htmlScenes.has(s.id)) : scenes, annotations: shownAnnos, events, rules, docHtml, proposalHtml };
 const fill = (id, text) => {
   const node = select(`#${id}`, htmlTree);
   if (!node) throw new Error(`prototype.html 缺少 id="${id}" 的元素；从模板复制该元素`);

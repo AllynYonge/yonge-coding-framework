@@ -206,7 +206,7 @@ node "$SCRIPTS/build-view-spec.mjs" <实现单元目录> [--style <样式表路�
 | `--spec-only` | 本指南「设计步骤」中写完或修改 `spec.md` 后、画原型前，SKILL.md 步骤 5 每轮修订后 | 章节与表头、组件与标注、事件引用、状态取值与画面、`CAP-x/BR-xx` 是否存在于 `proposal.md` | 不读不写 `prototype.html` |
 | 默认 | 本指南「设计步骤」中画完或修改原型后，SKILL.md 步骤 6 子代理修改画面后 | 上述全部，加上视觉依据可编译性、画面与标注双向对齐、无行内 `style` 与视口断点变体 | 写入 `prototype.html` 的生成区域 |
 
-`spec.md` 是增量规范时，两种模式都先与主规范合并再检查；默认模式只要求原型包含本次的画面，详见 `references/delta-spec.md`「增量原型」节。
+`spec.md` 是增量规范时，两种模式都先与主规范合并再检查；默认模式只要求原型包含本次的画面，详见 `references/delta-spec-guide.md`「增量原型」节。
 
 ### 4.2 错误输出与处理
 

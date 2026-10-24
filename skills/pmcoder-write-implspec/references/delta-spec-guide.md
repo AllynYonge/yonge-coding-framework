@@ -1,10 +1,10 @@
 # 增量规范写法
 
-已上线的实现单元在主规范中有一份当前有效的完整规范：`openspec/specs/features/{module}/units/{unit-id}/spec.md`（下称「基准」）。增强这个单元时，变更目录里的 `spec.md` 只写相对基准的差异，归档时由 `openspec-archive-change` 合并回基准。
+已上线的实现单元在主规范中有一份当前有效的完整规范：`openspec/specs/features/{module}/units/{unit-id}/spec.md`（下称「基准」）。增强这个单元时，变更目录里的 `spec.md` 只写相对基准的差异。
 
 这样写的原因：整份重写会让大部分内容原样复制，评审者看不出改了什么；重写时还会丢掉基准中引用旧 `proposal.md` 的 `CAP-x/BR-xx`，因为新的 `proposal.md` 里没有这些编号。
 
-`prototype.html` 同样只画本次的画面，归档时按画面编号合并进主规范的 `prototypes/{unit-id}.html`（见第 7 节）。
+`prototype.html` 同样只画本次的画面。
 
 ---
 
@@ -89,16 +89,9 @@ node "$SCRIPTS/build-view-spec.mjs" <实现单元目录> --spec-only  # 先合�
 
 合并失败时 `errors` 中每条带 `code / where / message / fix`，按 `fix` 修改增量后重新运行。
 
-**过时增量检测**：两个变更同时修改同一个单元时，后归档的会覆盖先归档的改动。先归档的变更用 `merge-spec.mjs --out` 写入主规范时，脚本把同一单元的其他活跃增量（`openspec/changes/*/specs/{unit-id}/`，不含 `archive/`）分别对写入前、写入后的主规范合并，下列情况视为过时，列在输出的 `staleDeltas` 中：
-
-- 对写入后的主规范合并失败，例如要修改的行已被删除、补丁原文已被改写
-- 该增量改写的位置（「修改」行实际写了的单元格、「删除」行、整节替换或删除的章节、增量原型替换的画面）在写入前后内容不同，每项带 `before` / `after`
-
-对方改的是同一行的其他单元格时不算过时，单元格级合并会保留双方改动。本次写入不受影响；处理方式是把 `after` 中的改动合并进过时的增量，再各自归档。
-
 ## 7. 增量原型
 
-`prototype.html` 只放本次新增和改动的画面，没有改动的画面由主规范原型承载。改动的画面从 `prototypes/{unit-id}.html` 复制对应的 `<section data-scene>` 再修改，新画面按 `view-spec-guide.md` 绘制。
+`prototype.html` 只放本次新增和改动的画面，没有改动的画面由主规范原型承载。改动的画面从 `units/{unit-id}/{unit-id}.html` 复制对应的 `<section data-scene>` 再修改，新画面按 `view-spec-guide.md` 绘制。
 
 构建脚本（默认模式）在输出的 `requiredScenes` 中列出必须画出的画面及原因，缺少时报 `SCENE_MISSING_IN_HTML`：
 
@@ -108,5 +101,3 @@ node "$SCRIPTS/build-view-spec.mjs" <实现单元目录> --spec-only  # 先合�
 脚本只能从标注推断影响范围。画面中没有标注、但外观随本次改动变化的部分（例如新增筛选项后的工具栏出现在其他画面里），由作者判断后一并画进增量原型；判断依据是「归档后主规范原型中的这个画面是否还和合并后的规范一致」。
 
 本次新增或修改的标注必须在增量原型中至少出现一次。查看器只给新增和修改的元素显示编号与说明，未改动的元素不标注；但复制来的画面中未改动元素的 `data-anno` 属性要保留，归档合并后主规范原型要用它们标注完整画面。编号沿用「界面元素」表中的行序，与主规范原型一致。查看器顶部标注「增量原型」，画面导航只列出原型中画出的画面，「规范文档」标签页展示合并后的完整规范。
-
-归档时 `merge-spec.mjs --proto-out` 按画面编号合并：同编号用增量替换，新画面加入，「状态画面」表已删除的画面移除，顺序跟随合并后的「状态画面」表；之后用 `build-view-spec.mjs --spec <主规范 spec.md> --proto <主规范原型>` 重新构建，使标注与说明对齐合并后的规范。

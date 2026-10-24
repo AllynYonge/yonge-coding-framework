@@ -1,5 +1,5 @@
 ---
-name: service-reviewer
+name: service-spec-reviewer
 description: 以开发视角审核 service 类型服务实现规范，按阻塞/风险/建议三级输出问题，不修改文件
 model: strong
 inherit_context: false

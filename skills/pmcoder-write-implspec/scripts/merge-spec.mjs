@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,19 +6,15 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import { toString as mdText } from 'mdast-util-to-string';
-import { visit, SKIP } from 'unist-util-visit';
 import rehypeParse from 'rehype-parse';
-import { select, selectAll } from 'hast-util-select';
-import { toHtml } from 'hast-util-to-html';
-import GithubSlugger from 'github-slugger';
+import { selectAll } from 'hast-util-select';
 
 // 增量规范与基准规范合并：按章节标题键与表格行键定位，输出内容全部取自两份源文件的原文片段，不重新排版
-// 增量规范的写法见 references/delta-spec.md
+// 增量规范的写法见 references/delta-spec-guide.md
 
 const DELTA_TITLE = /（增量）\s*$/;
 const MARK = /（(新增|删除|整节替换)）\s*$/;
 const ROW_OPS = new Set(['新增', '修改', '删除', '锚点']);
-const QUALIFY_REF = /CAP-\d+(?:\/BR-\d+)?|BR-\d+/g;
 
 const parse = (src) => unified().use(remarkParse).use(remarkGfm).parse(src);
 const start = (n) => n.position.start.offset;
@@ -81,8 +77,6 @@ export function mergeSpec(baseMd, deltaMd) {
   const errors = [];
   const stats = { sectionsAdded: 0, sectionsReplaced: 0, sectionsDeleted: 0, rowsAdded: 0, rowsModified: 0, rowsDeleted: 0, patchesApplied: 0 };
   const fail = (code, where, message, fix) => errors.push({ code, where, message, fix });
-  // 本次改写的基准内容（键 → 基准原文），用于检测过时增量；补丁块靠逐字匹配原文自带保护，不记录
-  const touched = {};
   const base = sectionTree(baseMd);
   const delta = sectionTree(deltaMd);
 
@@ -150,17 +144,11 @@ export function mergeSpec(baseMd, deltaMd) {
         if (item) return [(stats.rowsAdded++, item.text)];
         const i = byKey.get(k);
         const row = baseRows[baseKeys.indexOf(k)];
-        if (i?.op === '删除') {
-          touched[`${where}「${k}」整行`] = baseMd.slice(start(row), end(row));
-          return (stats.rowsDeleted++, []);
-        }
-        // 修改行只写有变化的单元格：留空的单元格沿用基准原文；冲突检测也只看本次写了的单元格
+        if (i?.op === '删除') return (stats.rowsDeleted++, []);
+        // 修改行只写有变化的单元格：留空的单元格沿用基准原文
         if (i?.op === '修改') {
           stats.rowsModified++;
           const baseRaw = (c) => (c?.children.length ? baseMd.slice(start(c.children[0]), end(c.children.at(-1))) : '');
-          cols.forEach((c, idx) => {
-            if (i.raw[idx] && idx >= key.width) touched[`${where}「${k}」${c}列`] = baseRaw(row.children[idx]);
-          });
           return [`| ${cols.map((_, idx) => i.raw[idx] || baseRaw(row.children[idx])).join(' | ')} |`];
         }
         return [baseMd.slice(start(row), end(row))];
@@ -202,10 +190,7 @@ export function mergeSpec(baseMd, deltaMd) {
 
   function render(b, d, where) {
     if (!d) return baseMd.slice(b.start, b.end);
-    if (d.mark === '整节替换') {
-      touched[`${where}整节`] = baseMd.slice(b.start, b.end);
-      return (stats.sectionsReplaced++, stripMark(deltaMd, d));
-    }
+    if (d.mark === '整节替换') return (stats.sectionsReplaced++, stripMark(deltaMd, d));
     const isPatch = (n) => n.type === 'code' && n.lang === 'diff';
     const own = d.blocks.filter((n) => n.type !== 'table' && n.type !== 'thematicBreak' && !isPatch(n));
     if (own.length) fail('DELTA_SECTION_CONTENT', `${where}（增量第 ${own[0].position.start.line} 行）`, '不带标记的章节只能包含表格、diff 补丁块和子章节', '段落、列表、代码块的改动写成 ```diff 补丁块；整节基本重写时把章节标题标记为（整节替换）');
@@ -230,11 +215,7 @@ export function mergeSpec(baseMd, deltaMd) {
       .map(({ key: k, item }) => {
         if (item) return (stats.sectionsAdded++, stripMark(deltaMd, item));
         const dc = byKey.get(k);
-        if (dc?.mark === '删除') {
-          const bc = b.children[baseKeys.indexOf(k)];
-          touched[`章节「${mdText(bc.heading).trim()}」整节`] = baseMd.slice(bc.start, bc.end);
-          return (stats.sectionsDeleted++, '');
-        }
+        if (dc?.mark === '删除') return (stats.sectionsDeleted++, '');
         return render(b.children[baseKeys.indexOf(k)], dc, `章节「${mdText(b.children[baseKeys.indexOf(k)].heading).trim()}」`);
       })
       // 文档末尾的基准章节后面可能紧跟新增章节，每个章节统一以空行结尾
@@ -244,44 +225,7 @@ export function mergeSpec(baseMd, deltaMd) {
 
   const md = baseMd.slice(0, ownEnd(baseH1)) + renderChildren(baseH1, h1, '增量规范');
   // 被替换的末尾章节可能不以换行结尾，保证合并结果以单个换行结束
-  return { ok: errors.length === 0, md: errors.length ? '' : md.replace(/\n*$/, '\n'), stats, errors, touched };
-}
-
-// 把裸写的 CAP-x、CAP-x/BR-yy 改写成指向来源 proposal.md 的链接：编号只在各自的 proposal.md 内有效，合并进主规范后必须带上出处
-// 已在链接中的编号不动；行内代码整体是一个编号时，整段行内代码作为链接文字
-// anchors 为 CAP 编号到来源 proposal.md 章节锚点的映射：CAP-x、CAP-x/BR-yy 链接到 CAP-x 章节，查不到锚点的编号只链接到文件
-export function qualifyRules(md, href, anchors = new Map()) {
-  const target = (ref) => {
-    const anchor = anchors.get(ref.match(/^CAP-\d+/)?.[0]);
-    return anchor ? `${href}#${anchor}` : href;
-  };
-  const edits = [];
-  visit(parse(md), (n) => {
-    if (n.type === 'link' || n.type === 'code') return SKIP;
-    if (n.type === 'inlineCode') {
-      if (new RegExp(`^(?:${QUALIFY_REF.source})$`).test(n.value)) edits.push({ at: start(n), len: end(n) - start(n), text: `[${md.slice(start(n), end(n))}](${target(n.value)})` });
-      return;
-    }
-    if (n.type !== 'text') return;
-    // 在原文片段上匹配，偏移不受转义符影响
-    for (const m of md.slice(start(n), end(n)).matchAll(QUALIFY_REF)) edits.push({ at: start(n) + m.index, len: m[0].length, text: `[${m[0]}](${target(m[0])})` });
-  });
-  edits.sort((x, y) => y.at - x.at);
-  for (const e of edits) md = md.slice(0, e.at) + e.text + md.slice(e.at + e.len);
-  return md;
-}
-
-// 来源 proposal.md 中标题以 CAP-x 开头的章节：CAP 编号 -> GitHub 风格锚点（按全文标题顺序生成，重名标题的后缀与渲染器一致）
-export function capAnchors(proposalMd) {
-  const slugger = new GithubSlugger();
-  const anchors = new Map();
-  visit(parse(proposalMd), 'heading', (h) => {
-    const text = mdText(h);
-    const anchor = slugger.slug(text);
-    const cap = text.match(/^(CAP-\d+)/)?.[1];
-    if (cap && !anchors.has(cap)) anchors.set(cap, anchor);
-  });
-  return anchors;
+  return { ok: errors.length === 0, md: errors.length ? '' : md.replace(/\n*$/, '\n'), stats, errors };
 }
 
 // 取章节下第一张表格的行：键为第一列，值为除规则引用列外的内容（规则引用不影响画面）
@@ -315,74 +259,19 @@ export function requiredScenes(baseMd, mergedMd, baseHtml) {
     for (const id of rowMap(mergedMd, '3.2').keys()) if (!required.has(id)) required.set(id, '主规范没有该单元的原型，增量原型必须画出全部画面');
     return { required, annos };
   }
-  const touched = new Set([...annos.modified, ...annos.deleted]);
-  const comps = new Set(annos.added.map((a) => a.split('.')[0]));
+  const changedAnnos = new Set([...annos.modified, ...annos.deleted]);
+  const extendedComps = new Set(annos.added.map((a) => a.split('.')[0]));
   for (const el of selectAll('[data-scene]', parseHtml(baseHtml))) {
     const id = el.properties.dataScene;
     if (required.has(id) || scenes.deleted.includes(id)) continue;
-    const hit = sceneAnnos(el).find((a) => touched.has(a) || comps.has(a.split('.')[0]));
-    if (hit) required.set(id, `基准画面中的标注 ${hit} ${touched.has(hit) ? '在本次被修改或删除' : '所在组件新增了元素'}`);
+    const hit = sceneAnnos(el).find((a) => changedAnnos.has(a) || extendedComps.has(a.split('.')[0]));
+    if (hit) required.set(id, `基准画面中的标注 ${hit} ${changedAnnos.has(hit) ? '在本次被修改或删除' : '所在组件新增了元素'}`);
   }
   return { required, annos };
 }
 
-// 按画面编号合并原型：同编号画面用增量替换，新增画面加入，「状态画面」表已删除的画面移除，顺序跟随合并后的「状态画面」表
-export function mergePrototype(baseHtml, deltaHtml, mergedMd) {
-  const base = parseHtml(baseHtml);
-  const root = select('#scenes', base);
-  const pick = (tree) => new Map(selectAll('[data-scene]', tree).map((n) => [n.properties.dataScene, n]));
-  const fromBase = pick(base);
-  const fromDelta = pick(parseHtml(deltaHtml));
-  const order = [...rowMap(mergedMd, '3.2').keys()];
-  const missing = order.filter((id) => !fromDelta.has(id) && !fromBase.has(id));
-  if (!root || missing.length) return { ok: false, html: '', missing };
-  root.children = order.flatMap((id) => [{ type: 'text', value: '\n' }, fromDelta.get(id) ?? fromBase.get(id)]).concat({ type: 'text', value: '\n' });
-  return { ok: true, html: toHtml(base, { allowDangerousHtml: true }), missing };
-}
-
-// 增量原型中替换的基准画面（键 → 基准画面 HTML），用于检测过时增量
-export function sceneTouches(baseHtml, deltaHtml) {
-  const baseScenes = new Map(selectAll('[data-scene]', parseHtml(baseHtml)).map((n) => [n.properties.dataScene, toHtml(n)]));
-  return Object.fromEntries(selectAll('[data-scene]', parseHtml(deltaHtml)).map((n) => n.properties.dataScene).filter((id) => baseScenes.has(id)).map((id) => [`画面「${id}」`, baseScenes.get(id)]));
-}
-
-// 过时增量：同一单元的其他活跃增量是对着改写前的主规范写的，原样归档会覆盖本次写入的内容
-// 对新主规范合并失败，或其改写的位置在新旧主规范中内容不同，即为过时；对旧主规范本就合并不了的增量与本次写入无关
-// 规范与原型各传 { md, html }，html 不存在时传 null
-export function staleDelta(oldBase, newBase, delta) {
-  const after = mergeSpec(newBase.md, delta.md);
-  if (!after.ok) return after.errors.map(({ code, where, message }) => ({ code, where, message }));
-  const before = mergeSpec(oldBase.md, delta.md);
-  if (!before.ok) return [];
-  const scenes = (html) => (html && delta.html ? sceneTouches(html, delta.html) : {});
-  const t0 = { ...before.touched, ...scenes(oldBase.html) };
-  const t1 = { ...after.touched, ...scenes(newBase.html) };
-  return [...new Set([...Object.keys(t0), ...Object.keys(t1)])]
-    .filter((k) => t0[k] !== t1[k])
-    .map((k) => ({ code: 'DELTA_STALE', where: k, message: '本次写入改了这处内容，该增量是对着改写前的内容写的', before: t0[k] ?? '', after: t1[k] ?? '' }));
-}
-
-// 项目中除 selfDir 外、改写同一单元的活跃增量：openspec/changes/{change}/specs/{unit-id}/，不含 archive/
-async function activeDeltas(outPath, unitId, selfDir) {
-  let d = path.dirname(outPath);
-  while (path.basename(d) !== 'openspec' && path.dirname(d) !== d) d = path.dirname(d);
-  const changes = path.join(d, 'changes');
-  if (path.basename(d) !== 'openspec' || !existsSync(changes)) return [];
-  const hits = [];
-  for (const c of await readdir(changes, { withFileTypes: true })) {
-    const dir = path.join(changes, c.name, 'specs', unitId);
-    const spec = path.join(dir, 'spec.md');
-    if (!c.isDirectory() || c.name === 'archive' || dir === selfDir || !existsSync(spec)) continue;
-    const md = await readFile(spec, 'utf8');
-    if (!isDelta(md)) continue;
-    const proto = path.join(dir, 'prototype.html');
-    hits.push({ change: c.name, dir, md, html: existsSync(proto) ? await readFile(proto, 'utf8') : null });
-  }
-  return hits;
-}
-
-// 主规范中与基准规范配套的原型：openspec/specs/features/{module}/prototypes/{unit-id}.html
-export const baseProtoPath = (baseSpecPath) => path.join(path.dirname(baseSpecPath), '..', '..', 'prototypes', `${path.basename(path.dirname(baseSpecPath))}.html`);
+// 主规范中与基准规范配套的原型：openspec/specs/features/{module}/units/{unit-id}/{unit-id}.html
+export const baseProtoPath = (baseSpecPath) => path.join(path.dirname(baseSpecPath), `${path.basename(path.dirname(baseSpecPath))}.html`);
 
 // 在项目的主规范中查找实现单元当前的完整规范：openspec/specs/features/{module}/units/{unit-id}/spec.md
 export async function findBaseSpec(fromDir, unitId) {
@@ -400,74 +289,34 @@ export async function findBaseSpec(fromDir, unitId) {
   }
 }
 
-// 用法：node merge-spec.mjs <实现单元目录> [--base <基准 spec.md>] [--out <输出路径>] [--qualify <来源 proposal.md>] [--proto-out <原型输出路径>]
-// 实现单元目录下的 spec.md 是增量时与基准合并，是完整规范时原样输出；--qualify 把裸写的 CAP-x/BR-yy 改写成指向来源 proposal.md 中对应 CAP-x 章节的相对链接（来源中无对应 CAP-x 标题时只链接到文件）
-// --out 覆盖已有主规范时，检查同一单元的其他活跃增量是否因本次写入而过时，结果在 staleDeltas 中，不影响本次写入
-// 输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1，不写入文件；未指定 --out 时 JSON 中带合并结果 md
+// 用法：node merge-spec.mjs <实现单元目录> [--base <基准 spec.md>]
+// 实现单元目录下的 spec.md 是增量时与基准合并，是完整规范时原样输出
+// 输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1；ok=true 时 JSON 中带合并结果 md
 // 通过软链接调用时 argv[1] 是链接路径，需解析为真实路径再比较
 if (process.argv[1] && realpathSync(path.resolve(process.argv[1])) === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
-  const opt = { base: '', out: '', qualify: '', 'proto-out': '', unit: '' };
+  const opt = { base: '', unit: '' };
   for (let i = 0; i < argv.length; i++) {
-    if (['--base', '--out', '--qualify', '--proto-out'].includes(argv[i]) && argv[i + 1]) opt[argv[i].slice(2)] = argv[++i];
+    if (argv[i] === '--base' && argv[i + 1]) opt.base = argv[++i];
     else if (!argv[i].startsWith('--') && !opt.unit) opt.unit = argv[i];
   }
   const report = (r, code) => (console.log(JSON.stringify(r, null, 2)), process.exit(code));
-  const usage = '用法：node merge-spec.mjs <实现单元目录> [--base <基准 spec.md>] [--out <输出路径>] [--qualify <来源 proposal.md>] [--proto-out <原型输出路径>]';
-  if (!opt.unit) report({ ok: false, errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: usage }], written: false }, 1);
+  const usage = '用法：node merge-spec.mjs <实现单元目录> [--base <基准 spec.md>]';
+  if (!opt.unit) report({ ok: false, errors: [{ code: 'ARG_MISSING', where: 'argv', message: '缺少实现单元目录参数', fix: usage }] }, 1);
   const unitDir = path.resolve(opt.unit);
   const specPath = path.join(unitDir, 'spec.md');
-  if (!existsSync(specPath)) report({ ok: false, unit: path.basename(unitDir), errors: [{ code: 'FILE_MISSING', where: specPath, message: '文件不存在', fix: '确认实现单元目录下有 spec.md' }], written: false }, 1);
-  const deltaMd = await readFile(specPath, 'utf8');
-  const delta = isDelta(deltaMd);
-  let result = { ok: true, md: deltaMd, stats: {}, errors: [] };
+  if (!existsSync(specPath)) report({ ok: false, unit: path.basename(unitDir), errors: [{ code: 'FILE_MISSING', where: specPath, message: '文件不存在', fix: '确认实现单元目录下有 spec.md' }] }, 1);
+  const unitMd = await readFile(specPath, 'utf8');
+  const isDeltaSpec = isDelta(unitMd);
+  let result = { ok: true, md: unitMd, stats: {}, errors: [] };
   let basePath = '';
-  if (delta) {
+  if (isDeltaSpec) {
     const hits = opt.base ? [path.resolve(opt.base)] : await findBaseSpec(unitDir, path.basename(unitDir));
     if (hits.length !== 1 || !existsSync(hits[0]))
-      report({ ok: false, unit: path.basename(unitDir), mode: 'delta', errors: [{ code: hits.length > 1 ? 'BASE_AMBIGUOUS' : 'BASE_NOT_FOUND', where: hits.join('、') || `openspec/specs/features/*/units/${path.basename(unitDir)}/spec.md`, message: hits.length > 1 ? '多个功能模块下有同名实现单元' : '找不到基准规范', fix: '用 --base 显式指定基准 spec.md；尚未上线的实现单元写完整规范，标题不加（增量）' }], written: false }, 1);
+      report({ ok: false, unit: path.basename(unitDir), mode: 'delta', errors: [{ code: hits.length > 1 ? 'BASE_AMBIGUOUS' : 'BASE_NOT_FOUND', where: hits.join('、') || `openspec/specs/features/*/units/${path.basename(unitDir)}/spec.md`, message: hits.length > 1 ? '多个功能模块下有同名实现单元' : '找不到基准规范', fix: '用 --base 显式指定基准 spec.md；尚未上线的实现单元写完整规范，标题不加（增量）' }] }, 1);
     basePath = hits[0];
-    result = mergeSpec(await readFile(basePath, 'utf8'), deltaMd);
+    result = mergeSpec(await readFile(basePath, 'utf8'), unitMd);
   }
-  if (!result.ok) report({ ok: false, unit: path.basename(unitDir), mode: 'delta', base: basePath, stats: result.stats, errors: result.errors, written: false }, 1);
-  let md = result.md;
-  if (opt.qualify) {
-    const out = opt.out ? path.resolve(opt.out) : specPath;
-    const anchors = capAnchors(await readFile(path.resolve(opt.qualify), 'utf8'));
-    md = qualifyRules(md, path.relative(path.dirname(out), path.resolve(opt.qualify)).split(path.sep).join('/'), anchors);
-  }
-  const r = { ok: true, unit: path.basename(unitDir), mode: delta ? 'delta' : 'full', base: basePath, stats: result.stats, errors: [], written: false };
-  // 写入前留下被覆盖的主规范与原型，写入后与新内容对比，找出过时增量
-  const readIf = async (p) => (p && existsSync(path.resolve(p)) ? readFile(path.resolve(p), 'utf8') : null);
-  const oldBase = { md: await readIf(opt.out), html: await readIf(opt['proto-out']) };
-  let newHtml = oldBase.html;
-  // 原型：增量原型按画面合并进主规范原型；完整原型或主规范尚无原型时整份写入。写入后需用 build-view-spec.mjs --spec/--proto 按合并后的规范重新构建
-  if (opt['proto-out']) {
-    const protoIn = path.join(unitDir, 'prototype.html');
-    if (!existsSync(protoIn)) report({ ...r, ok: false, errors: [{ code: 'FILE_MISSING', where: protoIn, message: '文件不存在', fix: '页面单元必须有 prototype.html；服务单元不要传 --proto-out' }] }, 1);
-    const baseProto = basePath ? baseProtoPath(basePath) : '';
-    let html = await readFile(protoIn, 'utf8');
-    if (baseProto && existsSync(baseProto)) {
-      const m = mergePrototype(await readFile(baseProto, 'utf8'), html, result.md);
-      if (!m.ok) report({ ...r, ok: false, errors: [{ code: 'PROTO_SCENE_MISSING', where: protoIn, message: `基准原型和增量原型中都没有画面：${m.missing.join('、') || '#scenes 容器'}`, fix: '在增量原型中补画这些画面，或在增量规范「状态画面」表中删除它们' }] }, 1);
-      html = m.html;
-    }
-    await mkdir(path.dirname(path.resolve(opt['proto-out'])), { recursive: true });
-    await writeFile(path.resolve(opt['proto-out']), html);
-    r.protoOut = path.resolve(opt['proto-out']);
-    newHtml = html;
-  }
-  if (opt.out) {
-    await mkdir(path.dirname(path.resolve(opt.out)), { recursive: true });
-    await writeFile(path.resolve(opt.out), md);
-    r.written = true;
-    r.out = path.resolve(opt.out);
-    r.staleDeltas = [];
-    if (oldBase.md !== null)
-      for (const d of await activeDeltas(r.out, path.basename(unitDir), unitDir)) {
-        const items = staleDelta(oldBase, { md, html: newHtml }, d);
-        if (items.length) r.staleDeltas.push({ change: d.change, dir: d.dir, items });
-      }
-  } else r.md = md;
-  report(r, 0);
+  if (!result.ok) report({ ok: false, unit: path.basename(unitDir), mode: 'delta', base: basePath, stats: result.stats, errors: result.errors }, 1);
+  report({ ok: true, unit: path.basename(unitDir), mode: isDeltaSpec ? 'delta' : 'full', base: basePath, stats: result.stats, errors: [], md: result.md }, 0);
 }

@@ -18,11 +18,11 @@
 
 ## {{unit-id-1}}
 
-<!-- 功能清单取自 proposal.md（第五章 5.1 中映射到本单元的能力），关键业务规则取自 proposal.md 中本单元引用的 CAP-x/BR-xx；「来源」列指向引入该功能的变更中的 spec.md（增量规范即该次变更的改动范围），完整规范见「当前规范」 -->
+<!-- 功能清单取自 proposal.md（第五章 5.1 中映射到本单元的能力），关键业务规则取自 proposal.md 中本单元引用的 CAP-x/BR-xx；「来源」列指向引入该功能的变更中的 spec.md（增量规范即该次变更的改动范围），完整规范见「主规范」 -->
 
 **概述**：{{one-line-summary}}
 
-**当前规范**：[units/{{unit-id}}/spec.md](units/{{unit-id}}/spec.md)
+**主规范**：[units/{{unit-id}}/spec.md](units/{{unit-id}}/spec.md)
 
 **核心功能**：
 

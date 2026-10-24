@@ -24,7 +24,7 @@ description: |
 4. **单处定义**：`proposal.md` 已定义的业务规则（`CAP-x/BR-xx`）、状态流转与范围边界，`spec.md` 必须只写编号引用，禁止重抄，禁止重编本地 `BR-xx`。页面规范的逻辑只写在 `spec.md`，`prototype.html` 只画界面
 5. **跨单元命名严格一致**：共享实体名、字段英文名、状态枚举英文标识，必须与 `proposal.md`（第三章「核心业务状态与规则」、5.3「数据实体概要」）及同批其他单元逐字一致
 6. **原型画面高保真**：`prototype.html` 的画面必须与生产环境设计质量一致，样式必须只引用视觉依据提供的类名（详见 `references/view-spec-guide.md`「视觉依据规范」节）
-7. **已上线单元只写增量**：主规范 `openspec/specs/features/{module}/units/{unit-id}/spec.md` 已存在时，该单元的 `spec.md` 必须只写相对它的差异（详见 `references/delta-spec.md`）。整份重写会让评审者找不到改动，还会丢掉基准中指向旧 `proposal.md` 的规则引用
+7. **已上线单元只写增量**：主规范 `openspec/specs/features/{module}/units/{unit-id}/spec.md` 已存在时，该单元的 `spec.md` 必须只写相对它的差异（详见 `references/delta-spec-guide.md`）。整份重写会让评审者找不到改动，还会丢掉基准中指向旧 `proposal.md` 的规则引用
 
 ---
 
@@ -48,7 +48,7 @@ ls -d openspec/specs/features/*/units/*/ 2>/dev/null   # 已上线的实现单�
 |:---|:---|
 | `proposal.md` 与同批变更 | 当前变更的 `proposal.md` + 同批已产出的关联单元 `spec.md` |
 | 迭代已有功能模块 | 该模块的 `requirement.md`、`feature-arch.md`、`api.md`/`ipc.md` |
-| 已有基准的实现单元 | 基准 `units/{unit-id}/spec.md`；`view` 单元另读 `prototypes/{unit-id}.html` |
+| 已有基准的实现单元 | 基准 `units/{unit-id}/spec.md`；`view` 单元另读 `units/{unit-id}/{unit-id}.html` |
 | 共享实体与状态流转 | 当前变更或相关模块的 `data-model.md` |
 | 全局架构与技术边界 | `openspec/specs/architecture/` 下的 `project/project-arch-spec.md`、`system/system-arch-spec.md` |
 | 已有踩坑记录 | `openspec/specs/knowledge/` 下相关主题文档 |
@@ -59,9 +59,9 @@ ls -d openspec/specs/features/*/units/*/ 2>/dev/null   # 已上线的实现单�
 | 参考文件 | 加载时机与职责 |
 |:---|:---|
 | `references/{type}-spec-guide.md` | 设计或修改该类型单元时必读：输出模板、编号规则、「设计步骤」与「自检清单」 |
-| `agents/{type}-reviewer.md` | 步骤 4 派发该类型单元的审核子代理 |
+| `agents/{type}-spec-reviewer.md` | 步骤 4 派发该类型单元的审核子代理 |
 | `agents/prototype-reviewer.md` | 步骤 6 为 `view` 单元派发原型审核与修改子代理 |
-| `references/delta-spec.md` | 实现单元已有基准（核心约束 7）时必读（含章节标记、表格逐行合并、规则引用与合并校验） |
+| `references/delta-spec-guide.md` | 实现单元已有基准（核心约束 7）时必读（含章节标记、表格逐行合并、规则引用与合并校验） |
 | `references/design-principles.md` | 绘制页面画面且无 `.pen` 画板、`ux-architect` 不可用时的降级参考 |
 | `references/openspec-workflow-integration.md` | 集成 OpenSpec 工作流时读取路径约定与上下游技能关联 |
 
@@ -113,7 +113,7 @@ SCRIPTS=<本技能目录>/scripts                  # 本技能目录即 SKILL.md
 
 ### 2.4 增量规范
 
-已有基准的单元按核心约束 7 写增量，编写时以基准为完整上下文核对一致性，用 `$SCRIPTS/merge-spec.mjs` 校验合并结果（`view` 单元由构建脚本自动合并）。`view` 单元的 `prototype.html` 只画本次新增和改动的画面，改动的画面从 `prototypes/{unit-id}.html` 复制后修改（详见 `references/delta-spec.md`「增量原型」节）。
+已有基准的单元按核心约束 7 写增量，编写时以基准为完整上下文核对一致性，用 `$SCRIPTS/merge-spec.mjs` 校验合并结果（`view` 单元由构建脚本自动合并）。`view` 单元的 `prototype.html` 只画本次新增和改动的画面，改动的画面从 `units/{unit-id}/{unit-id}.html` 复制后修改（详见 `references/delta-spec-guide.md`「增量原型」节）。
 
 ### 2.5 按类型设计
 
@@ -150,7 +150,7 @@ SCRIPTS=<本技能目录>/scripts                  # 本技能目录即 SKILL.md
 
 **派发规则：**
 
-- 按实现单元类型派发 `agents/{type}-reviewer.md`
+- 按实现单元类型派发 `agents/{type}-spec-reviewer.md`
 - 按该文件第 1～3 节准备输入与验收；提交给子代理的任务只包含第 4 节 `prompt` 代码块内的文本
 - 多个文档时并行派发，一个文档一个子代理
 - 替换占位符：`[SPEC_FILE_PATH]` → 真实文档路径，`[IMPLEMENTATION_UNIT_ID]` → 具体实现单元 ID，`[COMPARABLE_PATHS]` → 同一变更目录下 `proposal.md` 与同批其他单元 `spec.md` 的路径清单

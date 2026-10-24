@@ -13,7 +13,7 @@
 | 系统架构文档 | `{架构规范目录}/system/system-arch-spec.md` |
 | 功能模块目录 | `openspec/specs/features/{module}/`（module 使用语义化 kebab-case，如 `project-management`、`video-export`） |
 | 功能模块文件 | `{功能模块目录}/requirement.md`、`feature-arch.md`、`ipc.md`/`api.md`、`data-model.md` |
-| 实现单元当前规范 | `{功能模块目录}/units/{unit-id}/spec.md`（已上线单元的完整规范，增量规范的基准）；`view` 单元原型在 `{功能模块目录}/prototypes/{unit-id}.html` |
+| 实现单元当前规范 | `{功能模块目录}/units/{unit-id}/spec.md`（已上线单元的完整规范，增量规范的基准）；`view` 单元原型在 `{功能模块目录}/units/{unit-id}/{unit-id}.html` |
 | 功能索引 | `openspec/specs/features/feature-index.md` |
 | 变更规范目录 | `openspec/changes/{PR-name}/specs/{unit-id}/spec.md`（unit-id 格式：`{domain}-{dev-type}-{feature}`）；`view` 单元另有同目录的 `prototype.html` |
 | 变更日志目录 | `openspec/specs/changelog/PR-change/` |
@@ -30,6 +30,6 @@
 | **下游** | `pmcoder-write-api` | 输入：页面规范「操作与时序」章、服务规范 + 数据模型；输出：接口规约 |
 | **下游** | `pmcoder-write-testcase` | 输入：页面规范与服务规范；输出：测试用例规约 |
 | **下游** | `pmcoder-write-plans` | 输入：规范文档集；输出：实现计划/任务清单 |
-| **下游** | `openspec-archive-change` | 输入：`spec.md` 与 `prototype.html`；输出：用 `scripts/merge-spec.mjs` 合并进 `units/{unit-id}/spec.md`，同步模块文件与 `ui-wireframe.md` 原型索引 |
+| **下游** | `openspec-archive-change` | 输入：`spec.md` 与 `prototype.html`；输出：主规范 `units/{unit-id}/` 下的规范与原型 |
 
 下游技能读到标题以「（增量）」结尾的 `spec.md` 时，运行 `node <本技能目录>/scripts/merge-spec.mjs <实现单元目录>` 取得合并后的完整规范作为上下文；增量本身就是本次变更的范围。
