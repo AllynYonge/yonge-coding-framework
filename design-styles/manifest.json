@@ -1,0 +1,10 @@
+{
+  "active": "edit-suite",
+  "styles": [
+    {
+      "slug": "edit-suite",
+      "name": "剪辑台",
+      "usage": "design-styles/edit-suite/USAGE.md"
+    }
+  ]
+}

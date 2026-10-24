@@ -1,0 +1,1304 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>剪辑台 edit-suite · 设计风格</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../build/tokens.css">
+<style>
+[hidden] { display: none !important; }
+*, *::before, *::after { box-sizing: border-box; }
+html.gray { filter: grayscale(1); }
+body {
+  margin: 0;
+  background: var(--ds-color-bg);
+  color: var(--ds-color-text);
+  font-family: var(--ds-font-body);
+  font-size: var(--ds-font-size-md);
+  line-height: var(--ds-line-height-body);
+  font-weight: var(--ds-font-weight-regular);
+}
+button, input, select { font: inherit; color: inherit; }
+.mono { font-family: var(--ds-font-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ds-color-text-muted); }
+.icon { width: var(--ds-size-icon); height: var(--ds-size-icon); flex: none; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.caps { font-size: var(--ds-font-size-xs); font-weight: var(--ds-font-weight-medium); letter-spacing: var(--ds-letter-spacing-caps); text-transform: uppercase; color: var(--ds-color-text-muted); }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* ---------- 展示页外框 ---------- */
+.page-head { display: flex; align-items: center; gap: var(--ds-space-4); padding: var(--ds-space-4) var(--ds-space-8); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border); background: var(--ds-color-surface); }
+.page-head h1 { margin: 0; font-family: var(--ds-font-heading); font-size: var(--ds-font-size-xl); font-weight: var(--ds-font-weight-bold); line-height: var(--ds-line-height-tight); }
+.page-head p { margin: 0; flex: 1; }
+.page-section { padding: var(--ds-space-8); }
+.page-section > h2 { margin: 0 0 var(--ds-space-2); font-family: var(--ds-font-heading); font-size: var(--ds-font-size-2xl); font-weight: var(--ds-font-weight-bold); line-height: var(--ds-line-height-tight); }
+.page-section > p { margin: 0 0 var(--ds-space-6); max-width: 72ch; }
+.flow { margin-bottom: var(--ds-space-8); }
+.flow-head { display: flex; align-items: baseline; gap: var(--ds-space-4); margin-bottom: var(--ds-space-3); }
+.flow-head h3 { margin: 0; font-size: var(--ds-font-size-lg); font-weight: var(--ds-font-weight-bold); }
+.flow-steps { margin: 0 0 var(--ds-space-3); padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--ds-space-2) var(--ds-space-4); color: var(--ds-color-text-muted); font-size: var(--ds-font-size-sm); }
+.flow-steps li::before { content: counter(step) " "; counter-increment: step; font-family: var(--ds-font-mono); color: var(--ds-color-text); }
+.flow-steps { counter-reset: step; }
+.flow-tools { display: flex; gap: var(--ds-space-2); margin-left: auto; }
+.frame-scroll { overflow-x: auto; border: var(--ds-border-width-thin) solid var(--ds-color-border); border-radius: var(--ds-radius-md); }
+.frame-title { margin: 0 0 var(--ds-space-3); font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); }
+
+/* ---------- 按钮 ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-2);
+  height: var(--ds-size-control); padding: 0 var(--ds-space-3);
+  border: var(--ds-border-width-thin) solid transparent; border-radius: var(--ds-radius-sm);
+  background: transparent; color: var(--ds-color-text);
+  font-size: var(--ds-font-size-md); font-weight: var(--ds-font-weight-medium); white-space: nowrap; cursor: pointer;
+  transition: background-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard), color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard), border-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard);
+}
+.btn:hover { background: var(--ds-color-surface-hover); }
+.btn:active { background: var(--ds-color-segment); }
+.btn:focus-visible, .slot-row:focus-visible, .seg:focus-visible, .field input:focus-visible, .field select:focus-visible, .name-input:focus-visible, .link:focus-visible, .icon-btn:focus-visible, .chip-btn:focus-visible {
+  outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); outline-offset: var(--ds-border-width-thin);
+}
+.btn:disabled, .icon-btn:disabled { color: var(--ds-color-border-strong); background: transparent; cursor: not-allowed; }
+.btn-secondary { border-color: var(--ds-color-border); background: var(--ds-color-surface-alt); }
+.btn-secondary:hover { background: var(--ds-color-surface-hover); border-color: var(--ds-color-border-strong); }
+.btn-secondary:active { background: var(--ds-color-segment); }
+.btn-secondary:disabled { border-color: var(--ds-color-border); background: var(--ds-color-surface); }
+.btn-primary { background: var(--ds-color-accent); color: var(--ds-color-text-on-accent); font-weight: var(--ds-font-weight-bold); }
+.btn-primary:hover { background: var(--ds-color-accent-hover); }
+.btn-primary:active { background: var(--ds-color-accent); color: var(--ds-color-text-on-accent); box-shadow: inset 0 0 0 var(--ds-border-width-thick) var(--ds-color-text-on-accent); }
+.btn-primary:disabled { background: var(--ds-color-surface-alt); color: var(--ds-color-text-muted); }
+.btn-primary[aria-busy="true"] { cursor: progress; }
+.btn-danger { background: var(--ds-color-danger); color: var(--ds-color-text-on-accent); font-weight: var(--ds-font-weight-bold); }
+.btn-danger:hover { background: var(--ds-color-danger); color: var(--ds-color-surface-sunken); }
+.btn-danger:active { box-shadow: inset 0 0 0 var(--ds-border-width-thick) var(--ds-color-text-on-accent); }
+.btn-block { width: 100%; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: var(--ds-size-control); height: var(--ds-size-control);
+  border: 0; border-radius: var(--ds-radius-sm); background: transparent; color: var(--ds-color-text-muted); cursor: pointer;
+  transition: background-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard), color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard);
+}
+.icon-btn:hover { background: var(--ds-color-surface-hover); color: var(--ds-color-text); }
+.icon-btn:active { background: var(--ds-color-segment); color: var(--ds-color-text); }
+.link { border: 0; padding: 0; background: none; color: var(--ds-color-accent); font-size: var(--ds-font-size-sm); font-weight: var(--ds-font-weight-medium); cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: var(--ds-space-1); transition: text-decoration-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard); }
+.link:hover { color: var(--ds-color-accent-hover); text-decoration-color: currentColor; }
+.link:active { color: var(--ds-color-text); }
+.link:disabled { color: var(--ds-color-border-strong); cursor: not-allowed; text-decoration: none; }
+.chip-btn { border: var(--ds-border-width-thin) solid var(--ds-color-border); border-radius: var(--ds-radius-sm); background: var(--ds-color-surface); color: var(--ds-color-text-muted); font-size: var(--ds-font-size-sm); padding: 0 var(--ds-space-2); height: var(--ds-size-control); cursor: pointer; }
+.chip-btn:hover { color: var(--ds-color-text); border-color: var(--ds-color-border-strong); }
+.chip-btn:active { background: var(--ds-color-surface-alt); }
+.chip-btn[aria-pressed="true"] { color: var(--ds-color-text); border-color: var(--ds-color-accent); }
+kbd { font-family: var(--ds-font-mono); font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); border: var(--ds-border-width-thin) solid var(--ds-color-border); border-radius: var(--ds-radius-sm); padding: 0 var(--ds-space-1); background: var(--ds-color-surface-sunken); }
+
+/* ---------- 编辑器外壳：多窗格并列工作台 ---------- */
+.editor {
+  display: grid; grid-template-rows: var(--ds-size-topbar) minmax(0, 1fr) var(--ds-size-statusbar);
+  background: var(--ds-color-bg); color: var(--ds-color-text); overflow: hidden;
+}
+.editor[data-layout="full"] { width: 1728px; height: 1000px; }
+.editor[data-layout="export"] { width: 100%; min-width: 1360px; height: 680px; }
+.editor[data-layout="reorder"] { width: 100%; min-width: 1040px; height: 600px; }
+.editor-body { display: grid; min-height: 0; gap: var(--ds-border-width-thin); background: var(--ds-color-surface-sunken); }
+.editor[data-layout="full"] .editor-body, .editor[data-layout="export"] .editor-body { grid-template-columns: var(--ds-size-sidebar) minmax(0, 1fr) var(--ds-size-inspector); }
+.editor[data-layout="reorder"] .editor-body { grid-template-columns: var(--ds-size-sidebar) minmax(0, 1fr); }
+
+.topbar { display: flex; align-items: center; gap: var(--ds-space-3); padding: 0 var(--ds-space-3); background: var(--ds-color-surface); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-surface-sunken); min-width: 0; }
+.topbar .project-name { font-family: var(--ds-font-heading); font-size: var(--ds-font-size-lg); font-weight: var(--ds-font-weight-bold); line-height: var(--ds-line-height-tight); }
+.topbar .sep { width: var(--ds-border-width-thin); height: var(--ds-space-5); background: var(--ds-color-border); flex: none; }
+.topbar .spacer { flex: 1; }
+.topbar .hints { display: flex; align-items: center; gap: var(--ds-space-3); font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); }
+.status-tag { display: inline-flex; align-items: center; gap: var(--ds-space-1); font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); white-space: nowrap; }
+.status-tag[data-status="RENDERING"] { color: var(--ds-color-accent); }
+.status-tag[data-status="EXPORTED"] { color: var(--ds-color-success); }
+.status-tag[data-status="RENDER_FAILED"] { color: var(--ds-color-danger); }
+
+.pane { background: var(--ds-color-surface); min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.pane-head { display: flex; align-items: center; gap: var(--ds-space-2); height: var(--ds-size-row); padding: 0 var(--ds-space-3); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border); flex: none; }
+.pane-head .caps { flex: 1; }
+.pane-body { overflow: auto; flex: 1; min-height: 0; }
+.pane-foot { padding: var(--ds-space-2) var(--ds-space-3); border-top: var(--ds-border-width-thin) solid var(--ds-color-border); flex: none; }
+
+/* ---------- 卡槽列表 ---------- */
+.slot-list { list-style: none; margin: 0; padding: var(--ds-space-1) 0; }
+.slot-item { position: relative; }
+.slot-item.drop-before::before { content: ""; position: absolute; left: var(--ds-space-2); right: var(--ds-space-2); top: 0; height: var(--ds-border-width-thick); background: var(--ds-color-accent); }
+.slot-row {
+  position: relative; width: 100%; display: grid; grid-template-columns: var(--ds-space-4) var(--ds-space-6) minmax(0, 1fr) auto; align-items: center; gap: var(--ds-space-2);
+  min-height: calc(var(--ds-size-row) + var(--ds-space-3)); padding: var(--ds-space-1) var(--ds-space-3) var(--ds-space-1) var(--ds-space-2);
+  border: 0; background: transparent; text-align: left; cursor: pointer;
+  transition: background-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard);
+}
+.slot-row:hover { background: var(--ds-color-surface-hover); }
+.slot-row:active { background: var(--ds-color-segment); }
+.slot-row[aria-current="true"] { background: var(--ds-color-surface-alt); }
+.slot-row[aria-current="true"]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--ds-border-width-thick); background: var(--ds-color-accent); }
+.slot-row:disabled { cursor: default; }
+.slot-row:disabled:hover { background: transparent; }
+.slot-row[aria-current="true"]:disabled:hover { background: var(--ds-color-surface-alt); }
+.slot-row .grip { color: var(--ds-color-border-strong); display: grid; place-items: center; cursor: grab; }
+.slot-row .idx { font-family: var(--ds-font-mono); font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); }
+.slot-row .name { font-weight: var(--ds-font-weight-medium); }
+.slot-row .meta { display: flex; gap: var(--ds-space-2); font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); }
+.slot-row .meta .warn { color: var(--ds-color-warning); display: inline-flex; align-items: center; gap: var(--ds-space-1); }
+.slot-row .meta .bad { color: var(--ds-color-danger); display: inline-flex; align-items: center; gap: var(--ds-space-1); }
+.slot-row .meta .icon { width: var(--ds-space-3); height: var(--ds-space-3); }
+.slot-row .dur { font-family: var(--ds-font-mono); font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); }
+.slot-row .text { min-width: 0; display: grid; }
+.slot-actions { position: absolute; right: var(--ds-space-2); top: 50%; transform: translateY(-50%); display: flex; gap: 0; background: var(--ds-color-surface-hover); border-radius: var(--ds-radius-sm); opacity: 0; pointer-events: none; }
+.slot-item:hover .slot-actions, .slot-item:focus-within .slot-actions { opacity: 1; pointer-events: auto; }
+.slot-item:hover .slot-row .dur, .slot-item:focus-within .slot-row .dur { visibility: hidden; }
+.editor[data-locked="true"] .slot-actions { display: none !important; }
+.editor[data-locked="true"] .slot-item .slot-row .dur { visibility: visible !important; }
+.slot-sum { display: flex; justify-content: space-between; font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); padding: var(--ds-space-2) var(--ds-space-3) 0; }
+
+/* ---------- 标志性组件：时长标尺 ---------- */
+.ruler { padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-2); background: var(--ds-color-surface); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border); }
+.ruler-head { display: flex; align-items: baseline; gap: var(--ds-space-3); margin-bottom: var(--ds-space-2); }
+.ruler-head .total { margin-left: auto; font-family: var(--ds-font-mono); font-size: var(--ds-font-size-lg); font-weight: var(--ds-font-weight-medium); }
+.ticks { position: relative; height: var(--ds-space-4); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border); }
+.tick { position: absolute; bottom: 0; height: var(--ds-space-1); border-left: var(--ds-border-width-thin) solid var(--ds-color-border-strong); }
+.tick.major { height: var(--ds-space-2); }
+.tick span { position: absolute; bottom: var(--ds-space-2); left: var(--ds-space-1); font-family: var(--ds-font-mono); font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); white-space: nowrap; }
+.track { display: flex; gap: var(--ds-border-width-thin); height: var(--ds-size-ruler); margin-top: var(--ds-space-1); }
+.seg {
+  position: relative; min-width: var(--ds-space-8); display: flex; flex-direction: column; justify-content: center; padding: 0 var(--ds-space-2);
+  border: 0; border-radius: var(--ds-radius-sm); background: var(--ds-color-segment); text-align: left; cursor: pointer; overflow: hidden;
+  transition: background-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard);
+}
+.seg:nth-child(even) { background: var(--ds-color-segment-alt); }
+.seg:hover { box-shadow: inset 0 0 0 var(--ds-border-width-thin) var(--ds-color-border-strong); }
+.seg[aria-current="true"]:hover { box-shadow: inset 0 var(--ds-border-width-thick) 0 var(--ds-color-accent), inset 0 0 0 var(--ds-border-width-thin) var(--ds-color-border-strong); }
+.seg:active { background: var(--ds-color-surface-alt); }
+.seg[aria-current="true"] { box-shadow: inset 0 var(--ds-border-width-thick) 0 var(--ds-color-accent); }
+.seg[data-state="EMPTY"] { background: transparent; outline: var(--ds-border-width-thin) dashed var(--ds-color-border-strong); outline-offset: calc(var(--ds-border-width-thin) * -1); }
+.seg[data-state="PARTIAL_INVALID"]::after, .seg[data-state="ALL_INVALID"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--ds-border-width-thick); background: var(--ds-color-danger); }
+.seg .seg-name { font-size: var(--ds-font-size-xs); font-weight: var(--ds-font-weight-medium); }
+.seg .seg-dur { font-family: var(--ds-font-mono); font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); }
+.seg:disabled { cursor: default; }
+
+/* ---------- 工作区 ---------- */
+.workspace { background: var(--ds-color-bg); }
+.slot-head { display: flex; align-items: center; gap: var(--ds-space-3); padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-3); }
+.slot-head .idx { font-family: var(--ds-font-mono); color: var(--ds-color-text-muted); font-size: var(--ds-font-size-lg); }
+.name-input { flex: 1; min-width: 0; height: var(--ds-size-control); padding: 0 var(--ds-space-2); margin-left: calc(var(--ds-space-2) * -1); border: var(--ds-border-width-thin) solid transparent; border-radius: var(--ds-radius-sm); background: transparent; font-family: var(--ds-font-heading); font-size: var(--ds-font-size-xl); font-weight: var(--ds-font-weight-bold); }
+.name-input:hover { border-color: var(--ds-color-border); }
+.name-input:disabled { color: var(--ds-color-text); border-color: transparent; }
+.slot-meta { padding: 0 var(--ds-space-4) var(--ds-space-3); display: flex; gap: var(--ds-space-4); font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); }
+.clipbar { display: flex; gap: var(--ds-border-width-thin); height: var(--ds-space-2); margin: 0 var(--ds-space-4) var(--ds-space-3); }
+.clipbar span { background: var(--ds-color-segment-alt); border-radius: var(--ds-radius-sm); }
+.clipbar span:nth-child(even) { background: var(--ds-color-segment); }
+.clipbar span[data-bad="true"] { background: var(--ds-color-danger); }
+.lock-banner { display: flex; align-items: center; gap: var(--ds-space-2); margin: 0 var(--ds-space-4) var(--ds-space-3); padding: var(--ds-space-2) var(--ds-space-3); border-left: var(--ds-border-width-thick) solid var(--ds-color-accent); background: var(--ds-color-surface); font-size: var(--ds-font-size-sm); }
+
+table.clips { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.clips th { height: var(--ds-size-row); padding: 0 var(--ds-space-2); text-align: left; font-weight: var(--ds-font-weight-medium); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border); }
+.clips td { height: var(--ds-size-row); padding: 0 var(--ds-space-2); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border); }
+.clips tbody tr { transition: background-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard); }
+.clips tbody tr:hover { background: var(--ds-color-surface); }
+.clips td:first-child, .clips th:first-child { padding-left: var(--ds-space-4); }
+.clips td:last-child, .clips th:last-child { padding-right: var(--ds-space-3); }
+.clips .num, .clips .dur, .clips .res { font-family: var(--ds-font-mono); font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); }
+.clips .dur { text-align: right; color: var(--ds-color-text); }
+.clips .file { display: flex; align-items: center; gap: var(--ds-space-2); min-width: 0; }
+.clips .file .icon { color: var(--ds-color-text-muted); }
+.clips tr[data-bad="true"] .file .icon { color: var(--ds-color-danger); }
+.clips tr[data-bad="true"] .fname { color: var(--ds-color-text-muted); text-decoration: line-through; text-decoration-color: var(--ds-color-border-strong); }
+.clips .problem { display: inline-flex; align-items: center; gap: var(--ds-space-1); color: var(--ds-color-danger); font-size: var(--ds-font-size-sm); white-space: nowrap; }
+.clips .ops { display: flex; justify-content: flex-end; gap: var(--ds-space-2); align-items: center; }
+.clips .row-tools { display: flex; opacity: 0; transition: opacity var(--ds-motion-duration-fast) var(--ds-motion-ease-standard); }
+.clips tr:hover .row-tools, .clips tr:focus-within .row-tools { opacity: 1; }
+.empty-state { margin: var(--ds-space-6) var(--ds-space-4); padding: var(--ds-space-6); border: var(--ds-border-width-thin) dashed var(--ds-color-border-strong); border-radius: var(--ds-radius-md); display: grid; justify-items: start; gap: var(--ds-space-3); }
+.empty-state h4 { margin: 0; font-size: var(--ds-font-size-lg); font-weight: var(--ds-font-weight-bold); }
+.empty-state p { margin: 0; color: var(--ds-color-text-muted); max-width: 52ch; }
+.ws-foot { display: flex; align-items: center; gap: var(--ds-space-3); padding: var(--ds-space-3) var(--ds-space-4); }
+
+/* ---------- 检查器：导出 ---------- */
+.inspector .group { padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-4); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border); display: grid; gap: var(--ds-space-3); }
+.field { display: grid; gap: var(--ds-space-1); }
+.field label, .field .label { font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); }
+.field input, .field select {
+  height: var(--ds-size-control); padding: 0 var(--ds-space-2); min-width: 0; width: 100%;
+  border: var(--ds-border-width-thin) solid var(--ds-color-border); border-radius: var(--ds-radius-sm); background: var(--ds-color-surface-sunken);
+  transition: border-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard);
+}
+.field input:hover, .field select:hover { border-color: var(--ds-color-border-strong); }
+.field input::placeholder, .field textarea::placeholder { color: var(--ds-color-text-muted); }
+.progress-meta { font-family: var(--ds-font-mono); font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); }
+.field input:disabled, .field select:disabled { color: var(--ds-color-text-muted); border-color: var(--ds-color-border); background: var(--ds-color-surface); cursor: not-allowed; }
+.field input[aria-invalid="true"] { border-color: var(--ds-color-danger); }
+.field .err { display: flex; align-items: center; gap: var(--ds-space-1); font-size: var(--ds-font-size-xs); color: var(--ds-color-danger); }
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ds-space-2); }
+.path-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ds-space-2); }
+.readonly { height: var(--ds-size-control); display: flex; align-items: center; padding: 0 var(--ds-space-2); border-radius: var(--ds-radius-sm); background: var(--ds-color-surface-alt); font-family: var(--ds-font-mono); font-size: var(--ds-font-size-sm); }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ds-space-1); }
+.checks li { display: grid; grid-template-columns: var(--ds-size-icon) minmax(0, 1fr) auto; gap: var(--ds-space-2); align-items: start; font-size: var(--ds-font-size-sm); padding: var(--ds-space-1) 0; }
+.checks li[data-level="ok"] .icon { color: var(--ds-color-success); }
+.checks li[data-level="warn"] .icon { color: var(--ds-color-warning); }
+.checks li[data-level="bad"] .icon { color: var(--ds-color-danger); }
+.export-note { margin: 0; font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); }
+.progress { display: grid; gap: var(--ds-space-2); }
+.progress-top { display: flex; justify-content: space-between; align-items: baseline; }
+.progress-top .pct { font-family: var(--ds-font-mono); font-size: var(--ds-font-size-xl); font-weight: var(--ds-font-weight-medium); }
+.bar { height: var(--ds-space-1); background: var(--ds-color-surface-sunken); border-radius: var(--ds-radius-sm); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--ds-color-accent); transition: width var(--ds-motion-duration-normal) var(--ds-motion-ease-standard); }
+.result { display: grid; gap: var(--ds-space-2); padding: var(--ds-space-3); border-left: var(--ds-border-width-thick) solid var(--ds-color-success); background: var(--ds-color-surface-alt); }
+.result[data-kind="failed"] { border-left-color: var(--ds-color-danger); }
+.result .title { display: flex; align-items: center; gap: var(--ds-space-2); font-weight: var(--ds-font-weight-bold); }
+.result[data-kind="done"] .title .icon { color: var(--ds-color-success); }
+.result[data-kind="failed"] .title .icon { color: var(--ds-color-danger); }
+.result p { margin: 0; font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); overflow-wrap: anywhere; }
+.result .actions { display: flex; gap: var(--ds-space-2); }
+
+/* ---------- 状态栏 ---------- */
+.statusbar { display: flex; align-items: center; gap: var(--ds-space-4); padding: 0 var(--ds-space-3); background: var(--ds-color-surface); border-top: var(--ds-border-width-thin) solid var(--ds-color-surface-sunken); font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); min-width: 0; }
+.statusbar .msg { flex: 1; display: flex; align-items: center; gap: var(--ds-space-2); min-width: 0; }
+.statusbar .msg[data-kind="ok"] { color: var(--ds-color-text); }
+.statusbar .msg[data-kind="ok"] .icon { color: var(--ds-color-success); }
+.statusbar .msg[data-kind="bad"] { color: var(--ds-color-danger); }
+.statusbar .msg .icon { width: var(--ds-space-3); height: var(--ds-space-3); }
+.statusbar .facts { font-family: var(--ds-font-mono); white-space: nowrap; }
+
+/* ---------- 弹窗 ---------- */
+dialog.confirm { width: 440px; max-width: calc(100vw - var(--ds-space-8)); padding: 0; border: var(--ds-border-width-thin) solid var(--ds-color-border); border-radius: var(--ds-radius-lg); background: var(--ds-color-surface-alt); color: var(--ds-color-text); box-shadow: var(--ds-shadow-md); }
+dialog.confirm::backdrop { background: var(--ds-color-scrim); }
+dialog.confirm .body { padding: var(--ds-space-5); display: grid; gap: var(--ds-space-3); }
+dialog.confirm h2 { margin: 0; font-size: var(--ds-font-size-lg); font-weight: var(--ds-font-weight-bold); line-height: var(--ds-line-height-tight); }
+dialog.confirm p { margin: 0; color: var(--ds-color-text-muted); }
+dialog.confirm .foot { display: flex; justify-content: flex-end; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-5); border-top: var(--ds-border-width-thin) solid var(--ds-color-border); }
+
+/* ---------- 展示页：导航、Overview、Components、Cases、Frameworks ---------- */
+.page-nav { display: flex; gap: var(--ds-space-4); }
+.page-nav a { color: var(--ds-color-text-muted); font-size: var(--ds-font-size-sm); text-decoration: none; }
+.page-nav a:hover { color: var(--ds-color-text); }
+.page-nav a:focus-visible { outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); outline-offset: var(--ds-border-width-thin); }
+.board { margin-bottom: var(--ds-space-6); border: var(--ds-border-width-thin) solid var(--ds-color-border); border-radius: var(--ds-radius-lg); background: var(--ds-color-surface); }
+.board > h3 { margin: 0; padding: var(--ds-space-3) var(--ds-space-4); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border); font-size: var(--ds-font-size-lg); font-weight: var(--ds-font-weight-bold); }
+.board > h3 .mono { color: var(--ds-color-text-muted); margin-right: var(--ds-space-2); }
+.board-body { padding: var(--ds-space-4); display: grid; gap: var(--ds-space-6); }
+.spec h4 { margin: 0 0 var(--ds-space-3); font-size: var(--ds-font-size-md); font-weight: var(--ds-font-weight-bold); }
+.spec h4 span { font-weight: var(--ds-font-weight-regular); color: var(--ds-color-text-muted); margin-left: var(--ds-space-2); font-size: var(--ds-font-size-sm); }
+.states { display: flex; flex-wrap: wrap; gap: var(--ds-space-4) var(--ds-space-5); align-items: flex-end; }
+.state { display: grid; gap: var(--ds-space-1); justify-items: start; }
+.state > .card { width: 100%; }
+.state > small { font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); font-family: var(--ds-font-mono); }
+.live { margin-top: var(--ds-space-3); padding-top: var(--ds-space-3); border-top: var(--ds-border-width-thin) dashed var(--ds-color-border); display: flex; flex-wrap: wrap; gap: var(--ds-space-3); align-items: center; }
+.live > small { font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: var(--ds-space-2); }
+.swatch { display: grid; grid-template-rows: 56px auto; border-radius: var(--ds-radius-md); overflow: hidden; border: var(--ds-border-width-thin) solid var(--ds-color-border); }
+.swatch > i { display: block; }
+.swatch > span { display: grid; gap: 0; padding: var(--ds-space-2); font-size: var(--ds-font-size-xs); background: var(--ds-color-surface); }
+.swatch code { font-family: var(--ds-font-mono); color: var(--ds-color-text); }
+.type-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--ds-space-4); align-items: baseline; padding: var(--ds-space-2) 0; border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border); }
+.type-row code { font-family: var(--ds-font-mono); font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); }
+.scale { display: flex; gap: var(--ds-space-4); align-items: flex-end; flex-wrap: wrap; }
+.scale > div { display: grid; gap: var(--ds-space-1); justify-items: center; font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); font-family: var(--ds-font-mono); }
+.scale .box { width: 56px; height: 56px; background: var(--ds-color-surface-alt); border: var(--ds-border-width-thin) solid var(--ds-color-border-strong); }
+.scale .bar-s { height: var(--ds-space-4); background: var(--ds-color-segment-alt); }
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ds-space-6); }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-space-6); }
+
+/* 强制状态样张 */
+.btn[data-state="hover"] { background: var(--ds-color-surface-hover); }
+.btn[data-state="active"] { background: var(--ds-color-segment); }
+.btn-secondary[data-state="hover"] { background: var(--ds-color-surface-hover); border-color: var(--ds-color-border-strong); }
+.btn-primary[data-state="hover"] { background: var(--ds-color-accent-hover); }
+.btn-primary[data-state="active"] { background: var(--ds-color-accent); box-shadow: inset 0 0 0 var(--ds-border-width-thick) var(--ds-color-text-on-accent); }
+.btn-danger[data-state="hover"] { color: var(--ds-color-surface-sunken); background: var(--ds-color-danger); }
+.btn-danger[data-state="active"] { background: var(--ds-color-danger); box-shadow: inset 0 0 0 var(--ds-border-width-thick) var(--ds-color-text-on-accent); }
+[data-state="focus"] { outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); outline-offset: var(--ds-border-width-thin); }
+.icon-btn[data-state="hover"] { background: var(--ds-color-surface-hover); color: var(--ds-color-text); }
+.icon-btn[data-state="active"] { background: var(--ds-color-segment); color: var(--ds-color-text); }
+.field input[data-state="hover"], .field textarea[data-state="hover"], .field select[data-state="hover"] { border-color: var(--ds-color-border-strong); }
+.slot-row[data-state="hover"] { background: var(--ds-color-surface-hover); }
+.slot-row[data-state="active"] { background: var(--ds-color-segment); }
+.card[data-state="hover"] { background: var(--ds-color-surface-hover); }
+.card[data-state="active"] { background: var(--ds-color-segment); }
+.tab[data-state="hover"] { color: var(--ds-color-text); background: var(--ds-color-surface-hover); }
+.link[data-state="hover"] { color: var(--ds-color-accent-hover); text-decoration-color: currentColor; }
+.check[data-state="hover"] .box, .seg-ctl button[data-state="hover"], .switch[data-state="hover"] .track { border-color: var(--ds-color-border-strong); }
+
+/* 多行输入 */
+.field textarea { min-height: calc(var(--ds-size-row) * 3); padding: var(--ds-space-2); resize: vertical; border: var(--ds-border-width-thin) solid var(--ds-color-border); border-radius: var(--ds-radius-sm); background: var(--ds-color-surface-sunken); line-height: var(--ds-line-height-body); font: inherit; color: inherit; transition: border-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard); }
+.field textarea:hover { border-color: var(--ds-color-border-strong); }
+.field textarea:focus-visible { outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); outline-offset: var(--ds-border-width-thin); }
+.field textarea:disabled { color: var(--ds-color-text-muted); background: var(--ds-color-surface); cursor: not-allowed; }
+.field textarea[aria-invalid="true"] { border-color: var(--ds-color-danger); }
+.field.w { width: 240px; }
+
+/* 复选框 */
+.check { display: inline-flex; align-items: center; gap: var(--ds-space-2); cursor: pointer; font-size: var(--ds-font-size-md); }
+.check input { position: absolute; opacity: 0; width: 0; height: 0; }
+.check .box { width: 14px; height: 14px; display: grid; place-items: center; border: var(--ds-border-width-thin) solid var(--ds-color-border-strong); border-radius: var(--ds-radius-sm); background: var(--ds-color-surface-sunken); color: transparent; transition: border-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard); }
+.check .box .icon { width: 12px; height: 12px; stroke-width: 2; }
+.check:hover .box { border-color: var(--ds-color-text-muted); }
+.check input:checked + .box { border-color: var(--ds-color-accent); color: var(--ds-color-accent); }
+.check input:focus-visible + .box { outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); outline-offset: var(--ds-border-width-thin); }
+.check input:disabled + .box { border-color: var(--ds-color-border); }
+.check:has(input:disabled) { color: var(--ds-color-border-strong); cursor: not-allowed; }
+
+/* 单选组：分段式 */
+.seg-ctl { display: inline-flex; border: var(--ds-border-width-thin) solid var(--ds-color-border); border-radius: var(--ds-radius-sm); background: var(--ds-color-surface-sunken); }
+.seg-ctl button { height: var(--ds-size-control); padding: 0 var(--ds-space-3); border: 0; border-bottom: var(--ds-border-width-thick) solid transparent; background: transparent; color: var(--ds-color-text-muted); font-size: var(--ds-font-size-sm); cursor: pointer; transition: background-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard), color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard); }
+.seg-ctl button + button { border-left: var(--ds-border-width-thin) solid var(--ds-color-border); }
+.seg-ctl button:hover { color: var(--ds-color-text); background: var(--ds-color-surface); }
+.seg-ctl button:active { background: var(--ds-color-segment); }
+.seg-ctl button[aria-checked="true"] { color: var(--ds-color-text); background: var(--ds-color-surface-hover); border-bottom-color: var(--ds-color-accent); }
+.seg-ctl button:focus-visible { outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); outline-offset: var(--ds-border-width-thin); }
+.seg-ctl button:disabled { color: var(--ds-color-border-strong); cursor: not-allowed; background: transparent; }
+
+/* 开关 */
+.switch { display: inline-flex; align-items: center; gap: var(--ds-space-2); border: 0; padding: 0; background: none; cursor: pointer; font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); }
+.switch .track { width: 28px; height: 16px; border-radius: var(--ds-radius-md); border: var(--ds-border-width-thin) solid var(--ds-color-border-strong); background: var(--ds-color-surface-sunken); position: relative; transition: background-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard); }
+.switch .track::after { content: ""; position: absolute; top: var(--ds-border-width-thick); left: var(--ds-border-width-thick); width: 10px; height: 10px; border-radius: var(--ds-radius-sm); background: var(--ds-color-text-muted); }
+.switch[aria-checked="true"] .track { background: var(--ds-color-accent); border-color: var(--ds-color-accent); }
+.switch[aria-checked="true"] .track::after { left: auto; right: var(--ds-border-width-thick); background: var(--ds-color-text-on-accent); }
+.switch[aria-checked="true"] { color: var(--ds-color-text); }
+.switch:hover { color: var(--ds-color-text); }
+.switch:hover .track { border-color: var(--ds-color-text-muted); }
+.switch:active { color: var(--ds-color-text); background: var(--ds-color-surface-hover); }
+.switch:active .track { background: var(--ds-color-segment); }
+.switch:focus-visible { outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); outline-offset: var(--ds-border-width-thin); }
+.switch:disabled { cursor: not-allowed; color: var(--ds-color-border-strong); }
+.switch:disabled .track { border-color: var(--ds-color-border); }
+
+/* 卡片：工程块 */
+.card { position: relative; display: grid; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-3) var(--ds-space-4); border: 0; border-radius: var(--ds-radius-sm); background: var(--ds-color-surface); text-align: left; cursor: pointer; transition: background-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard); }
+.card.static { cursor: default; }
+.card:not(.static):hover { background: var(--ds-color-surface-hover); }
+.card:not(.static):active { background: var(--ds-color-segment); }
+.card[aria-current="true"]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--ds-border-width-thick); background: var(--ds-color-accent); }
+.card:focus-visible { outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); outline-offset: var(--ds-border-width-thin); }
+.card .c-title { font-weight: var(--ds-font-weight-bold); font-size: var(--ds-font-size-lg); line-height: var(--ds-line-height-tight); }
+.card .c-meta { display: flex; justify-content: space-between; align-items: center; gap: var(--ds-space-3); font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); }
+.card .c-meta .mono { color: var(--ds-color-text); }
+.minibar { display: flex; gap: var(--ds-border-width-thin); height: var(--ds-space-2); }
+.minibar span { background: var(--ds-color-segment-alt); border-radius: var(--ds-radius-sm); }
+.minibar span:nth-child(even) { background: var(--ds-color-segment); }
+.minibar span[data-bad="true"] { background: var(--ds-color-danger); }
+.minibar span[data-empty="true"] { background: transparent; outline: var(--ds-border-width-thin) dashed var(--ds-color-border-strong); outline-offset: calc(var(--ds-border-width-thin) * -1); }
+
+/* 标签页、面包屑、分页 */
+.tabs { display: flex; gap: var(--ds-space-4); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border); }
+.tab { height: var(--ds-size-row); padding: 0 var(--ds-space-2); border: 0; border-bottom: var(--ds-border-width-thick) solid transparent; background: none; color: var(--ds-color-text-muted); font-weight: var(--ds-font-weight-medium); cursor: pointer; transition: color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard); }
+.tab:hover { color: var(--ds-color-text); background: var(--ds-color-surface-hover); }
+.tab:active { color: var(--ds-color-text); background: var(--ds-color-segment); }
+.tab[aria-selected="true"] { color: var(--ds-color-text); border-bottom-color: var(--ds-color-accent); }
+.tab:focus-visible { outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); outline-offset: var(--ds-border-width-thin); }
+.tab:disabled { color: var(--ds-color-border-strong); cursor: not-allowed; }
+.crumbs { display: flex; align-items: center; gap: var(--ds-space-2); font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); margin: 0; padding: 0; list-style: none; }
+.crumbs li + li::before { content: "/"; margin-right: var(--ds-space-2); color: var(--ds-color-border-strong); }
+.crumbs a { color: inherit; text-decoration: none; }
+.crumbs a:hover { color: var(--ds-color-text); text-decoration: underline; }
+.crumbs a:focus-visible { outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); outline-offset: var(--ds-border-width-thin); }
+.crumbs [aria-current="page"] { color: var(--ds-color-text); }
+.pager { display: inline-flex; align-items: center; gap: var(--ds-space-1); font-family: var(--ds-font-mono); font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); }
+
+/* 提示条 */
+.alert { display: flex; gap: var(--ds-space-2); align-items: flex-start; padding: var(--ds-space-2) var(--ds-space-3); border-left: var(--ds-border-width-thick) solid var(--ds-color-info); background: var(--ds-color-surface-alt); font-size: var(--ds-font-size-sm); }
+.alert .icon { color: var(--ds-color-info); margin-top: var(--ds-border-width-thick); }
+.alert[data-kind="warn"] { border-left-color: var(--ds-color-warning); }
+.alert[data-kind="warn"] .icon { color: var(--ds-color-warning); }
+.alert[data-kind="bad"] { border-left-color: var(--ds-color-danger); }
+.alert[data-kind="bad"] .icon { color: var(--ds-color-danger); }
+.alert[data-kind="lock"] { border-left-color: var(--ds-color-accent); }
+.alert[data-kind="lock"] .icon { color: var(--ds-color-text-muted); }
+.statusbar.demo { height: var(--ds-size-statusbar); border: var(--ds-border-width-thin) solid var(--ds-color-border); }
+
+/* 窗格示意：多窗格容器 */
+.panes-demo { display: grid; grid-template-columns: 200px minmax(0, 1fr) 220px; grid-template-rows: var(--ds-size-topbar) 160px var(--ds-size-statusbar); gap: var(--ds-border-width-thin); background: var(--ds-color-surface-sunken); border: var(--ds-border-width-thin) solid var(--ds-color-border); }
+.panes-demo > div { display: grid; place-items: center; font-size: var(--ds-font-size-xs); color: var(--ds-color-text-muted); background: var(--ds-color-surface); }
+.panes-demo > .wide { grid-column: 1 / -1; }
+.panes-demo > .main { background: var(--ds-color-bg); }
+
+/* 页面框架图 */
+.fw { width: 1728px; display: grid; gap: var(--ds-space-2); padding: var(--ds-space-4); background: var(--ds-color-bg); }
+.fw .z { display: grid; place-items: center; border: var(--ds-border-width-thin) solid var(--ds-color-border); background: var(--ds-color-surface); color: var(--ds-color-text-muted); font-size: var(--ds-font-size-sm); }
+.fw .z.alt { background: var(--ds-color-surface-alt); }
+.fw .z.key { border-color: var(--ds-color-accent); }
+.fw-row { display: grid; gap: var(--ds-space-2); }
+
+/* 工程列表页 */
+.shelf { width: 1728px; height: 1000px; display: grid; grid-template-rows: var(--ds-size-topbar) var(--ds-size-row) minmax(0, 1fr) var(--ds-size-statusbar); background: var(--ds-color-bg); }
+.shelf .topbar .app { font-family: var(--ds-font-heading); font-size: var(--ds-font-size-lg); font-weight: var(--ds-font-weight-bold); }
+.shelf-info { display: flex; align-items: center; gap: var(--ds-space-3); padding: 0 var(--ds-space-4); background: var(--ds-color-surface); border-top: var(--ds-border-width-thin) solid var(--ds-color-surface-sunken); font-size: var(--ds-font-size-sm); color: var(--ds-color-text-muted); }
+.shelf-grid { overflow: auto; padding: var(--ds-space-4); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: min-content; gap: var(--ds-space-1); align-content: start; }
+.shelf-item { position: relative; }
+.shelf-item .card { width: 100%; min-height: 132px; }
+.shelf-item .del { position: absolute; top: var(--ds-space-2); right: var(--ds-space-2); opacity: 0; pointer-events: none; }
+.shelf-item:hover .del, .shelf-item:focus-within .del { opacity: 1; pointer-events: auto; }
+.shelf-item .c-title { padding-right: var(--ds-space-8); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header class="page-head">
+  <h1>剪辑台 <span class="mono muted">edit-suite</span></h1>
+  <p class="muted">专业剪辑软件式的多面板工作台：面板靠底色明暗分层，时长用等宽时码和比例条带表达，琥珀色只标出当前焦点与唯一主操作。</p>
+  <nav class="page-nav" aria-label="展示页目录"><a href="#overview">Overview</a><a href="#components">Components</a><a href="#cases">Cases</a><a href="#frameworks">Frameworks</a><a href="#flows">Flows</a><a href="#screens">Screens</a></nav>
+  <button class="chip-btn" id="grayToggle" type="button" aria-pressed="false">灰度</button>
+</header>
+
+<main>
+  <section class="page-section" id="overview" aria-labelledby="overview-title">
+    <h2 id="overview-title">Overview</h2>
+    <p class="muted">只有深色一种模式。底色按「下沉面 → 背景 → 窗格 → 选中 → 悬停」逐级变亮，强调色只给当前焦点和唯一主操作。</p>
+    <div class="board"><h3><span class="mono">A</span>色彩角色</h3><div class="board-body">
+      <div class="swatches">
+        <div class="swatch"><i style="background:var(--ds-color-surface-sunken)"></i><span><code>color-surface-sunken</code><span class="muted">窗格缝、输入框底</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-bg)"></i><span><code>color-bg</code><span class="muted">背景、主工作区</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-surface)"></i><span><code>color-surface</code><span class="muted">窗格面</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-surface-alt)"></i><span><code>color-surface-alt</code><span class="muted">选中、次要按钮、弹窗</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-surface-hover)"></i><span><code>color-surface-hover</code><span class="muted">悬停</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-segment)"></i><span><code>color-segment</code><span class="muted">片段色块、按下</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-segment-alt)"></i><span><code>color-segment-alt</code><span class="muted">片段色块（交替）</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-text)"></i><span><code>color-text</code><span class="muted">正文</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-text-muted)"></i><span><code>color-text-muted</code><span class="muted">次要文字</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-border)"></i><span><code>color-border</code><span class="muted">分隔线、输入框描边</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-border-strong)"></i><span><code>color-border-strong</code><span class="muted">虚线占位、刻度、禁用</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-accent)"></i><span><code>color-accent</code><span class="muted">主操作、选中标记</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-accent-hover)"></i><span><code>color-accent-hover</code><span class="muted">主操作悬停、聚焦描边</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-success)"></i><span><code>color-success</code><span class="muted">成功</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-warning)"></i><span><code>color-warning</code><span class="muted">警告（空卡槽）</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-danger)"></i><span><code>color-danger</code><span class="muted">失败（失效片段）</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-info)"></i><span><code>color-info</code><span class="muted">信息</span></span></div>
+        <div class="swatch"><i style="background:var(--ds-color-scrim)"></i><span><code>color-scrim</code><span class="muted">弹窗遮罩</span></span></div>
+      </div>
+    </div></div>
+    <div class="board"><h3><span class="mono">B</span>字体与字号</h3><div class="board-body">
+      <div>
+        <div class="type-row"><code>font-size-2xl</code><span style="font-size:var(--ds-font-size-2xl);font-weight:var(--ds-font-weight-bold);line-height:var(--ds-line-height-tight)">展示页区块标题 Flows</span></div>
+        <div class="type-row"><code>font-size-xl</code><span style="font-size:var(--ds-font-size-xl);font-weight:var(--ds-font-weight-bold);line-height:var(--ds-line-height-tight)">当前卡槽名称 河岸段</span></div>
+        <div class="type-row"><code>font-size-lg</code><span style="font-size:var(--ds-font-size-lg);font-weight:var(--ds-font-weight-bold)">工程名 城市夜跑 Vlog · 第 3 期</span></div>
+        <div class="type-row"><code>font-size-md</code><span>正文与控件：添加一个或多个本地视频，片段按添加顺序播放，并使用素材的完整时长。</span></div>
+        <div class="type-row"><code>font-size-sm</code><span style="font-size:var(--ds-font-size-sm)" class="muted">元信息：4 个片段 · 1 个片段失效</span></div>
+        <div class="type-row"><code>font-size-xs</code><span class="caps">表头与标签 文件 位置 时长</span></div>
+        <div class="type-row"><code>font-mono</code><span class="mono" style="font-size:var(--ds-font-size-lg)">00:01:35 · 00:30.4 · 3840×2160 · 8000k</span></div>
+      </div>
+    </div></div>
+    <div class="board"><h3><span class="mono">C</span>圆角 · 间距 · 描边 · 阴影</h3><div class="board-body grid-2">
+      <div class="spec"><h4>圆角<span>radius-sm / md / lg</span></h4><div class="scale">
+        <div><span class="box" style="border-radius:var(--ds-radius-sm)"></span>sm</div>
+        <div><span class="box" style="border-radius:var(--ds-radius-md)"></span>md</div>
+        <div><span class="box" style="border-radius:var(--ds-radius-lg)"></span>lg</div></div></div>
+      <div class="spec"><h4>间距<span>space-1 … space-8</span></h4><div class="scale">
+        <div><span class="bar-s" style="width:var(--ds-space-1)"></span>1</div><div><span class="bar-s" style="width:var(--ds-space-2)"></span>2</div>
+        <div><span class="bar-s" style="width:var(--ds-space-3)"></span>3</div><div><span class="bar-s" style="width:var(--ds-space-4)"></span>4</div>
+        <div><span class="bar-s" style="width:var(--ds-space-5)"></span>5</div><div><span class="bar-s" style="width:var(--ds-space-6)"></span>6</div>
+        <div><span class="bar-s" style="width:var(--ds-space-8)"></span>8</div></div></div>
+      <div class="spec"><h4>描边<span>border-width-thin / thick</span></h4><div class="scale">
+        <div><span class="box" style="border:var(--ds-border-width-thin) solid var(--ds-color-border-strong)"></span>thin</div>
+        <div><span class="box" style="border:0;border-left:var(--ds-border-width-thick) solid var(--ds-color-accent)"></span>thick</div></div></div>
+      <div class="spec"><h4>阴影<span>只有浮层使用 shadow-md</span></h4><div class="scale">
+        <div><span class="box" style="box-shadow:var(--ds-shadow-sm)"></span>sm（无）</div>
+        <div><span class="box" style="box-shadow:var(--ds-shadow-md);border-radius:var(--ds-radius-lg)"></span>md</div></div></div>
+    </div></div>
+  </section>
+
+  <section class="page-section" id="components" aria-labelledby="components-title">
+    <h2 id="components-title">Components</h2>
+    <p class="muted">每个组件先列出全部状态的静态样张，再给一个可以操作的实例。</p>
+
+    <div class="board"><h3><span class="mono">01</span>表单与输入</h3><div class="board-body">
+      <div class="spec"><h4>按钮<span>主要 / 次要 / 文字 / 危险 / 图标按钮</span></h4>
+        <div class="states">
+          <div class="state"><button class="btn btn-primary" type="button"><i data-icon="exportIco"></i>导出 MP4</button><small>默认</small></div>
+          <div class="state"><button class="btn btn-primary" type="button" data-state="hover"><i data-icon="exportIco"></i>导出 MP4</button><small>悬停</small></div>
+          <div class="state"><button class="btn btn-primary" type="button" data-state="active"><i data-icon="exportIco"></i>导出 MP4</button><small>按下</small></div>
+          <div class="state"><button class="btn btn-primary" type="button" data-state="focus"><i data-icon="exportIco"></i>导出 MP4</button><small>聚焦</small></div>
+          <div class="state"><button class="btn btn-primary" type="button" disabled><i data-icon="exportIco"></i>导出 MP4</button><small>禁用</small></div>
+          <div class="state"><button class="btn btn-primary" type="button" aria-busy="true"><span class="mono">42%</span>渲染中</button><small>加载中</small></div>
+        </div>
+        <div class="states" style="margin-top:var(--ds-space-4)">
+          <div class="state"><button class="btn btn-secondary" type="button"><i data-icon="plus"></i>添加片段</button><small>次要 默认</small></div>
+          <div class="state"><button class="btn btn-secondary" type="button" data-state="hover"><i data-icon="plus"></i>添加片段</button><small>悬停</small></div>
+          <div class="state"><button class="btn btn-secondary" type="button" disabled><i data-icon="plus"></i>添加片段</button><small>禁用</small></div>
+          <div class="state"><button class="btn" type="button"><i data-icon="back"></i>全部工程</button><small>文字 默认</small></div>
+          <div class="state"><button class="btn" type="button" data-state="hover"><i data-icon="back"></i>全部工程</button><small>悬停</small></div>
+          <div class="state"><button class="btn btn-danger" type="button">删除卡槽</button><small>危险 默认</small></div>
+          <div class="state"><button class="btn btn-danger" type="button" data-state="hover">删除卡槽</button><small>悬停</small></div>
+          <div class="state"><button class="icon-btn" type="button" aria-label="上移"><i data-icon="up"></i></button><small>图标</small></div>
+          <div class="state"><button class="icon-btn" type="button" aria-label="上移" data-state="hover"><i data-icon="up"></i></button><small>悬停</small></div>
+          <div class="state"><button class="icon-btn" type="button" aria-label="上移" disabled><i data-icon="up"></i></button><small>禁用</small></div>
+          <div class="state"><button class="link" type="button">重新定位…</button><small>文字链接</small></div>
+          <div class="state"><button class="link" type="button" data-state="hover">重新定位…</button><small>悬停</small></div>
+        </div>
+        <div class="live"><small>可操作：</small><button class="btn btn-primary" type="button"><i data-icon="exportIco"></i>导出 MP4</button><button class="btn btn-secondary" type="button"><i data-icon="plus"></i>添加卡槽</button><button class="btn" type="button"><i data-icon="back"></i>全部工程</button><button class="btn btn-danger" type="button">删除卡槽</button><button class="icon-btn" type="button" aria-label="删除"><i data-icon="trash"></i></button><button class="link" type="button">定位</button></div>
+      </div>
+
+      <div class="spec"><h4>输入框<span>普通 / 只读值 / 行内编辑</span></h4>
+        <div class="states">
+          <div class="state field w"><label for="i1">文件名</label><input id="i1" value="城市夜跑 Vlog · 第 3 期_20260424-1942"><small>默认</small></div>
+          <div class="state field w"><label for="i2">文件名</label><input id="i2" value="城市夜跑 Vlog · 第 3 期" data-state="hover"><small>悬停</small></div>
+          <div class="state field w"><label for="i3">文件名</label><input id="i3" value="城市夜跑 Vlog · 第 3 期" data-state="focus"><small>聚焦</small></div>
+          <div class="state field w"><label for="i4">文件名</label><input id="i4" value="城市夜跑 Vlog · 第 3 期" disabled><small>禁用</small></div>
+          <div class="state field w"><label for="i5">工程名称</label><input id="i5" value="城市夜跑 Vlog · 第 2 期" aria-invalid="true" aria-describedby="i5e"><span class="err" id="i5e"><i data-icon="bad"></i>已有同名工程，请换一个名称</span><small>出错</small></div>
+          <div class="state field w"><span class="label">保存位置</span><span class="readonly">~/Desktop/导出</span><small>只读值</small></div>
+          <div class="state" style="width:280px"><input class="name-input" aria-label="卡槽名称" value="河岸段"><small>行内编辑（悬停出现描边）</small></div>
+        </div>
+      </div>
+
+      <div class="spec"><h4>多行输入<span>普通</span></h4>
+        <div class="states">
+          <div class="state field w"><label for="t1">工程备注</label><textarea id="t1">第 3 期主打夜间配速，河岸段素材以运动相机为主。</textarea><small>默认</small></div>
+          <div class="state field w"><label for="t2">工程备注</label><textarea id="t2" data-state="focus">第 3 期主打夜间配速。</textarea><small>聚焦</small></div>
+          <div class="state field w"><label for="t3">工程备注</label><textarea id="t3" disabled>渲染中不可编辑</textarea><small>禁用</small></div>
+          <div class="state field w"><label for="t4">工程备注</label><textarea id="t4" aria-invalid="true" aria-describedby="t4e">备注超过 200 字……</textarea><span class="err" id="t4e"><i data-icon="bad"></i>备注最多 200 字</span><small>出错</small></div>
+        </div>
+      </div>
+
+      <div class="spec"><h4>下拉选择<span>系统原生</span></h4>
+        <div class="states">
+          <div class="state field w"><label for="s1">分辨率</label><select id="s1"><option>1920×1080</option><option>1280×720</option><option>3840×2160</option></select><small>默认</small></div>
+          <div class="state field w"><label for="s2">分辨率</label><select id="s2" data-state="hover"><option>1920×1080</option></select><small>悬停</small></div>
+          <div class="state field w"><label for="s3">分辨率</label><select id="s3" data-state="focus"><option>1920×1080</option></select><small>聚焦</small></div>
+          <div class="state field w"><label for="s4">分辨率</label><select id="s4" disabled><option>1920×1080</option></select><small>禁用</small></div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="spec"><h4>复选框</h4>
+          <div class="states">
+            <div class="state"><label class="check"><input type="checkbox"><span class="box"><i data-icon="ok"></i></span>导出后打开所在文件夹</label><small>默认</small></div>
+            <div class="state"><label class="check" data-state="hover"><input type="checkbox"><span class="box"><i data-icon="ok"></i></span>悬停</label><small>悬停</small></div>
+            <div class="state"><label class="check"><input type="checkbox" checked><span class="box"><i data-icon="ok"></i></span>选中</label><small>选中</small></div>
+            <div class="state"><label class="check"><input type="checkbox" disabled><span class="box"><i data-icon="ok"></i></span>禁用</label><small>禁用</small></div>
+          </div>
+        </div>
+        <div class="spec"><h4>单选组<span>分段式</span></h4>
+          <div class="states">
+            <div class="state"><div class="seg-ctl" role="radiogroup" aria-label="码率"><button type="button" role="radio" aria-checked="false">4000k</button><button type="button" role="radio" aria-checked="true">8000k</button><button type="button" role="radio" aria-checked="false">12000k</button></div><small>可操作：点任一段</small></div>
+            <div class="state"><div class="seg-ctl"><button type="button" data-state="hover">4000k</button><button type="button" disabled>12000k</button></div><small>悬停 / 禁用</small></div>
+          </div>
+        </div>
+        <div class="spec"><h4>开关</h4>
+          <div class="states">
+            <div class="state"><button class="switch" type="button" role="switch" aria-checked="false"><span class="track"></span>关</button><small>可操作</small></div>
+            <div class="state"><button class="switch" type="button" role="switch" aria-checked="true"><span class="track"></span>开</button><small>开</small></div>
+            <div class="state"><button class="switch" type="button" role="switch" aria-checked="false" data-state="hover"><span class="track"></span>关</button><small>悬停</small></div>
+            <div class="state"><button class="switch" type="button" role="switch" aria-checked="false" disabled><span class="track"></span>关</button><small>禁用</small></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="board"><h3><span class="mono">02</span>数据展示</h3><div class="board-body">
+      <div class="spec"><h4>卡片<span>静态块 / 可点击块，与所在面板差一档底色</span></h4>
+        <div class="states" style="background:var(--ds-color-bg);padding:var(--ds-space-4)">
+          <div class="state" style="width:300px"><button class="card" type="button"><span class="c-title">城市夜跑 Vlog · 第 3 期</span><span class="minibar"><span style="flex:20"></span><span style="flex:14"></span><span style="flex:30" data-bad="true"></span><span style="flex:13"></span><span style="flex:3" data-empty="true"></span><span style="flex:16"></span></span><span class="c-meta"><span>6 卡槽 · 草稿</span><span class="mono">00:01:35</span></span></button><small>默认</small></div>
+          <div class="state" style="width:300px"><button class="card" type="button" data-state="hover"><span class="c-title">城市夜跑 Vlog · 第 2 期</span><span class="minibar"><span style="flex:18"></span><span style="flex:22"></span><span style="flex:12"></span></span><span class="c-meta"><span>3 卡槽 · 已导出</span><span class="mono">00:00:52</span></span></button><small>悬停</small></div>
+          <div class="state" style="width:300px"><button class="card" type="button" data-state="active"><span class="c-title">周末骑行 · 环湖</span><span class="minibar"><span style="flex:1"></span></span><span class="c-meta"><span>1 卡槽 · 草稿</span><span class="mono">00:00:24</span></span></button><small>按下</small></div>
+          <div class="state" style="width:300px"><button class="card" type="button" aria-current="true"><span class="c-title">城市夜跑 Vlog · 第 3 期</span><span class="minibar"><span style="flex:1"></span></span><span class="c-meta"><span>当前打开</span><span class="mono">00:01:35</span></span></button><small>选中</small></div>
+          <div class="state" style="width:300px"><button class="card" type="button" data-state="focus"><span class="c-title">城市夜跑 Vlog · 第 3 期</span><span class="minibar"><span style="flex:1"></span></span><span class="c-meta"><span>键盘聚焦</span><span class="mono">00:01:35</span></span></button><small>聚焦</small></div>
+          <div class="state" style="width:300px"><div class="card static"><span class="c-title">静态块</span><span class="c-meta"><span>只展示信息，不可点击</span><span class="mono">—</span></span></div><small>静态</small></div>
+        </div>
+      </div>
+      <div class="spec"><h4>表格<span>行默认 / 行悬停 / 行出错</span></h4>
+        <table class="clips" style="background:var(--ds-color-bg)"><colgroup><col style="width:56px"><col><col style="width:30%"><col style="width:112px"><col style="width:88px"><col style="width:300px"></colgroup>
+          <thead><tr><th class="caps">#</th><th class="caps">文件</th><th class="caps">位置</th><th class="caps">分辨率</th><th class="caps" style="text-align:right">时长</th><th><span class="caps" style="display:block;text-align:right">操作</span></th></tr></thead>
+          <tbody>
+            <tr><td class="num">01</td><td><span class="file"><i data-icon="film"></i><span class="fname truncate">GX010235.MP4</span></span></td><td class="muted truncate">/Users/linzhou/Movies/夜跑素材/运动相机</td><td class="res">2704×1520</td><td class="dur">00:09.6</td><td></td></tr>
+            <tr style="background:var(--ds-color-surface)"><td class="num">02</td><td><span class="file"><i data-icon="film"></i><span class="fname truncate">城市延时_外滩_日落转夜景_最终调色版本_v3_导出给剪辑用.mov</span></span></td><td class="muted truncate">/Users/linzhou/Movies/夜跑素材/延时/调色完成/2026-04-12 外滩机位 B</td><td class="res">3840×2160</td><td class="dur">00:12.0</td><td><div class="ops"><span class="row-tools" style="opacity:1"><button class="icon-btn" type="button" aria-label="上移"><i data-icon="up"></i></button><button class="icon-btn" type="button" aria-label="下移"><i data-icon="down"></i></button><button class="icon-btn" type="button" aria-label="移除"><i data-icon="trash"></i></button></span></div></td></tr>
+            <tr data-bad="true"><td class="num">03</td><td><span class="file"><i data-icon="bad"></i><span class="fname truncate">DJI_20260412_200410_0057.MP4</span></span></td><td class="muted truncate">/Users/linzhou/Movies/夜跑素材/航拍</td><td class="res">—</td><td class="dur">00:11.2</td><td><div class="ops"><span class="problem">文件已移动或删除</span><button class="link" type="button">重新定位…</button></div></td></tr>
+          </tbody></table>
+      </div>
+      <div class="grid-3">
+        <div class="spec"><h4>徽标<span>图标 + 文字，无底色</span></h4>
+          <div class="states">
+            <span class="status-tag" data-status="DRAFT"><i data-icon="film"></i>草稿</span>
+            <span class="status-tag" data-status="RENDERING"><i data-icon="dot"></i>渲染中</span>
+            <span class="status-tag" data-status="EXPORTED"><i data-icon="ok"></i>已导出</span>
+            <span class="status-tag" data-status="RENDER_FAILED"><i data-icon="bad"></i>渲染失败</span>
+            <span class="mono muted">6</span>
+          </div>
+        </div>
+        <div class="spec"><h4>进度<span>线性</span></h4>
+          <div class="progress" style="max-width:320px"><div class="progress-top"><span class="caps">渲染中</span><span class="pct">42%</span></div>
+            <div class="bar" role="progressbar" aria-label="示例进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42"><span style="width:42%"></span></div>
+            <div class="progress-meta">已用 00:00:12 · 剩余约 00:00:17</div></div>
+        </div>
+        <div class="spec"><h4>图标<span>线性 16 · 描边 1.5</span></h4>
+          <div class="states"><i data-icon="back"></i><i data-icon="plus"></i><i data-icon="grip"></i><i data-icon="up"></i><i data-icon="down"></i><i data-icon="trash"></i><i data-icon="warn"></i><i data-icon="bad"></i><i data-icon="ok"></i><i data-icon="film"></i><i data-icon="folder"></i><i data-icon="lock"></i><i data-icon="exportIco"></i></div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="board"><h3><span class="mono">03</span>导航</h3><div class="board-body">
+      <div class="spec"><h4>侧边栏<span>对象列表窗格的行：默认 / 悬停 / 按下 / 选中 / 聚焦 / 锁定</span></h4>
+        <div class="states" style="background:var(--ds-color-surface)">
+          <div class="state" style="width:280px"><button class="slot-row" type="button"><span class="grip"><i data-icon="grip"></i></span><span class="idx">01</span><span class="text"><span class="name truncate">开场 · 城市天际线</span><span class="meta"><span>2 个片段</span></span></span><span class="dur">00:20.4</span></button><small>默认</small></div>
+          <div class="state" style="width:280px"><button class="slot-row" type="button" data-state="hover"><span class="grip"><i data-icon="grip"></i></span><span class="idx">02</span><span class="text"><span class="name truncate">出发</span><span class="meta"><span>3 个片段</span></span></span><span class="dur">00:14.1</span></button><small>悬停</small></div>
+          <div class="state" style="width:280px"><button class="slot-row" type="button" data-state="active"><span class="grip"><i data-icon="grip"></i></span><span class="idx">04</span><span class="text"><span class="name truncate">坡道冲刺</span><span class="meta"><span>2 个片段</span></span></span><span class="dur">00:13.2</span></button><small>按下</small></div>
+          <div class="state" style="width:280px"><button class="slot-row" type="button" aria-current="true"><span class="grip"><i data-icon="grip"></i></span><span class="idx">03</span><span class="text"><span class="name truncate">河岸段</span><span class="meta"><span>4 个片段</span><span class="bad"><i data-icon="bad"></i>1 个失效</span></span></span><span class="dur">00:30.4</span></button><small>选中（带失效标记）</small></div>
+          <div class="state" style="width:280px"><button class="slot-row" type="button" data-state="focus"><span class="grip"><i data-icon="grip"></i></span><span class="idx">05</span><span class="text"><span class="name truncate">转场备用</span><span class="meta"><span>空 · 还没有片段</span></span></span><span class="dur">00:00.0</span></button><small>聚焦</small></div>
+          <div class="state" style="width:280px"><button class="slot-row" type="button" disabled><span class="grip"><i data-icon="grip"></i></span><span class="idx">06</span><span class="text"><span class="name truncate">结尾 · 配速回顾</span><span class="meta"><span>2 个片段</span></span></span><span class="dur">00:16.4</span></button><small>锁定（渲染中）</small></div>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="spec"><h4>标签页<span>文字标签</span></h4>
+          <div class="tabs" role="tablist" aria-label="示例标签页"><button class="tab" type="button" role="tab" aria-selected="true">导出</button><button class="tab" type="button" role="tab" aria-selected="false">卡槽属性</button><button class="tab" type="button" role="tab" aria-selected="false" data-state="hover">悬停</button><button class="tab" type="button" role="tab" aria-selected="false" disabled>禁用</button></div>
+          <div class="live"><small>可操作：点标签切换</small></div>
+        </div>
+        <div class="spec"><h4>面包屑</h4>
+          <ol class="crumbs"><li><a href="#screens">全部工程</a></li><li><a href="#screens">城市夜跑 Vlog · 第 3 期</a></li><li aria-current="page">卡槽 03 河岸段</li></ol>
+        </div>
+        <div class="spec"><h4>分页<span>紧凑</span></h4>
+          <div class="pager"><button class="icon-btn" type="button" aria-label="上一页" disabled><i data-icon="back"></i></button><span>1 / 3</span><button class="icon-btn" type="button" aria-label="下一页" style="transform:scaleX(-1)"><i data-icon="back"></i></button></div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="board"><h3><span class="mono">04</span>反馈</h3><div class="board-body">
+      <div class="grid-2">
+        <div class="spec"><h4>提示条<span>信息 / 警告 / 出错 / 锁定说明</span></h4>
+          <div style="display:grid;gap:var(--ds-space-2)">
+            <div class="alert"><i data-icon="bad"></i><span>工程只记录素材文件的位置，不复制素材；移动素材后需要重新定位。</span></div>
+            <div class="alert" data-kind="warn"><i data-icon="warn"></i><span>卡槽 5「转场备用」还没有片段，填入片段或删除后才能导出。</span></div>
+            <div class="alert" data-kind="bad" role="alert"><i data-icon="bad"></i><span>素材「DJI_20260412_200410_0057.MP4」在渲染途中被移动，未生成成品文件。</span></div>
+            <div class="alert" data-kind="lock"><i data-icon="lock"></i><span>正在渲染，编辑已锁定；渲染结束后自动解锁。</span></div>
+          </div>
+        </div>
+        <div class="spec"><h4>轻提示<span>写进底部状态栏：普通 / 成功 / 出错 / 带撤销</span></h4>
+          <div style="display:grid;gap:var(--ds-space-2)">
+            <div class="statusbar demo"><div class="msg"><span class="truncate">开始渲染 · 编辑已锁定</span></div><span class="facts">6 卡槽 · 13 片段</span></div>
+            <div class="statusbar demo"><div class="msg" data-kind="ok"><i data-icon="ok"></i><span class="truncate">导出完成 · 用时 00:00:25</span></div><span class="facts">6 卡槽 · 13 片段</span></div>
+            <div class="statusbar demo"><div class="msg" data-kind="bad"><i data-icon="bad"></i><span class="truncate">渲染失败：有素材在渲染途中被移动，详见右侧导出面板</span></div><span class="facts">6 卡槽 · 13 片段</span></div>
+            <div class="statusbar demo"><div class="msg" data-kind="ok"><i data-icon="ok"></i><span class="truncate">已从「出发」移除「IMG_4471.MOV」，素材文件未改动</span><button class="link" type="button">撤销</button></div><span class="facts">6 卡槽 · 12 片段</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="spec"><h4>空状态<span>首次为空 / 被清空</span></h4>
+          <div class="empty-state" style="margin:0"><h4>这个卡槽还没有片段</h4><p>添加一个或多个本地视频，片段按添加顺序播放，并使用素材的完整时长。工程只记录文件位置，不复制素材。</p><button class="btn btn-secondary" type="button"><i data-icon="plus"></i>添加片段</button></div>
+        </div>
+        <div class="spec"><h4>字段校核提示<span>标签 / 出错文字</span></h4>
+          <div class="field w"><label for="f1">工程名称</label><input id="f1" value="" aria-invalid="true" aria-describedby="f1e" placeholder="输入工程名称"><span class="err" id="f1e"><i data-icon="bad"></i>工程名称不能为空</span></div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="board"><h3><span class="mono">05</span>浮层</h3><div class="board-body">
+      <div class="spec"><h4>弹窗<span>危险确认；静态样张 + 可操作实例</span></h4>
+        <div class="states">
+          <div class="state"><div class="confirm" style="width:440px;border:var(--ds-border-width-thin) solid var(--ds-color-border);border-radius:var(--ds-radius-lg);background:var(--ds-color-surface-alt);box-shadow:var(--ds-shadow-md)">
+            <div class="body" style="padding:var(--ds-space-5);display:grid;gap:var(--ds-space-3)"><strong style="font-size:var(--ds-font-size-lg)">删除卡槽「坡道冲刺」？</strong><span class="muted">卡槽内 2 个片段的引用会一起移除，本地素材文件不受影响。删除后无法恢复。</span></div>
+            <div style="display:flex;justify-content:flex-end;gap:var(--ds-space-2);padding:var(--ds-space-3) var(--ds-space-5);border-top:var(--ds-border-width-thin) solid var(--ds-color-border)"><button class="btn btn-secondary" type="button" data-state="focus">取消</button><button class="btn btn-danger" type="button">删除卡槽</button></div>
+          </div><small>打开时焦点在「取消」</small></div>
+        </div>
+        <div class="live"><small>可操作：</small><button class="btn btn-secondary" type="button" id="demoDialog"><i data-icon="trash"></i>打开删除确认</button></div>
+      </div>
+    </div></div>
+
+    <div class="board"><h3><span class="mono">06</span>其他</h3><div class="board-body">
+      <div class="spec"><h4>时长标尺<span>标志性组件：刻度 + 比例色块 + 总时长；当前段顶线，失效段底线，空段虚框</span></h4>
+        <div class="ruler" style="border:var(--ds-border-width-thin) solid var(--ds-color-border)">
+          <div class="ruler-head"><span class="caps">结构</span><span class="muted">按时长比例排列，空卡槽以虚框占位</span><span class="total">00:01:35</span></div>
+          <div class="ticks" aria-hidden="true"><span class="tick major" style="left:0%"><span>0:00</span></span><span class="tick" style="left:16%"></span><span class="tick major" style="left:32%"><span>0:30</span></span><span class="tick" style="left:48%"></span><span class="tick major" style="left:63%"><span>1:00</span></span><span class="tick" style="left:79%"></span><span class="tick major" style="left:95%"><span>1:30</span></span></div>
+          <div class="track">
+            <button class="seg" type="button" data-state="FILLED" style="flex:20 1 0"><span class="seg-name truncate">01 开场 · 城市天际线</span><span class="seg-dur">00:20.4</span></button>
+            <button class="seg" type="button" data-state="FILLED" style="flex:14 1 0"><span class="seg-name truncate">02 出发</span><span class="seg-dur">00:14.1</span></button>
+            <button class="seg" type="button" data-state="PARTIAL_INVALID" aria-current="true" style="flex:30 1 0"><span class="seg-name truncate">03 河岸段</span><span class="seg-dur">00:30.4 · 有失效</span></button>
+            <button class="seg" type="button" data-state="FILLED" style="flex:13 1 0"><span class="seg-name truncate">04 坡道冲刺</span><span class="seg-dur">00:13.2</span></button>
+            <button class="seg" type="button" data-state="EMPTY" style="flex:1 1 0"><span class="seg-name truncate">05</span><span class="seg-dur">空</span></button>
+            <button class="seg" type="button" data-state="FILLED" style="flex:16 1 0"><span class="seg-name truncate">06 结尾 · 配速回顾</span><span class="seg-dur">00:16.4</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="spec"><h4>片段比例条<span>迷你时长标尺；失效段为失败色</span></h4>
+          <div class="clipbar" style="margin:0"><span style="flex:96 1 0"></span><span style="flex:112 1 0" data-bad="true"></span><span style="flex:54 1 0"></span><span style="flex:42 1 0"></span></div>
+        </div>
+        <div class="spec"><h4>多窗格容器<span>窗格之间只留缝，靠底色分层</span></h4>
+          <div class="panes-demo" aria-hidden="true"><div class="wide">[ 全局顶栏 ]</div><div>[ 对象列表窗格 ]</div><div class="main">[ 核心内容工作区 ]</div><div>[ 检查器 ]</div><div class="wide">[ 底部状态栏 ]</div></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="page-section" id="cases" aria-labelledby="cases-title">
+    <h2 id="cases-title">Cases</h2>
+    <p class="muted">跨页面复用的功能模块排版。</p>
+    <div class="board"><h3>工作台顶栏</h3><div class="board-body">
+      <header class="topbar" style="height:var(--ds-size-topbar);border:var(--ds-border-width-thin) solid var(--ds-color-border)"><button class="btn" type="button"><i data-icon="back"></i>全部工程</button><span class="sep" aria-hidden="true"></span><span class="project-name truncate">城市夜跑 Vlog · 第 3 期</span><span class="status-tag" data-status="DRAFT"><i data-icon="film"></i>草稿</span><span class="spacer"></span><span class="hints"><span><kbd>Alt</kbd>+<kbd>↑↓</kbd> 移动卡槽</span><span><kbd>⌘</kbd><kbd>E</kbd> 导出</span></span></header>
+    </div></div>
+    <div class="grid-2">
+      <div class="board"><h3>导出设置表单</h3><div class="board-body inspector" style="background:var(--ds-color-surface)">
+        <div class="group" style="padding:0;border:0">
+          <div class="field"><label for="cf1">文件名</label><input id="cf1" value="城市夜跑 Vlog · 第 3 期_20260424-1942"></div>
+          <div class="field-row"><div class="field"><label for="cf2">分辨率</label><select id="cf2"><option>1920×1080</option><option>1280×720</option></select></div><div class="field"><label for="cf3">码率</label><select id="cf3"><option>8000k</option><option>12000k</option></select></div></div>
+          <div class="field"><span class="label">格式</span><span class="readonly">MP4 · H.264</span></div>
+          <div class="field"><span class="label">保存位置</span><div class="path-row"><span class="readonly truncate">~/Desktop/导出</span><button class="btn btn-secondary" type="button">选择…</button></div></div>
+        </div>
+      </div></div>
+      <div class="board"><h3>检查清单 + 主操作</h3><div class="board-body" style="gap:var(--ds-space-3)">
+        <span class="caps">导出前检查</span>
+        <ul class="checks"><li data-level="bad"><i data-icon="bad"></i><span>卡槽 3「河岸段」有 1 个片段失效</span><button class="link" type="button">定位</button></li><li data-level="warn"><i data-icon="warn"></i><span>卡槽 5「转场备用」还没有片段</span><button class="link" type="button">定位</button></li><li data-level="ok"><i data-icon="ok"></i><span>保存位置可写入</span><span></span></li></ul>
+        <button class="btn btn-primary btn-block" type="button" disabled aria-describedby="caseWhy"><i data-icon="exportIco"></i>导出 MP4</button><p class="export-note" id="caseWhy">还有 2 个问题，处理后才能导出</p>
+      </div></div>
+    </div>
+    <div class="grid-2">
+      <div class="board"><h3>窗格头 + 对象列表</h3><div class="board-body" style="padding:0;gap:0">
+        <div class="pane-head"><span class="caps">卡槽</span><span class="mono muted">3</span></div>
+        <ol class="slot-list"><li class="slot-item"><button class="slot-row" type="button"><span class="grip"><i data-icon="grip"></i></span><span class="idx">01</span><span class="text"><span class="name truncate">开场 · 城市天际线</span><span class="meta"><span>2 个片段</span></span></span><span class="dur">00:20.4</span></button></li><li class="slot-item"><button class="slot-row" type="button" aria-current="true"><span class="grip"><i data-icon="grip"></i></span><span class="idx">02</span><span class="text"><span class="name truncate">河岸段</span><span class="meta"><span>4 个片段</span><span class="bad"><i data-icon="bad"></i>1 个失效</span></span></span><span class="dur">00:30.4</span></button></li><li class="slot-item"><button class="slot-row" type="button"><span class="grip"><i data-icon="grip"></i></span><span class="idx">03</span><span class="text"><span class="name truncate">转场备用</span><span class="meta"><span>空 · 还没有片段</span></span></span><span class="dur">00:00.0</span></button></li></ol>
+        <div class="pane-foot"><button class="btn btn-secondary btn-block" type="button"><i data-icon="plus"></i>添加卡槽</button></div>
+      </div></div>
+      <div class="board"><h3>空状态模块</h3><div class="board-body">
+        <div class="empty-state" style="margin:0"><h4>这个卡槽还没有片段</h4><p>添加一个或多个本地视频，片段按添加顺序播放，并使用素材的完整时长。</p><button class="btn btn-secondary" type="button"><i data-icon="plus"></i>添加片段</button></div>
+      </div></div>
+    </div>
+    <div class="board"><h3>底部状态栏</h3><div class="board-body">
+      <div class="statusbar demo"><div class="msg" data-kind="ok"><i data-icon="ok"></i><span class="truncate">已重新定位「DJI_20260412_200410_0057.MP4」· 卡槽「河岸段」已恢复</span></div><span class="facts">6 卡槽 · 13 片段 · 00:01:35 · 1920×1080 · 8000k</span></div>
+    </div></div>
+  </section>
+
+  <section class="page-section" id="frameworks" aria-labelledby="frameworks-title">
+    <h2 id="frameworks-title">Frameworks</h2>
+    <p class="frame-title">多窗格并列工作台 · 1728</p>
+    <div class="frame-scroll" style="margin-bottom:var(--ds-space-6)"><div class="fw" aria-hidden="true">
+      <div class="z" style="height:56px">[ 全局顶栏 ]</div>
+      <div class="fw-row" style="grid-template-columns:288px minmax(0,1fr) 328px;height:520px">
+        <div class="z">[ 对象列表窗格 ]</div>
+        <div class="fw-row" style="grid-template-rows:96px minmax(0,1fr)"><div class="z alt key">[ 时长标尺 · 结构总览 ]</div><div class="z">[ 核心内容工作区 ]</div></div>
+        <div class="z alt">[ 属性与操作检查器 ]</div>
+      </div>
+      <div class="z" style="height:40px">[ 底部状态栏 ]</div>
+    </div></div>
+    <p class="frame-title">网格货架 · 1728</p>
+    <div class="frame-scroll"><div class="fw" aria-hidden="true">
+      <div class="z" style="height:56px">[ 全局顶栏 · 唯一主操作 ]</div>
+      <div class="z alt" style="height:40px">[ 检索与排序说明条 ]</div>
+      <div class="fw-row" style="grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:120px">
+        <div class="z">[ 对象块 ]</div><div class="z">[ 对象块 ]</div><div class="z">[ 对象块 ]</div><div class="z">[ 对象块 ]</div>
+        <div class="z">[ 对象块 ]</div><div class="z">[ 对象块 ]</div><div class="z">[ 对象块 ]</div>
+      </div>
+      <div class="z" style="height:40px">[ 底部状态栏 ]</div>
+    </div></div>
+  </section>
+
+  <section class="page-section" id="flows" aria-labelledby="flows-title">
+    <h2 id="flows-title">Flows</h2>
+    <p class="muted">关键流程的可操作演示。示例数据：一期城市夜跑 Vlog 的混剪工程（示例数据，非真实工程）。</p>
+
+    <div class="flow" id="flow-export">
+      <div class="flow-head">
+        <h3>导出前检查 → 修复问题 → 导出</h3>
+        <div class="flow-tools">
+          <button class="chip-btn" type="button" data-act="toggle-fail" aria-pressed="false">模拟：渲染中素材被删除</button>
+          <button class="chip-btn" type="button" data-act="reset">重置</button>
+        </div>
+      </div>
+      <ol class="flow-steps">
+        <li>导出按钮因 2 个问题不可用，检查清单逐条列出</li>
+        <li>点「定位」跳到问题卡槽，「重新定位…」恢复失效片段</li>
+        <li>删除或填满空卡槽</li>
+        <li>导出：进度与剩余时间，编辑锁定</li>
+        <li>完成后工程变为「已导出」；失败时就地说明原因并可重试</li>
+      </ol>
+      <div class="frame-scroll"><div class="editor" data-layout="export" data-mount="export"></div></div>
+    </div>
+
+    <div class="flow" id="flow-reorder">
+      <div class="flow-head">
+        <h3>调整卡槽顺序与删除卡槽</h3>
+        <div class="flow-tools"><button class="chip-btn" type="button" data-act="reset">重置</button></div>
+      </div>
+      <ol class="flow-steps">
+        <li>拖动卡槽左侧手柄，或选中后按 <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd></li>
+        <li>结构标尺与总时长即时跟随</li>
+        <li>删除含片段的卡槽需要确认；空卡槽直接删除</li>
+      </ol>
+      <div class="frame-scroll"><div class="editor" data-layout="reorder" data-mount="reorder"></div></div>
+    </div>
+  </section>
+
+  <section class="page-section" id="screens" aria-labelledby="screens-title">
+    <h2 id="screens-title">Screens</h2>
+    <p class="frame-title">多窗格并列工作台 · 工程编辑页 · 1728 × 1000 · 深色</p>
+    <div class="frame-scroll" style="margin-bottom:var(--ds-space-6)"><div class="editor" data-layout="full" data-mount="full"></div></div>
+    <p class="frame-title">网格货架 · 工程列表页 · 1728 × 1000 · 深色</p>
+    <div class="frame-scroll"><div class="shelf" id="shelf">
+      <header class="topbar"><span class="app">全部工程</span><span class="spacer"></span><button class="btn btn-primary" type="button" id="newProject"><i data-icon="plus"></i>新建工程</button></header>
+      <div class="shelf-info"><span>按最近更新时间排列</span><span class="mono" id="shelfCount"></span></div>
+      <div class="shelf-grid" id="shelfGrid"></div>
+      <footer class="statusbar"><div class="msg" role="status" aria-live="polite" id="shelfMsg"><span class="truncate">本地工程保存在本机，不联网</span></div><span class="facts" id="shelfFacts"></span></footer>
+    </div></div>
+  </section>
+</main>
+
+<dialog class="confirm" id="confirmDelete" aria-labelledby="confirmTitle">
+  <div class="body">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText"></p>
+  </div>
+  <div class="foot">
+    <button class="btn btn-secondary" type="button" value="cancel" id="confirmCancel">取消</button>
+    <button class="btn btn-danger" type="button" id="confirmOk">删除卡槽</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const ICON = {
+    back: '<path d="M10 3 5 8l5 5"/>',
+    plus: '<path d="M8 3v10M3 8h10"/>',
+    grip: '<path d="M6 4h.01M10 4h.01M6 8h.01M10 8h.01M6 12h.01M10 12h.01" stroke-width="2.4"/>',
+    up: '<path d="M8 13V3M4 7l4-4 4 4"/>',
+    down: '<path d="M8 3v10M4 9l4 4 4-4"/>',
+    trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/>',
+    warn: '<path d="M8 2.5 14 13H2L8 2.5z"/><path d="M8 6.5v3M8 11.3v.01"/>',
+    bad: '<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.5M8 10.8v.01"/>',
+    ok: '<path d="m3.5 8.5 3 3 6-7"/>',
+    film: '<rect x="2.5" y="3" width="11" height="10" rx="1"/><path d="M5 3v10M11 3v10M2.5 6h2.5M2.5 10h2.5M11 6h2.5M11 10h2.5"/>',
+    folder: '<path d="M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"/>',
+    lock: '<rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>',
+    locate: '<circle cx="8" cy="8" r="4.5"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3"/>',
+    exportIco: '<path d="M8 10V2.5M5 5.5l3-3 3 3M3 10v3.5h10V10"/>',
+    dot: '<circle cx="8" cy="8" r="3" fill="currentColor" stroke="none"/>'
+  };
+  const icon = (n, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 16 16" aria-hidden="true">${ICON[n]}</svg>`;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pad = (n, w = 2) => String(n).padStart(w, '0');
+  const tc = (ms) => { const s = Math.round(ms / 1000); return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
+  const short = (ms) => { const t = Math.round(ms / 100); return `${pad(Math.floor(t / 600))}:${pad(Math.floor(t / 10) % 60)}.${t % 10}`; };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const STATUS = { DRAFT: '草稿', RENDERING: '渲染中', EXPORTED: '已导出', RENDER_FAILED: '渲染失败' };
+  const MOVIES = '/Users/linzhou/Movies/夜跑素材';
+
+  const seed = () => ({
+    name: '城市夜跑 Vlog · 第 3 期',
+    status: 'DRAFT',
+    slots: [
+      { id: 's1', name: '开场 · 城市天际线', clips: [
+        { id: 'c1', name: 'DJI_20260412_193522_0041.MP4', dir: `${MOVIES}/航拍`, dur: 8400, res: '3840×2160', ok: true },
+        { id: 'c2', name: '城市延时_外滩_日落转夜景_最终调色版本_v3_导出给剪辑用.mov', dir: `${MOVIES}/延时/调色完成/2026-04-12 外滩机位 B`, dur: 12000, res: '3840×2160', ok: true } ] },
+      { id: 's2', name: '出发', clips: [
+        { id: 'c3', name: 'GX010231.MP4', dir: `${MOVIES}/运动相机`, dur: 6200, res: '2704×1520', ok: true },
+        { id: 'c4', name: 'GX010232.MP4', dir: `${MOVIES}/运动相机`, dur: 4800, res: '2704×1520', ok: true },
+        { id: 'c5', name: 'IMG_4471.MOV', dir: `${MOVIES}/手机`, dur: 3100, res: '1920×1080', ok: true } ] },
+      { id: 's3', name: '河岸段', clips: [
+        { id: 'c6', name: 'GX010235.MP4', dir: `${MOVIES}/运动相机`, dur: 9600, res: '2704×1520', ok: true },
+        { id: 'c7', name: 'DJI_20260412_200410_0057.MP4', dir: `${MOVIES}/航拍`, dur: 11200, res: '3840×2160', ok: false },
+        { id: 'c8', name: 'GX010236.MP4', dir: `${MOVIES}/运动相机`, dur: 5400, res: '2704×1520', ok: true },
+        { id: 'c9', name: 'IMG_4480.MOV', dir: `${MOVIES}/手机`, dur: 4200, res: '1920×1080', ok: true } ] },
+      { id: 's4', name: '坡道冲刺', clips: [
+        { id: 'c10', name: 'GX010240.MP4', dir: `${MOVIES}/运动相机`, dur: 7300, res: '2704×1520', ok: true },
+        { id: 'c11', name: 'GX010241.MP4', dir: `${MOVIES}/运动相机`, dur: 5900, res: '2704×1520', ok: true } ] },
+      { id: 's5', name: '转场备用', clips: [] },
+      { id: 's6', name: '结尾 · 配速回顾', clips: [
+        { id: 'c12', name: '配速曲线_屏幕录制.mov', dir: `${MOVIES}/录屏`, dur: 9800, res: '1920×1080', ok: true },
+        { id: 'c13', name: 'IMG_4492.MOV', dir: `${MOVIES}/手机`, dur: 6600, res: '1920×1080', ok: true } ] }
+    ]
+  });
+
+  const slotState = (s) => {
+    if (!s.clips.length) return 'EMPTY';
+    const bad = s.clips.filter((c) => !c.ok).length;
+    return bad === 0 ? 'FILLED' : bad === s.clips.length ? 'ALL_INVALID' : 'PARTIAL_INVALID';
+  };
+  const slotDur = (s) => s.clips.reduce((a, c) => a + c.dur, 0);
+  let uid = 100;
+  const dialog = document.getElementById('confirmDelete');
+  // 确认后同步执行删除；取消（按钮或 Esc）时同步把焦点还给触发按钮
+  let pending = null;
+  const openConfirm = ({ title, text, ok, onOk, onCancel }) => {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmText').textContent = text;
+    document.getElementById('confirmOk').textContent = ok;
+    pending = { ok: onOk, cancel: onCancel };
+    dialog.returnValue = '';
+    dialog.showModal();
+    document.getElementById('confirmCancel').focus();
+  };
+
+  class Editor {
+    constructor(root) {
+      this.root = root;
+      this.layout = root.dataset.layout;
+      this.failNext = false;
+      this.reset();
+      root.addEventListener('click', (e) => this.onClick(e));
+      root.addEventListener('keydown', (e) => this.onKey(e));
+      root.addEventListener('change', (e) => this.onChange(e));
+      root.addEventListener('dragstart', (e) => this.onDragStart(e));
+      root.addEventListener('dragover', (e) => this.onDragOver(e));
+      root.addEventListener('dragleave', (e) => e.target.closest?.('.slot-item')?.classList.remove('drop-before'));
+      root.addEventListener('drop', (e) => this.onDrop(e));
+    }
+    reset() {
+      clearInterval(this.timer);
+      this.p = seed();
+      this.sel = this.layout === 'reorder' ? 's1' : 's3';
+      this.exp = { pct: 0, elapsed: 0, result: null, file: '' };
+      this.msg = { kind: '', text: '工程已打开 · 检测到 1 个失效片段，所在卡槽已标出' };
+      this.render();
+    }
+    get locked() { return this.p.status === 'RENDERING'; }
+    get slot() { return this.p.slots.find((s) => s.id === this.sel) || this.p.slots[0]; }
+    checks() {
+      const list = [];
+      const empty = this.p.slots.filter((s) => slotState(s) === 'EMPTY');
+      const bad = this.p.slots.filter((s) => ['PARTIAL_INVALID', 'ALL_INVALID'].includes(slotState(s)));
+      if (!this.p.slots.length) list.push({ level: 'bad', text: '工程里还没有卡槽' });
+      bad.forEach((s) => list.push({ level: 'bad', slot: s.id, text: `卡槽 ${this.p.slots.indexOf(s) + 1}「${s.name}」有 ${s.clips.filter((c) => !c.ok).length} 个片段失效` }));
+      empty.forEach((s) => list.push({ level: 'warn', slot: s.id, text: `卡槽 ${this.p.slots.indexOf(s) + 1}「${s.name}」还没有片段` }));
+      if (!list.length) list.push({ level: 'ok', text: `${this.p.slots.length} 个卡槽都已填好有效片段` });
+      list.push({ level: 'ok', text: '保存位置可写入' });
+      return list;
+    }
+    touch() { if (this.p.status === 'EXPORTED' || this.p.status === 'RENDER_FAILED') { this.p.status = 'DRAFT'; this.exp.result = null; } }
+    say(kind, text) { this.msg = { kind, text }; }
+
+    // ---------- 渲染 ----------
+    render() {
+      const focusKey = document.activeElement && this.root.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+      const total = this.p.slots.reduce((a, s) => a + slotDur(s), 0);
+      const clipCount = this.p.slots.reduce((a, s) => a + s.clips.length, 0);
+      this.root.dataset.locked = String(this.locked);
+      this.root.innerHTML = `
+        ${this.topbar()}
+        <div class="editor-body">
+          ${this.sidebar(total)}
+          ${this.workspace(total)}
+          ${this.layout === 'reorder' ? '' : this.inspector()}
+        </div>
+        <footer class="statusbar">
+          <div class="msg" role="status" aria-live="polite" data-kind="${this.msg.kind}">${this.msg.kind === 'ok' ? icon('ok') : this.msg.kind === 'bad' ? icon('bad') : ''}<span class="truncate">${esc(this.msg.text)}</span>${this.undo ? '<button class="link" type="button" data-key="undo" data-act="undo">撤销</button>' : ''}</div>
+          <span class="facts">${this.p.slots.length} 卡槽 · ${clipCount} 片段 · ${tc(total)} · ${esc(this.res())} · ${esc(this.rate())}</span>
+        </footer>`;
+      if (focusKey) this.root.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus();
+    }
+    res() { return this.root.querySelector('[data-key="res"]')?.value || this._res || '1920×1080'; }
+    rate() { return this._rate || '8000k'; }
+    topbar() {
+      const st = this.p.status;
+      return `<header class="topbar">
+        <button class="btn" type="button" data-key="back" data-act="back">${icon('back')}全部工程</button>
+        <span class="sep" aria-hidden="true"></span>
+        <span class="project-name truncate">${esc(this.p.name)}</span>
+        <span class="status-tag" data-status="${st}">${st === 'RENDERING' ? icon('dot') : st === 'EXPORTED' ? icon('ok') : st === 'RENDER_FAILED' ? icon('bad') : icon('film')}${STATUS[st]}</span>
+        <span class="spacer"></span>
+        <span class="hints"><span><kbd>Alt</kbd>+<kbd>↑↓</kbd> 移动卡槽</span><span><kbd>⌘</kbd><kbd>E</kbd> 导出</span></span>
+      </header>`;
+    }
+    sidebar(total) {
+      const L = this.locked;
+      return `<nav class="pane" aria-label="卡槽">
+        <div class="pane-head"><span class="caps">卡槽</span><span class="mono muted">${this.p.slots.length}</span></div>
+        <div class="pane-body">
+          <ol class="slot-list">${this.p.slots.map((s, i) => {
+            const st = slotState(s), bad = s.clips.filter((c) => !c.ok).length;
+            const meta = st === 'EMPTY' ? '<span>空 · 还没有片段</span>'
+              : `<span>${s.clips.length} 个片段</span>${bad ? `<span class="bad">${icon('bad')}${st === 'ALL_INVALID' ? '全部失效' : `${bad} 个失效`}</span>` : ''}`;
+            return `<li class="slot-item" data-slot="${s.id}">
+              <button class="slot-row" type="button" data-key="row-${s.id}" data-act="select" data-slot="${s.id}" aria-current="${s.id === this.sel}" ${L ? 'disabled' : ''} draggable="${!L}">
+                <span class="grip" aria-hidden="true">${icon('grip')}</span>
+                <span class="idx">${pad(i + 1)}</span>
+                <span class="text"><span class="name truncate" title="${esc(s.name)}">${esc(s.name)}</span><span class="meta">${meta}</span></span>
+                <span class="dur">${short(slotDur(s))}</span>
+              </button>
+              <span class="slot-actions">
+                <button class="icon-btn" type="button" data-key="up-${s.id}" data-act="move" data-dir="-1" data-slot="${s.id}" aria-label="上移卡槽「${esc(s.name)}」" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
+                <button class="icon-btn" type="button" data-key="down-${s.id}" data-act="move" data-dir="1" data-slot="${s.id}" aria-label="下移卡槽「${esc(s.name)}」" ${i === this.p.slots.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
+                <button class="icon-btn" type="button" data-key="del-${s.id}" data-act="del-slot" data-slot="${s.id}" aria-label="删除卡槽「${esc(s.name)}」">${icon('trash')}</button>
+              </span>
+            </li>`; }).join('')}
+          </ol>
+          <div class="slot-sum"><span>总时长</span><span class="mono">${tc(total)}</span></div>
+        </div>
+        <div class="pane-foot"><button class="btn btn-secondary btn-block" type="button" data-key="add-slot" data-act="add-slot" ${L ? 'disabled' : ''}>${icon('plus')}添加卡槽</button></div>
+      </nav>`;
+    }
+    ruler(total) {
+      const secs = Math.max(total / 1000, 1);
+      const step = [5, 10, 15, 30, 60].find((s) => secs / s <= 12) || 120;
+      let ticks = '';
+      for (let t = 0; t <= secs; t += step / 2) {
+        const major = t % step === 0;
+        ticks += `<span class="tick ${major ? 'major' : ''}" style="left:${(t / secs) * 100}%">${major ? `<span>${Math.floor(t / 60)}:${pad(t % 60)}</span>` : ''}</span>`;
+      }
+      const segs = this.p.slots.map((s, i) => {
+        const st = slotState(s), d = slotDur(s);
+        const label = st === 'EMPTY' ? '空' : st === 'FILLED' ? short(d) : `${short(d)} · 有失效`;
+        return `<button class="seg" type="button" data-key="seg-${s.id}" data-act="select" data-slot="${s.id}" data-state="${st}" aria-current="${s.id === this.sel}" style="flex:${Math.max(d, 1)} 1 0" title="${esc(`${pad(i + 1)} ${s.name} · ${label}`)}" aria-label="${esc(`卡槽 ${i + 1} ${s.name}，${label}`)}" ${this.locked ? 'disabled' : ''}>
+          <span class="seg-name truncate">${pad(i + 1)}${st === 'EMPTY' ? '' : ` ${esc(s.name)}`}</span><span class="seg-dur truncate">${label}</span></button>`;
+      }).join('');
+      return `<div class="ruler">
+        <div class="ruler-head"><span class="caps">结构</span><span class="muted">按时长比例排列，空卡槽以虚框占位</span><span class="total" aria-label="总时长">${tc(total)}</span></div>
+        <div class="ticks" aria-hidden="true">${ticks}</div>
+        <div class="track">${segs}</div>
+      </div>`;
+    }
+    workspace(total) {
+      const s = this.slot, L = this.locked;
+      if (!s) return `<section class="pane workspace">${this.ruler(total)}<div class="empty-state"><h4>工程里还没有卡槽</h4><p>先添加一个卡槽，再往里面放素材片段。</p><button class="btn btn-secondary" type="button" data-key="add-slot-2" data-act="add-slot">${icon('plus')}添加卡槽</button></div></section>`;
+      const i = this.p.slots.indexOf(s), st = slotState(s), bad = s.clips.filter((c) => !c.ok).length;
+      const rows = s.clips.map((c, j) => `<tr data-bad="${!c.ok}">
+          <td class="num">${pad(j + 1)}</td>
+          <td><span class="file">${icon(c.ok ? 'film' : 'bad')}<span class="fname truncate" title="${esc(c.name)}">${esc(c.name)}</span></span></td>
+          <td class="muted truncate" title="${esc(c.dir)}">${esc(c.dir)}</td>
+          <td class="res">${c.ok ? c.res : '—'}</td>
+          <td class="dur">${short(c.dur)}</td>
+          <td><div class="ops">${c.ok ? '' : `<span class="problem">文件已移动或删除</span><button class="link" type="button" data-key="relink-${c.id}" data-act="relink" data-clip="${c.id}" ${L ? 'disabled' : ''}>重新定位…</button>`}
+            <span class="row-tools">
+              <button class="icon-btn" type="button" data-key="cup-${c.id}" data-act="move-clip" data-dir="-1" data-clip="${c.id}" aria-label="上移片段 ${esc(c.name)}" ${j === 0 || L ? 'disabled' : ''}>${icon('up')}</button>
+              <button class="icon-btn" type="button" data-key="cdown-${c.id}" data-act="move-clip" data-dir="1" data-clip="${c.id}" aria-label="下移片段 ${esc(c.name)}" ${j === s.clips.length - 1 || L ? 'disabled' : ''}>${icon('down')}</button>
+              <button class="icon-btn" type="button" data-key="crm-${c.id}" data-act="rm-clip" data-clip="${c.id}" aria-label="移除片段 ${esc(c.name)}" ${L ? 'disabled' : ''}>${icon('trash')}</button>
+            </span></div></td>
+        </tr>`).join('');
+      return `<section class="pane workspace" aria-label="卡槽内容">
+        ${this.ruler(total)}
+        <div class="pane-body">
+          <div class="slot-head"><span class="idx">${pad(i + 1)}</span>
+            <input class="name-input" data-key="slot-name" data-act="rename" aria-label="卡槽名称" value="${esc(s.name)}" maxlength="40" ${L ? 'disabled' : ''}>
+            <button class="btn btn-secondary" type="button" data-key="add-clip" data-act="add-clip" ${L ? 'disabled' : ''}>${icon('plus')}添加片段</button>
+          </div>
+          <div class="slot-meta"><span>${s.clips.length} 个片段</span><span class="mono">${short(slotDur(s))}</span>${bad ? `<span style="color:var(--ds-color-danger)">${bad} 个片段失效，修复或移除后才能导出</span>` : ''}</div>
+          ${L ? `<div class="lock-banner">${icon('lock')}正在渲染，编辑已锁定；渲染结束后自动解锁</div>` : ''}
+          ${s.clips.length ? `<div class="clipbar" aria-hidden="true">${s.clips.map((c) => `<span data-bad="${!c.ok}" style="flex:${c.dur} 1 0"></span>`).join('')}</div>
+          <table class="clips"><colgroup><col style="width:56px"><col><col style="width:30%"><col style="width:112px"><col style="width:88px"><col style="width:300px"></colgroup>
+            <thead><tr><th class="caps">#</th><th class="caps">文件</th><th class="caps">位置</th><th class="caps">分辨率</th><th class="caps" style="text-align:right">时长</th><th><span class="caps" style="display:block;text-align:right">操作</span></th></tr></thead>
+            <tbody>${rows}</tbody></table>`
+          : `<div class="empty-state"><h4>这个卡槽还没有片段</h4><p>添加一个或多个本地视频，片段按添加顺序播放，并使用素材的完整时长。工程只记录文件位置，不复制素材。</p><button class="btn btn-secondary" type="button" data-key="add-clip-2" data-act="add-clip" ${L ? 'disabled' : ''}>${icon('plus')}添加片段</button></div>`}
+        </div>
+      </section>`;
+    }
+    inspector() {
+      const L = this.locked, checks = this.checks(), blocking = checks.filter((c) => c.level !== 'ok').length;
+      const fname = `${this.p.name}_20260424-1942`;
+      const resOpts = ['1920×1080', '1280×720', '3840×2160'].map((v) => `<option ${v === (this._res || '1920×1080') ? 'selected' : ''}>${v}</option>`).join('');
+      const rateOpts = ['8000k', '12000k', '4000k'].map((v) => `<option ${v === (this._rate || '8000k') ? 'selected' : ''}>${v}</option>`).join('');
+      let action;
+      if (L) {
+        const remain = Math.max(0, Math.round((this.exp.elapsed / Math.max(this.exp.pct, 1)) * (100 - this.exp.pct)));
+        action = `<div class="progress" aria-busy="true"><div class="progress-top"><span class="caps">渲染中</span><span class="pct">${this.exp.pct}%</span></div>
+          <div class="bar" role="progressbar" aria-label="导出进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${this.exp.pct}"><span style="width:${this.exp.pct}%"></span></div>
+          <div class="progress-meta">已用 ${tc(this.exp.elapsed * 1000)} · 剩余约 ${tc(remain * 1000)}</div></div>`;
+      } else if (this.exp.result === 'done') {
+        action = `<div class="result" data-kind="done"><div class="title">${icon('ok')}已导出</div><p class="mono">${esc(this.exp.file)}</p>
+          <div class="actions"><button class="btn btn-secondary" type="button" data-key="reveal" data-act="reveal">${icon('folder')}在访达中显示</button></div></div>
+          <button class="btn btn-primary btn-block" type="button" data-key="export" data-act="export">${icon('exportIco')}再次导出</button>`;
+      } else if (this.exp.result === 'failed') {
+        action = `<div class="result" data-kind="failed" role="alert"><div class="title">${icon('bad')}渲染失败</div>
+          <p>素材「DJI_20260412_200410_0057.MP4」在渲染途中被移动，未生成成品文件。把素材放回原位置或重新定位后，再次导出即可。</p></div>
+          <button class="btn btn-primary btn-block" type="button" data-key="export" data-act="export" ${blocking ? 'disabled' : ''}>${icon('exportIco')}重新导出</button>`;
+      } else {
+        action = `<button class="btn btn-primary btn-block" type="button" data-key="export" data-act="export" ${blocking ? 'disabled aria-describedby="exportWhy"' : ''}>${icon('exportIco')}导出 MP4</button>
+          ${blocking ? `<p class="export-note" id="exportWhy">还有 ${blocking} 个问题，处理后才能导出</p>` : '<p class="export-note">每次导出都生成新文件，不覆盖之前的结果</p>'}`;
+      }
+      return `<aside class="pane inspector" aria-label="导出">
+        <div class="pane-head"><span class="caps">导出</span></div>
+        <div class="pane-body">
+          <div class="group">
+            <div class="field"><label for="fn-${this.layout}">文件名</label><input id="fn-${this.layout}" data-key="fname" value="${esc(fname)}" ${L ? 'disabled' : ''}></div>
+            <div class="field-row">
+              <div class="field"><label for="res-${this.layout}">分辨率</label><select id="res-${this.layout}" data-key="res" data-act="res" ${L ? 'disabled' : ''}>${resOpts}</select></div>
+              <div class="field"><label for="rate-${this.layout}">码率</label><select id="rate-${this.layout}" data-key="rate" data-act="rate" ${L ? 'disabled' : ''}>${rateOpts}</select></div>
+            </div>
+            <div class="field"><span class="label">格式</span><span class="readonly">MP4 · H.264</span></div>
+            <div class="field"><span class="label">保存位置</span><div class="path-row"><span class="readonly truncate" title="/Users/linzhou/Desktop/导出">~/Desktop/导出</span><button class="btn btn-secondary" type="button" data-key="pick-dir" data-act="pick-dir" ${L ? 'disabled' : ''}>选择…</button></div></div>
+          </div>
+          <div class="group">
+            <span class="caps">导出前检查</span>
+            <ul class="checks">${checks.map((c) => `<li data-level="${c.level}">${icon(c.level === 'ok' ? 'ok' : c.level === 'warn' ? 'warn' : 'bad')}<span>${esc(c.text)}</span>${c.slot && !L ? `<button class="link" type="button" data-key="go-${c.slot}" data-act="select" data-slot="${c.slot}">定位</button>` : '<span></span>'}</li>`).join('')}</ul>
+          </div>
+          <div class="group">${action}</div>
+        </div>
+      </aside>`;
+    }
+
+    // ---------- 交互 ----------
+    find(clipId) { for (const s of this.p.slots) { const j = s.clips.findIndex((c) => c.id === clipId); if (j >= 0) return [s, j]; } return [null, -1]; }
+    moveSlot(id, dir) {
+      const a = this.p.slots, i = a.findIndex((s) => s.id === id), j = i + dir;
+      if (i < 0 || j < 0 || j >= a.length) return;
+      [a[i], a[j]] = [a[j], a[i]];
+      this.touch(); this.say('ok', `「${a[j].name}」移到第 ${j + 1} 位`);
+    }
+    onClick(e) {
+      const b = e.target.closest('[data-act]');
+      if (!b || b.disabled) return;
+      const act = b.dataset.act;
+      // 撤销只对最近一次可恢复的移除有效，任何其他操作后失效
+      const undo = this.undo;
+      this.undo = null;
+      if (act === 'undo') {
+        if (undo.clip) { const s = this.p.slots.find((x) => x.id === undo.slot); s.clips.splice(undo.index, 0, undo.clip); this.say('ok', `已恢复片段「${undo.clip.name}」`); }
+        else { this.p.slots.splice(undo.index, 0, undo.slotObj); this.sel = undo.slotObj.id; this.say('ok', `已恢复卡槽「${undo.slotObj.name}」`); }
+        this.touch();
+      }
+      else if (act === 'select') { this.sel = b.dataset.slot; if (b.matches('.link')) setTimeout(() => this.root.querySelector(`[data-key="row-${this.sel}"]`)?.focus()); }
+      else if (act === 'move') this.moveSlot(b.dataset.slot, +b.dataset.dir);
+      else if (act === 'add-slot') { const id = `s${++uid}`; this.p.slots.push({ id, name: `卡槽 ${this.p.slots.length + 1}`, clips: [] }); this.sel = id; this.touch(); this.say('ok', `已添加卡槽 ${this.p.slots.length}`); }
+      else if (act === 'del-slot') return this.askDelete(b.dataset.slot, b);
+      else if (act === 'add-clip') { const s = this.slot; s.clips.push({ id: `c${++uid}`, name: `GX0102${50 + uid % 40}.MP4`, dir: `${MOVIES}/运动相机`, dur: 4000 + (uid % 7) * 900, res: '2704×1520', ok: true }); this.touch(); this.say('ok', `已向「${s.name}」添加 1 个片段`); }
+      else if (act === 'relink') { const [s, j] = this.find(b.dataset.clip); s.clips[j].ok = true; s.clips[j].dir = `${MOVIES}/航拍/已整理`; this.touch(); this.say('ok', `已重新定位「${s.clips[j].name}」· 卡槽「${s.name}」${slotState(s) === 'FILLED' ? '已恢复' : '仍有失效片段'}`); }
+      else if (act === 'rm-clip') { const [s, j] = this.find(b.dataset.clip); const [c] = s.clips.splice(j, 1); this.undo = { slot: s.id, index: j, clip: c }; this.touch(); this.say('ok', `已从「${s.name}」移除「${c.name}」，素材文件未改动`); }
+      else if (act === 'move-clip') { const [s, j] = this.find(b.dataset.clip); const k = j + +b.dataset.dir; [s.clips[j], s.clips[k]] = [s.clips[k], s.clips[j]]; this.touch(); this.say('ok', `片段移到第 ${k + 1} 位`); }
+      else if (act === 'export') return this.startExport();
+      else if (act === 'reveal') this.say('ok', '已在访达中显示导出文件');
+      else if (act === 'pick-dir') this.say('', '已打开系统的位置选择对话框（演示）');
+      else if (act === 'back') this.say('', '返回工程列表（演示）');
+      else return;
+      this.render();
+    }
+    onChange(e) {
+      const t = e.target;
+      if (t.dataset.act === 'rename') { const v = t.value.trim(); if (v) { this.slot.name = v; this.touch(); this.say('ok', '卡槽名称已保存'); } this.render(); }
+      if (t.dataset.act === 'res') { this._res = t.value; this.render(); }
+      if (t.dataset.act === 'rate') { this._rate = t.value; this.render(); }
+    }
+    onKey(e) {
+      const row = e.target.closest('.slot-row');
+      if (!row || this.locked) return;
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      const dir = e.key === 'ArrowUp' ? -1 : 1;
+      if (e.altKey) { this.moveSlot(row.dataset.slot, dir); this.sel = row.dataset.slot; }
+      else { const a = this.p.slots, i = a.findIndex((s) => s.id === row.dataset.slot), n = a[i + dir]; if (!n) return; this.sel = n.id; this.render(); this.root.querySelector(`[data-key="row-${n.id}"]`)?.focus(); return; }
+      this.render();
+    }
+    onDragStart(e) { const row = e.target.closest?.('.slot-row'); if (!row) return; this.dragId = row.dataset.slot; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', this.dragId); }
+    onDragOver(e) { const it = e.target.closest?.('.slot-item'); if (!it || !this.dragId) return; e.preventDefault(); this.root.querySelectorAll('.drop-before').forEach((n) => n.classList.remove('drop-before')); it.classList.add('drop-before'); }
+    onDrop(e) {
+      const it = e.target.closest?.('.slot-item'); if (!it || !this.dragId) return; e.preventDefault();
+      const a = this.p.slots, from = a.findIndex((s) => s.id === this.dragId); const [m] = a.splice(from, 1);
+      const to = a.findIndex((s) => s.id === it.dataset.slot); a.splice(to < 0 ? a.length : to, 0, m);
+      this.dragId = null; this.sel = m.id; this.touch(); this.say('ok', `「${m.name}」移到第 ${a.indexOf(m) + 1} 位`); this.render();
+    }
+    askDelete(id, trigger) {
+      const s = this.p.slots.find((x) => x.id === id);
+      const remove = (undoable) => { const i = this.p.slots.indexOf(s); this.p.slots.splice(i, 1); if (this.sel === id) this.sel = (this.p.slots[i] || this.p.slots[i - 1] || {}).id; if (undoable) this.undo = { index: i, slotObj: s }; this.touch(); this.say('ok', `已删除卡槽「${s.name}」`); this.render(); };
+      if (!s.clips.length) return remove(true);
+      openConfirm({
+        title: `删除卡槽「${s.name}」？`,
+        text: `卡槽内 ${s.clips.length} 个片段的引用会一起移除，本地素材文件不受影响。删除后无法恢复。`,
+        ok: '删除卡槽',
+        onOk: () => { remove(false); this.root.querySelector(`[data-key="row-${this.sel}"]`)?.focus(); },
+        onCancel: () => (trigger.isConnected ? trigger : this.root.querySelector(`[data-key="del-${id}"]`))?.focus()
+      });
+    }
+    startExport() {
+      this.p.status = 'RENDERING';
+      this.exp = { pct: 0, elapsed: 0, result: null, file: '' };
+      this.say('', '开始渲染 · 编辑已锁定');
+      this.render();
+      this.root.querySelector('[data-key="back"]')?.focus();
+      const tick = () => {
+        this.exp.pct = Math.min(100, this.exp.pct + (reduce ? 25 : 4));
+        this.exp.elapsed += reduce ? 4 : 1;
+        if (this.failNext && this.exp.pct >= 64) {
+          clearInterval(this.timer); this.p.status = 'RENDER_FAILED'; this.exp.result = 'failed';
+          const s = this.p.slots.find((x) => x.clips.some((c) => c.name.endsWith('0057.MP4')));
+          if (s) s.clips.find((c) => c.name.endsWith('0057.MP4')).ok = false;
+          this.say('bad', '渲染失败：有素材在渲染途中被移动，详见右侧导出面板');
+        } else if (this.exp.pct >= 100) {
+          clearInterval(this.timer); this.p.status = 'EXPORTED'; this.exp.result = 'done';
+          this.exp.file = `~/Desktop/导出/${this.p.name}_20260424-1942.mp4`;
+          this.say('ok', `导出完成 · 用时 ${tc(this.exp.elapsed * 1000)}`);
+        }
+        this.render();
+      };
+      this.timer = setInterval(tick, reduce ? 400 : 160);
+    }
+  }
+
+  const editors = [...document.querySelectorAll('[data-mount]')].map((el) => new Editor(el));
+  document.getElementById('confirmOk').addEventListener('click', () => { const p = pending; pending = null; dialog.close('ok'); p?.ok(); });
+  const cancel = () => { const p = pending; pending = null; dialog.close('cancel'); p?.cancel(); };
+  document.getElementById('confirmCancel').addEventListener('click', cancel);
+  dialog.addEventListener('cancel', (e) => { e.preventDefault(); cancel(); });
+  document.querySelectorAll('.flow').forEach((flow) => {
+    const ed = editors.find((x) => flow.contains(x.root));
+    flow.querySelector('.flow-tools').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      if (b.dataset.act === 'reset') ed.reset();
+      if (b.dataset.act === 'toggle-fail') { ed.failNext = !ed.failNext; b.setAttribute('aria-pressed', String(ed.failNext)); }
+    });
+  });
+
+  // 静态样张里的图标占位
+  document.querySelectorAll('i[data-icon]').forEach((el) => { el.outerHTML = icon(el.dataset.icon); });
+
+  // 组件区的可操作实例
+  document.querySelectorAll('.seg-ctl[role="radiogroup"]').forEach((g) => g.addEventListener('click', (e) => {
+    const b = e.target.closest('[role="radio"]'); if (!b) return;
+    g.querySelectorAll('[role="radio"]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+  }));
+  document.querySelectorAll('.switch').forEach((s) => s.addEventListener('click', () => {
+    const on = s.getAttribute('aria-checked') !== 'true';
+    s.setAttribute('aria-checked', String(on));
+    s.lastChild.textContent = on ? '开' : '关';
+  }));
+  document.querySelectorAll('.tabs').forEach((t) => t.addEventListener('click', (e) => {
+    const b = e.target.closest('[role="tab"]'); if (!b || b.disabled) return;
+    t.querySelectorAll('[role="tab"]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  }));
+  const demoBtn = document.getElementById('demoDialog');
+  demoBtn.addEventListener('click', () => openConfirm({
+    title: '删除卡槽「坡道冲刺」？', text: '卡槽内 2 个片段的引用会一起移除，本地素材文件不受影响。删除后无法恢复。', ok: '删除卡槽',
+    onOk: () => demoBtn.focus(), onCancel: () => demoBtn.focus()
+  }));
+
+  // 工程列表页（网格货架）
+  const projects = [
+    { name: '城市夜跑 Vlog · 第 3 期', status: 'DRAFT', updated: '今天 19:42', slots: [20.4, 14.1, [30.4, 'bad'], 13.2, [1, 'empty'], 16.4] },
+    { name: '城市夜跑 Vlog · 第 2 期', status: 'EXPORTED', updated: '今天 11:05', slots: [18, 22, 12] },
+    { name: '周末骑行 · 环湖 42 公里全程记录（含补给点与日落段落的完整版本）', status: 'RENDERING', updated: '昨天 22:17', slots: [12, 30, 26, 18, 9, 21, 15] },
+    { name: '开箱：运动相机三款对比', status: 'RENDER_FAILED', updated: '昨天 16:40', slots: [8, [14, 'bad'], 11, 10] },
+    { name: '城市夜跑 Vlog · 第 1 期', status: 'EXPORTED', updated: '4 月 12 日', slots: [25, 19, 21, 14] },
+    { name: '新建工程 3', status: 'DRAFT', updated: '4 月 10 日', slots: [] },
+    { name: '配速训练日志 · 间歇跑', status: 'DRAFT', updated: '4 月 8 日', slots: [[1, 'empty'], 6, 9] }
+  ];
+  const shelfGrid = document.getElementById('shelfGrid');
+  const shelfMsg = document.getElementById('shelfMsg');
+  const renderShelf = () => {
+    let total = 0;
+    shelfGrid.innerHTML = projects.map((p, i) => {
+      const secs = p.slots.reduce((a, s) => a + (Array.isArray(s) ? (s[1] === 'empty' ? 0 : s[0]) : s), 0);
+      total += secs;
+      const bar = p.slots.length ? p.slots.map((s) => Array.isArray(s) ? `<span style="flex:${s[0]} 1 0" data-${s[1] === 'bad' ? 'bad' : 'empty'}="true"></span>` : `<span style="flex:${s} 1 0"></span>`).join('') : '<span data-empty="true" style="flex:1 1 0"></span>';
+      const st = p.status;
+      return `<div class="shelf-item">
+        <button class="card" type="button" data-key="proj-${i}" title="${esc(p.name)}">
+          <span class="c-title truncate">${esc(p.name)}</span>
+          <span class="minibar" aria-hidden="true">${bar}</span>
+          <span class="c-meta"><span class="status-tag" data-status="${st}">${st === 'RENDERING' ? icon('dot') : st === 'EXPORTED' ? icon('ok') : st === 'RENDER_FAILED' ? icon('bad') : icon('film')}${STATUS[st]}</span><span class="mono">${tc(secs * 1000)}</span></span>
+          <span class="c-meta"><span>${p.slots.length ? `${p.slots.length} 个卡槽` : '还没有卡槽'}</span><span>${esc(p.updated)}</span></span>
+        </button>
+        <button class="icon-btn del" type="button" data-del="${i}" aria-label="删除工程「${esc(p.name)}」" ${st === 'RENDERING' ? 'disabled' : ''}>${icon('trash')}</button>
+      </div>`;
+    }).join('');
+    document.getElementById('shelfCount').textContent = `${projects.length} 个工程`;
+    document.getElementById('shelfFacts').textContent = `${projects.length} 个工程 · 合计 ${tc(total * 1000)}`;
+  };
+  const shelfSay = (text) => { shelfMsg.dataset.kind = 'ok'; shelfMsg.innerHTML = `${icon('ok')}<span class="truncate">${esc(text)}</span>`; };
+  shelfGrid.addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del && !del.disabled) {
+      const i = +del.dataset.del, p = projects[i];
+      return openConfirm({
+        title: `删除工程「${p.name}」？`, text: '工程的卡槽和片段引用会被删除，本地素材文件和已导出的视频不受影响。删除后无法恢复。', ok: '删除工程',
+        onOk: () => { projects.splice(i, 1); renderShelf(); shelfSay(`已删除工程「${p.name}」`); shelfGrid.querySelector(`[data-key="proj-${Math.min(i, projects.length - 1)}"]`)?.focus(); },
+        onCancel: () => shelfGrid.querySelector(`[data-del="${i}"]`)?.focus()
+      });
+    }
+    const card = e.target.closest('.card');
+    if (card) { shelfGrid.querySelectorAll('.card').forEach((c) => c.removeAttribute('aria-current')); card.setAttribute('aria-current', 'true'); shelfMsg.dataset.kind = ''; shelfMsg.innerHTML = `<span class="truncate">打开工程「${esc(card.title)}」（演示）</span>`; }
+  });
+  document.getElementById('newProject').addEventListener('click', () => {
+    projects.unshift({ name: `新建工程 ${projects.length + 1}`, status: 'DRAFT', updated: '刚刚', slots: [] });
+    renderShelf(); shelfSay('已新建工程，进入编辑页后添加卡槽（演示）');
+  });
+  renderShelf();
+
+  const gray = document.getElementById('grayToggle');
+  const setGray = (on) => { document.documentElement.classList.toggle('gray', on); gray.setAttribute('aria-pressed', String(on)); };
+  gray.addEventListener('click', () => setGray(!document.documentElement.classList.contains('gray')));
+  if (new URLSearchParams(location.search).has('gray')) setGray(true);
+})();
+</script>
+</body>
+</html>

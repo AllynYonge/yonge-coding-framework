@@ -1,0 +1,265 @@
+{
+  "_comment": "由 tokens-convert.mjs 生成。variables 直接传给 SetVariables(variables)；shadows 是 effect 数组，用于节点的 effect 属性。动效 token 不输出。",
+  "themeAxis": "mode",
+  "modes": [
+    "dark"
+  ],
+  "defaultMode": "dark",
+  "variables": {
+    "color-bg": {
+      "type": "color",
+      "value": "#141518"
+    },
+    "color-surface": {
+      "type": "color",
+      "value": "#1A1C20"
+    },
+    "color-surface-alt": {
+      "type": "color",
+      "value": "#212328"
+    },
+    "color-surface-hover": {
+      "type": "color",
+      "value": "#292C32"
+    },
+    "color-surface-sunken": {
+      "type": "color",
+      "value": "#0F1012"
+    },
+    "color-segment": {
+      "type": "color",
+      "value": "#292C32"
+    },
+    "color-segment-alt": {
+      "type": "color",
+      "value": "#31353C"
+    },
+    "color-text": {
+      "type": "color",
+      "value": "#E6E8EB"
+    },
+    "color-text-muted": {
+      "type": "color",
+      "value": "#A3A9B2"
+    },
+    "color-text-on-accent": {
+      "type": "color",
+      "value": "#1C1306"
+    },
+    "color-border": {
+      "type": "color",
+      "value": "#292C32"
+    },
+    "color-border-strong": {
+      "type": "color",
+      "value": "#6E757F"
+    },
+    "color-accent": {
+      "type": "color",
+      "value": "#E2A03F"
+    },
+    "color-accent-hover": {
+      "type": "color",
+      "value": "#EDB55F"
+    },
+    "color-focus-ring": {
+      "type": "color",
+      "value": "#EDB55F"
+    },
+    "color-success": {
+      "type": "color",
+      "value": "#6DBE8A"
+    },
+    "color-warning": {
+      "type": "color",
+      "value": "#CFC16A"
+    },
+    "color-danger": {
+      "type": "color",
+      "value": "#E7766B"
+    },
+    "color-danger-soft": {
+      "type": "color",
+      "value": "#3A1F1D"
+    },
+    "color-info": {
+      "type": "color",
+      "value": "#86A8D2"
+    },
+    "color-scrim": {
+      "type": "color",
+      "value": "#0F1012B3"
+    },
+    "font-heading": {
+      "type": "string",
+      "value": "IBM Plex Sans"
+    },
+    "font-heading-cjk": {
+      "type": "string",
+      "value": "Noto Sans SC"
+    },
+    "font-body": {
+      "type": "string",
+      "value": "IBM Plex Sans"
+    },
+    "font-body-cjk": {
+      "type": "string",
+      "value": "Noto Sans SC"
+    },
+    "font-mono": {
+      "type": "string",
+      "value": "JetBrains Mono"
+    },
+    "font-mono-cjk": {
+      "type": "string",
+      "value": "Noto Sans SC"
+    },
+    "font-size-xs": {
+      "type": "number",
+      "value": 11
+    },
+    "font-size-sm": {
+      "type": "number",
+      "value": 12
+    },
+    "font-size-md": {
+      "type": "number",
+      "value": 13
+    },
+    "font-size-lg": {
+      "type": "number",
+      "value": 15
+    },
+    "font-size-xl": {
+      "type": "number",
+      "value": 17
+    },
+    "font-size-2xl": {
+      "type": "number",
+      "value": 20
+    },
+    "font-weight-regular": {
+      "type": "string",
+      "value": "400"
+    },
+    "font-weight-medium": {
+      "type": "string",
+      "value": "500"
+    },
+    "font-weight-bold": {
+      "type": "string",
+      "value": "600"
+    },
+    "line-height-tight": {
+      "type": "number",
+      "value": 1.25
+    },
+    "line-height-body": {
+      "type": "number",
+      "value": 1.5
+    },
+    "letter-spacing-caps": {
+      "type": "number",
+      "value": 0.6
+    },
+    "radius-sm": {
+      "type": "number",
+      "value": 2
+    },
+    "radius-md": {
+      "type": "number",
+      "value": 4
+    },
+    "radius-lg": {
+      "type": "number",
+      "value": 6
+    },
+    "space-1": {
+      "type": "number",
+      "value": 4
+    },
+    "space-2": {
+      "type": "number",
+      "value": 8
+    },
+    "space-3": {
+      "type": "number",
+      "value": 12
+    },
+    "space-4": {
+      "type": "number",
+      "value": 16
+    },
+    "space-5": {
+      "type": "number",
+      "value": 20
+    },
+    "space-6": {
+      "type": "number",
+      "value": 24
+    },
+    "space-8": {
+      "type": "number",
+      "value": 32
+    },
+    "size-row": {
+      "type": "number",
+      "value": 32
+    },
+    "size-control": {
+      "type": "number",
+      "value": 28
+    },
+    "size-topbar": {
+      "type": "number",
+      "value": 44
+    },
+    "size-statusbar": {
+      "type": "number",
+      "value": 26
+    },
+    "size-sidebar": {
+      "type": "number",
+      "value": 288
+    },
+    "size-inspector": {
+      "type": "number",
+      "value": 328
+    },
+    "size-ruler": {
+      "type": "number",
+      "value": 40
+    },
+    "size-icon": {
+      "type": "number",
+      "value": 16
+    },
+    "border-width-thin": {
+      "type": "number",
+      "value": 1
+    },
+    "border-width-thick": {
+      "type": "number",
+      "value": 2
+    },
+    "shadow-md-color": {
+      "type": "color",
+      "value": "#00000099"
+    }
+  },
+  "shadows": {
+    "shadow-sm": [],
+    "shadow-md": [
+      {
+        "type": "shadow",
+        "shadowType": "outer",
+        "offset": {
+          "x": 0,
+          "y": 8
+        },
+        "blur": 24,
+        "color": "$shadow-md-color"
+      }
+    ]
+  }
+}
