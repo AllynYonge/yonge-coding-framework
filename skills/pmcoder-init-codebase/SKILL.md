@@ -50,8 +50,7 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 将解析出的模板路径映射存入变量，后续步骤按此映射读取模板：
 - `TEMPLATE_REQUIREMENT` → requirement.md 模板绝对路径
 - `TEMPLATE_FEATURE_ARCH` → feature-arch.md 模板绝对路径
-- `TEMPLATE_IPC` → ipc.md 模板绝对路径
-- `TEMPLATE_API` → api.md 模板绝对路径
+- `TEMPLATE_API_IPC` → api-ipc.md 模板绝对路径（ipc.md 与 api.md 共用）
 - `TEMPLATE_DATA_MODEL` → data-model.md 模板绝对路径
 - `TEMPLATE_UI_WIREFRAME` → ui-wireframe.md 模板绝对路径
 - `TEMPLATE_FEATURE_INDEX` → feature-index.md 模板绝对路径
@@ -198,7 +197,7 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 | `requirement.md` | `$TEMPLATE_REQUIREMENT` | 始终生成 |
 | `feature-arch.md` | `$TEMPLATE_FEATURE_ARCH` | 始终生成 |
 | `ui-wireframe.md` | `$TEMPLATE_UI_WIREFRAME` | 仅当模块含 view 类型单元 |
-| `ipc.md` 或 `api.md` | `$TEMPLATE_IPC`（Electron/Tauri）或 `$TEMPLATE_API`（Web） | 代码中存在接口定义信号时生成 |
+| `ipc.md` 或 `api.md` | `$TEMPLATE_API_IPC` | 代码中存在接口定义信号时生成 |
 | `data-model.md` | `$TEMPLATE_DATA_MODEL` | 代码中存在数据层信号时生成 |
 
 ---
@@ -237,10 +236,10 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 ---
 
 **ipc.md / api.md 生成规则**：
-- 使用 `$TEMPLATE_IPC`（Electron/Tauri）或 `$TEMPLATE_API`（Web）模板
+- 使用 `$TEMPLATE_API_IPC` 模板，按模板开头的类型标记说明处理：Electron/Tauri 项目以 IPC 类型处理，Web 项目以 REST 类型处理
 - 此文件是**模块级的完整接口描述**
 - **变更历史表**：来源变更填 `init-from-codebase`
-- **Channel 总览 / Endpoint 总览**：从代码中扫描该模块相关的所有 channel/endpoint，填入总览表
+- **接口总览**：从代码中扫描该模块相关的所有 channel/endpoint，按扫描顺序编号 `API-NNN` 填入总览表
 - **接口详细定义**：对每个 channel/endpoint：
   - 从代码中提取请求/响应的 TypeScript 类型定义（或等效语言的类型）
   - 若类型无法从代码精确提取，写出推导结果并标注「待确认」
