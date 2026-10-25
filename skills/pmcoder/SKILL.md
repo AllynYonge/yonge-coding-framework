@@ -120,14 +120,14 @@ openspec status --change "<name>" --json
 
 | 前提 | 完成信号 | 负责技能 | 位置 |
 |---|---|---|---|
-| 任务全部完成 | `openspec list --json` 中该变更 `completedTasks` 等于 `totalTasks` | `openspec-apply-change`；多数任务互不依赖、文件范围不重叠时用 `pmcoder-subagent-apply-change` | 主路径 |
+| 任务全部完成 | `openspec list --json` 中该变更 `completedTasks` 等于 `totalTasks` | 读 `openspec instructions apply --change "<name>" --json` 返回说明里写明的技能 | 主路径 |
 | 测试已执行 | 变更目录没有 `testcase.md`，或已有 `test-report.md` | `pmcoder-test-runner` | 主路径 |
 | 实现与规范一致 | 用户在本次会话中确认已验证 | `openspec-verify-change` | 主路径 |
-| 变更已归档 | 变更已移入 `openspec/changes/archive/` | `pmcoder-archive-change` | 主路径 |
+| 变更已归档 | 变更已移入 `openspec/changes/archive/` | 读 `openspec instructions archive --change "<name>" --json` 返回说明里写明的技能 | 主路径 |
 
 ## 扩展
 
-新增一个工作流配置之外的阶段，只需要在上方「阶段对照表」对应的表里加一行；工作流配置之内的步骤由工作流配置自己声明，本技能无需改动。
+新增一个工作流配置之外的阶段，只需要在上方「阶段对照表」对应的表里加一行。工作流配置之内的步骤（工件、apply、archive）由工作流配置自己声明，负责技能以 `openspec instructions` 为准，本技能无需改动。
 
 ---
 
