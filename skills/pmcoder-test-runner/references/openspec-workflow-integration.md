@@ -18,6 +18,7 @@
 | 变更日志目录 | `openspec/specs/changelog/PR-change/` |
 | 变更日志索引 | `openspec/specs/changelog/PR-change-index.md` |
 | 实现任务清单目录 | `openspec/changes/{PR name}/` |
+| 测试执行报告 | `openspec/changes/{PR name}/test-report.md` |
 
 ### 上下游环节的技能关联
 

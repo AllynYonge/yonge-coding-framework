@@ -21,9 +21,9 @@
 
 ## 加载已有规范
 
-检查 `指定的 API 规范目录` 是否存在已有文件：
+检查已有 API 规范文件（OpenSpec 工作流下默认搜索 `openspec/specs/features/*/api.md`，或用户指定的 API 规范目录）：
 
-1. 使用 Glob 搜索 `指定的API规范目录*.md`
+1. 使用 Glob 搜索 `openspec/specs/features/*/api.md`（或 `指定的API规范目录*.md`）
 2. **若目录为空或不存在** → 跳过，从零设计
 3. **若存在文件** → 按以下顺序阅读：
    - 先读 `api-index.md`（若有）— 了解全局接口清单
@@ -83,4 +83,5 @@
 
 | 简称 | 默认路径 |
 |------|----------|
-| 接口规范文件 | `openspec/specs/features/{module}/api.md` |
+| 模块级接口规范文件 | `openspec/specs/features/{module}/api.md` |
+| 变更期接口规约文件 | `openspec/changes/{PR-name}/api.md` |

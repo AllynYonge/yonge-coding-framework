@@ -31,9 +31,9 @@
 
 ## 加载已有规范
 
-检查 `指定的 IPC 规范目录` 是否存在已有文件：
+检查已有 IPC 规范文件（OpenSpec 工作流下默认搜索 `openspec/specs/features/*/ipc.md`，或用户指定的 IPC 规范目录）：
 
-1. 使用 Glob 搜索 `指定的IPC规范目录*.md`
+1. 使用 Glob 搜索 `openspec/specs/features/*/ipc.md`（或 `指定的IPC规范目录*.md`）
 2. **若目录为空或不存在** → 跳过，从零设计
 3. **若存在文件** → 按以下顺序阅读：
    - 先读 `ipc-index.md`（若有）— 了解全局 capability 和 channel 清单
@@ -99,4 +99,5 @@
 
 | 简称 | 默认路径 |
 |------|----------|
-| 项目 IPC 接口规范目录 | `openspec/specs/ipc/` |
+| 模块级 IPC 接口规范 | `openspec/specs/features/{module}/ipc.md` |
+| 变更期 IPC 接口规约 | `openspec/changes/{PR-name}/ipc.md` |
