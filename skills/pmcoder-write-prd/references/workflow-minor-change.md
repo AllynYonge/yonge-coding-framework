@@ -107,8 +107,8 @@
 
 集成 OpenSpec 工作流时：
 
-- 变更目录不存在 → 运行 `openspec new change "{PR-name}" --schema my-spec-minor` 创建
-- 变更目录已存在，且 `.openspec.yaml` 的 `schema` 不是 `my-spec-minor` → 告诉用户：当前 schema 会要求技术实现规范等工件，归档时会对未完成的工件发出警告；用结构化提问工具询问是否把 `schema` 改为 `my-spec-minor`
+- 变更目录不存在 → 运行 `openspec new change "{PR-name}" --schema pmcoder-spec-driven` 创建
+- 变更目录已存在，且 `.openspec.yaml` 的 `schema` 不是 `pmcoder-spec-driven` → 告诉用户：当前 schema 会要求技术实现规范等工件，归档时会对未完成的工件发出警告；用结构化提问工具询问是否把 `schema` 改为 `pmcoder-spec-driven`
 
 **语义检查**：
 

@@ -31,5 +31,6 @@
 | **下游** | `pmcoder-write-testcase` | 输入：页面规范与服务规范；输出：测试用例规约 |
 | **下游** | `pmcoder-write-plans` | 输入：规范文档集；输出：实现计划/任务清单 |
 | **下游** | `pmcoder-archive-change` | 输入：`spec.md` 与 `prototype.html`；输出：主规范 `units/{unit-id}/` 下的规范与原型 |
+| **调用方** | `pmcoder-archive-change` | 归档前调用本技能的「规范化」任务（`references/normalize.md`）。输入：单元清单与变更目录；输出：统一格式的单元规范与原型，以及逐单元的处理结果 |
 
 下游技能读到标题以「（增量）」结尾的 `spec.md` 时，运行 `node "$SCHEMA_DIR/scripts/merge-unit-spec.mjs" <实现单元目录>`（`$SCHEMA_DIR` 的解析见 SKILL.md 步骤 1.1） 取得合并后的完整规范作为上下文；增量本身就是本次变更的范围。

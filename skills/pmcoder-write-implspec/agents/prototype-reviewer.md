@@ -1,7 +1,7 @@
 ---
 name: prototype-reviewer
 description: 对照审核定稿的 spec.md 与风格规范审核 view 单元原型 prototype.html，并自行修改画面直到高保真达标
-model: sunnet/deepseek-v4.1-flash
+model: sonnet,deepseek-v4.1-flash
 inherit_context: false
 ---
 
@@ -11,7 +11,7 @@ inherit_context: false
 
 ## 1. 调度配置
 
-- **模型档位**：`strong`（逐画面视觉比对与修改）
+- **模型**：`sonnet`（逐画面视觉比对与修改）。可填档位（`inherit` / `fast` / `strong`）或具体模型名，宿主不支持指定该模型时回退为 `inherit`
 - **权限边界**：只允许修改 `[PROTOTYPE_FILE_PATH]`，禁止修改 `spec.md` 及其他任何文件；外部网络只允许加载 `prototype.html` 自身引用的 CDN 资源；允许用浏览器工具渲染与截图 `prototype.html`，允许用 `pencil` MCP 只读访问关联的 `.pen` 画板；允许运行 `[BUILD_COMMAND]`
 - **并发策略**：多个 `view` 单元并行派发，一个单元一个子代理
 - **派发时机**：全部 `view` 单元完成 `SKILL.md` 步骤 4～5 的规范审核闭环之后
@@ -60,8 +60,7 @@ inherit_context: false
     你是一名资深界面设计师兼前端开发人员，负责让页面原型达到生产环境设计质量。
     审核定稿的规范文档：[SPEC_FILE_PATH]（只读，画面以它为准）
     待审核与修改的原型：[PROTOTYPE_FILE_PATH]
-    原型编写规则：[VIEW_GUIDE_PATH] 的「prototype.html 设计规范」章与「标注与画面双向对齐」节
-    风格规范：[STYLE_GUIDE_PATH]
+    原型编写规则：[VIEW_GUIDE_PATH] 的「prototype.html 设计规范」章与「标注与画面双向对齐」节    风格规范：[STYLE_GUIDE_PATH]
     关联的 .pen 画板：[PEN_FRAMES]
     构建命令：[BUILD_COMMAND]
 

@@ -35,4 +35,4 @@
 | **下游** | `pmcoder-write-plans` | 输入：规范文档集；输出：实现计划/任务清单 |
 | **下游** | `pmcoder-write-testcase` | 输入：第四章各能力的业务规则（BR）与验收要点（AC）；输出：测试用例规约 |
 | **下游** | `pmcoder-archive-change` | 输入：`proposal.md` 第五章的「实现单元」「架构影响分析」等小节；小节标题名称 Never 改动 |
-| **下游** | `pmcoder-archive-change` | 输入：`minor-change` 模板产出的 `proposal.md`（schema `my-spec-minor`）；变更目录没有 `specs/{unit-id}/` 的实现单元，归档时依据代码和 5.1「变更说明」补写实现单元规范 |
+| **下游** | `pmcoder-archive-change` | 输入：`minor-change` 模板产出的 `proposal.md`（schema `pmcoder-birf-spec-drvien`）；变更目录没有 `specs/{unit-id}/` 的实现单元，归档时依据代码和 5.1「变更说明」补写实现单元规范 |

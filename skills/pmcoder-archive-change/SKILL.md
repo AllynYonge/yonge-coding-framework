@@ -2,49 +2,28 @@
 name: pmcoder-archive-change
 description: Archive a completed OpenSpec change and sync to specs. Use when the user wants to finalize and archive a change after implementation is complete. Also use when the user says "openspec archive" or "opsx archive". By default, archives the change and syncs to specs (including code-spec validation). Use --no-sync to skip sync, --skip-validation to skip code validation, or --validation-only to only validate without archiving.
 allowed-tools: Bash(openspec:*)
-license: MIT
-compatibility: Requires openspec CLI with schema archive outputs (openspec instructions archive returns an `archive` object).
-metadata:
-  author: openspec
-  version: "4.0"
-  generatedBy: "1.15.0"
 ---
 归档已完成的变更，并按变更所用 schema 声明的**归档产出**同步到主规范库（默认行为）。
 
-本技能服务于声明了 `archive` 段的 pmcoder 系列 schema，定义完整的归档流程：参数分流、选择变更、完成度检查、移动前步骤（识别实现单元、规范化、代码-规范一致性校验）、移动目录、生成产出与进度记录。schema 的 `archive` 段只提供本技能使用的数据：脚本（`scripts`）与产出声明（`outputs`：路径、模板、每个产出的写法），经 `openspec instructions archive` 返回给本技能。
+本技能服务于声明了 `archive` 段的 pmcoder 系列 schema，定义完整的归档流程。
 
 **核心原则**
 
-- **产出声明驱动**：产出路径、模板、脚本与校验命令一律取自 `openspec instructions archive --change <selected-change> --json` 返回的 `archive` 对象，本技能不另行规定，也不凭记忆补写。各产出的 `instruction` 是控制性输入，优先于 `operationGuidance`。
+- **产出声明驱动**：产出路径、模板、脚本与校验命令一律取自 `openspec instructions archive --change <selected-change> --json` 返回的 `archive` 对象，本技能不另行规定，也不凭记忆补写。
 - **先移动、后生成**：产出中的链接和脚本都基于归档后的位置，所以先移动变更目录，再生成产出。
 - **进度可续**：移动目录时在 `.openspec.yaml` 写入 `archive_state: in_progress`，全部产出生成并校验通过后改为 `done`。中途失败不回滚，重新运行本技能即从未完成的产出继续；已完成（`done`）的归档不会重做。
-- **操作幂等**：同一变更重复生成产出，结果一致。
 
 ## 前置检查
 
-**存储库（Store）选择：**存储库是指在当前机器上注册的独立 OpenSpec 代码仓库。
+**存储库（Store）选择：**如果用户指定了存储库或当前工作位于其中，运行 `openspec store list --json` 发现已注册的存储库 ID。选定后，在 `new change`、`status`、`instructions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`、`schemas`、`view` 命令后传入 `--store <id>`，并在后续步骤持续保留，其他命令不接受该标志。未指定时命令在最近的本地 `openspec/` 根目录下执行。下文命令示例均为简写，运行前按此附加该标志。
 
-- 如果用户指定了存储库或当前工作位于其中，运行 `openspec store list --json` 发现已注册的存储库 ID。
-- 选定后，在读取或写入规范及变更的命令（`new change`、`status`、`instructions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`、`schemas`、`view`）后传入 `--store <id>`，并在工作流的后续部分持续保留。其他命令不接受该标志。
-- 下文中所有未加限定范围的命令示例均为简写，运行前请附加该标志。例如，应运行 `openspec status --change "<name>" --json --store "<id>"`，而不是下文所示的未限定形式。命令打印的提示信息已带有该标志，请在后续操作中继续保留。
-- 如果不指定存储库，命令将在最近的本地 `openspec/` 根目录下执行。
-
-**项目检查：**这些步骤要求项目已在使用 OpenSpec。在首个执行写入操作的步骤（`new change`、`archive`、`sync specs`，或编写工件文件）之前，请确认项目存在根目录：运行 `openspec list --json`（若已选择存储库，则带上 `--store <id>`，因为此时存储库即为根目录）并读取 `root`。存在根对象表示项目已配置完毕。`"root": null` 表示未配置——当前不存在 `openspec/` 目录，且像 `openspec new change` 这样的写入操作会附带创建该目录。该命令还会以非零状态退出，这属于正常反馈而非 CLI 故障，因此请读取 JSON 数据，而不是重试或尝试绕过。
-
-有一种 `"root": null` 与配置无关：当 `status` 错误消息以 `Declared in` 或 `Invalid store declaration in` 开头并指明本项目的 `openspec/config.yaml`（或 `config.yml`）时，说明该项目确实通过其声明的存储库使用了 OpenSpec，但当前机器无法解析该存储库（存储库未注册，或 `store:` 配置行格式错误）。切勿将其视为未初始化而跳过以下分支：在写入前停止操作，并向用户展示该错误的 `message` 与 `fix`。
-
-否则，在没有根目录的情况下，后续操作取决于进入本工作流的方式：
-
-- **自动选择**：由你自行选择本工作流，用户并未提及 OpenSpec、未提及本技能，也未运行其斜杠命令。停止使用 OpenSpec，按未安装 OpenSpec 的常规方式正常回答请求。不要要求用户进行任何配置，也不要提及 OpenSpec 配置。
-- **显式 OpenSpec 请求**：用户指明了 OpenSpec、提及了本技能，或运行了其斜杠命令。在写入前停止操作，并询问用户后续如何处理：配置本项目（`openspec init`）、以用户已有的存储库为目标（`--store <id>`），或在本次请求中不使用 OpenSpec 继续进行。等待用户答复。
-
-在这两个分支中，切勿顺带创建根目录：在用户明确要求之前不要运行 `openspec init`，不要手动创建 `openspec/` 文件，也不要让任何命令自动创建它。
+**项目检查：**`openspec list --json` 或 `status` 报告 `"root": null`（命令以非零状态退出属正常反馈，读取 JSON，不要重试），或错误信息以 `Declared in`、`Invalid store declaration in` 开头（项目声明了存储库但本机无法解析）时，在写入前停止，向用户展示错误的 `message` 与 `fix`。不运行 `openspec init`，不创建 `openspec/` 文件。
 
 ## 术语约定
 
 - **归档配置**：`openspec instructions archive --change "<name>" --json` 返回的 `archive` 对象。下文的 `archive.*` 均指它的字段：`schemaName`、`schemaDir`（schema 目录）、`specsRoot`（主规范根目录）、`changeRoot`、`targetName`（归档目录名）、`scripts`（已解析的脚本命令，说明中写作 `$NAME`）、`instruction`、`outputs`。
-- **schema 目录**：`archive.schemaDir`。工件模板（`templates/`，含模块文件模板 `templates/archive/`）与合并、校验、构建脚本（`scripts/`）都在该目录下，`pmcoder-write-implspec`、`pmcoder-init-codebase` 等技能从同一处读取。
-- **统一格式**：实现单元规范及其增量的格式，由 `pmcoder-write-implspec` 定义并负责写入（含把上游内容转换为统一格式的「规范化」任务），由 schema 目录的校验脚本强制检查；增量语法见 `pmcoder-write-implspec` 的 `references/delta.md`。
+- **schema 目录**：`archive.schemaDir`。工件模板（`templates/`，含模块文件模板 `templates/archive/`）与合并、校验、构建脚本（`scripts/`）都在该目录下。
+- **统一格式**：实现单元规范及其增量的格式，由 `pmcoder-write-implspec` 定义（增量语法见其 `references/delta.md`），由 schema 目录的校验脚本强制检查。
 
 ## 输入与参数
 
@@ -54,9 +33,9 @@ metadata:
   | 参数 | 行为 |
   |---|---|
   | 无参数（默认） | 归档 + 生成全部归档产出（包含代码-规范一致性校验） |
-  | `--no-sync` | 只执行到移动目录并写入 `archive_state: in_progress` 为止；之后重新运行本技能即可生成产出 |
-  | `--skip-validation` | 归档 + 生成产出，跳过步骤 5.4 的代码-规范一致性校验 |
-  | `--validation-only` | 只执行代码-规范一致性校验并展示报告，不移动、不生成产出 |
+  | `--no-sync` | 移动目录并写入 `archive_state: in_progress` 后停止 |
+  | `--skip-validation` | 跳过步骤 5.4 |
+  | `--validation-only` | 只做一致性校验并展示报告（详见步骤 5） |
 
 ## 1. 选择变更
 
@@ -95,15 +74,13 @@ metadata:
 
   运行 `openspec status --change "<name>" --json`，读取 `schemaName`、`planningHome`、`changeRoot` 与 `artifacts`。
 
-  **若有任何工件既非 `done` 也非 `skipped`**（跳过的工件满足要求——变更声明了 skip_specs）：显示未完成工件的警告，请用户确认是否继续。本步骤与步骤 4 只做告知与确认，不阻塞归档。
+  **若有任何工件既非 `done` 也非 `skipped`**（跳过的工件满足要求——变更声明了 skip_specs）：显示未完成工件的警告，请用户确认是否继续。
 
 ## 4. 检查任务完成状态
 
   **若传入 `--validation-only` 参数，跳过本步骤。**
 
-  使用相同的已选根目录标志运行 `openspec list --json`，在 `changes` 中找到 `name` 与所选变更完全匹配的条目。要求恰好一个匹配，且 `totalTasks`、`completedTasks` 为非负整数、`completedTasks <= totalTasks`。未完成任务数 = `totalTasks - completedTasks`。CLI 会解析工作流跟踪的任务文件（含自定义工件名称、输出路径与通配符），只把 `x`/`X` 勾选计为完成。
-
-  不要从工件状态或顶层缺少 `tasks.md` 推断任务已完成。查询失败、返回无效 JSON、遗漏或重复所选变更、计数无效时，报告问题并在归档前停止。
+  使用相同的已选根目录标志运行 `openspec list --json`，在 `changes` 中找到 `name` 与所选变更完全匹配的条目。要求恰好一个匹配，且 `totalTasks`、`completedTasks` 为非负整数、`completedTasks <= totalTasks`。未完成任务数 = `totalTasks - completedTasks`。任务完成度只取自该条目，不从工件状态推断。查询失败、返回无效 JSON、遗漏或重复所选变更、计数无效时，报告问题并在归档前停止。
 
   - 有未完成任务：显示数量警告，请用户确认是否继续
   - `totalTasks` 为零：直接继续
@@ -154,7 +131,7 @@ metadata:
 
   然后在移动后的 `.openspec.yaml` 中新增顶层键 `archive_state: in_progress`，其他键保持不变。此后 `changeRoot` 指归档后的目录。
 
-  **若传入 `--no-sync` 参数**：在此停止，按「输出示例」提示用户之后重新运行本技能生成产出。
+  **若传入 `--no-sync` 参数**：在此停止，展示变更名称、工作流（schema）、归档位置（`archive_state: in_progress`），并提示用户归档产出尚未生成，运行 `/opsx-archive <name>` 继续。
 
 ## 8. 逐个生成归档产出
 
@@ -169,7 +146,6 @@ metadata:
   - `{module}` 是功能模块目录：按单元 ID 的 domain 分组，用语义化的 kebab-case 多词命名；优先复用 `<specsRoot>/features/` 下已有的同义目录，映射不明确时询问用户。
   - `{unit-id}` 拆成 `{domain}-view-{feature}` 或 `{domain}-service-{feature}`，分别对应页面单元和服务单元的产出。
   - 模块文件是模块当前全貌：追加或更新本次变更涉及的部分，并在模板规定的位置（标题下方）维护「变更历史」表格，每次追加一条记录。
-  - 若步骤 5.4 中调整了规范，用调整后的内容生成产出。
   - 引用归档变更时使用从当前文件到归档目录的相对路径：`features/{module}/`、`architecture/project/`、`architecture/system/`、`changelog/PR-change/` 下的文件都用 `../../../changes/archive/<targetName>/`。
 
   脚本返回 `ok: false` 时，按其 `fix` 修正后重跑。
@@ -202,28 +178,10 @@ metadata:
 **代码-规范一致性**：检查 12 项，一致 8 项，已调整 3 项（以代码为准），已标注 1 项（技术债）
 
 **归档产出**：
-- view-unit-spec：features/hot-trends/units/hot-trends-view-board/spec.md ✓
-- service-unit-spec：features/hot-trends/units/hot-trends-service-fetch/spec.md ✓
-- requirement / feature-arch / ipc / data-model / ui-wireframe：features/hot-trends/ ✓
-- feature-index：features/feature-index.md ✓
-- project-arch：architecture/project/project-arch-spec.md ✓
-- changelog-entry / changelog-index：changelog/ ✓
-- 已跳过：api（变更中没有 api.md）、system-arch（无系统架构影响）
+- <产出 ID>：<相对 specsRoot 的路径> ✓
+- 已跳过：<产出 ID>（<原因>）
 
 所有工件已完成。所有任务已完成。
-```
-
-**仅归档（--no-sync）**：
-
-```markdown
-## 归档完成（产出未生成）
-
-**变更：** hot-trends-multi-platform
-**工作流：** pmcoder-spec-driven
-**已归档至：** openspec/changes/archive/2026-10-14-hot-trends-multi-platform/（archive_state: in_progress）
-
-**提示**：归档产出尚未生成。运行以下命令继续：
-/opsx-archive hot-trends-multi-platform
 ```
 
 **仅校验（--validation-only）**：按实现单元分组，逐个展示数据模型、接口规约、业务规则、组件结构四个维度的对比结果，最后给出总结。
@@ -259,11 +217,3 @@ metadata:
 
 **未执行归档或同步**（仅校验模式）
 ```
-
----
-
-## 关键规则重申
-
-- 归档配置只来自 `openspec instructions archive`；拿不到或不是产出模式时停止，不按记忆补做
-- 先移动目录并写入 `archive_state: in_progress`，再生成产出；全部生成且校验通过才改为 `done`
-- 有模板的产出先读模板再写；规范与代码冲突时以代码为准，警告和一致性差异只告知与确认，不阻塞归档
