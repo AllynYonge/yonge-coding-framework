@@ -1,6 +1,9 @@
 ---
 name: pmcoder-design-proto
-description: 通过 pencil MCP 服务（pen.dev）在 .pen 画布上新建或修改具体的设计稿，也负责页面设计稿与项目设计规范的对齐（`--style-sync`）。当用户提到 pencil、pen.dev、.pen 文件、"在画布上画""用 pencil 做一版""把这个页面画出来""改一下 pencil 里的 XX""把页面和设计规范对齐""把页面新增样式或组件同步到设计规范"，或要在 pencil 里做任何界面设计时使用，调用此技能。要设计一整套设计风格时改用 design-style-generator。
+description: |
+  在 pencil（pen.dev）的 `.pen` 画布上新建或修改页面设计稿，也负责把页面设计稿与项目设计规范双向对齐。
+  当用户提到 pencil、pen.dev、`.pen` 文件，或说"在画布上画""用 pencil 做一版""把这个页面画出来""改一下 pencil 里的 XX""把页面和设计规范对齐"时使用；只要界面设计发生在 pencil 画布上，都用本技能。
+  设计一整套设计风格用 `design-style-generator`；写实现规范和 HTML 交互原型用 `pmcoder-write-implspec`；设计稿与设计文档之间同步改动用 `pmcoder-write-prd --sync`。
 ---
 
 # pencil 设计

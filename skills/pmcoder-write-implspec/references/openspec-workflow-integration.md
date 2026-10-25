@@ -13,12 +13,12 @@
 | 系统架构文档 | `{架构规范目录}/system/system-arch-spec.md` |
 | 功能模块目录 | `openspec/specs/features/{module}/`（module 使用语义化 kebab-case，如 `project-management`、`video-export`） |
 | 功能模块文件 | `{功能模块目录}/requirement.md`、`feature-arch.md`、`ipc.md`/`api.md`、`data-model.md` |
-| 实现单元当前规范 | `{功能模块目录}/units/{unit-id}/spec.md`（已上线单元的完整规范，增量规范的基准）；`view` 单元原型在 `{功能模块目录}/units/{unit-id}/{unit-id}.html` |
+| 实现单元主规范 | `{功能模块目录}/units/{unit-id}/spec.md`（已上线单元的完整规范，增量规范相对它编写）；`view` 单元原型在 `{功能模块目录}/units/{unit-id}/{unit-id}.html` |
 | 功能索引 | `openspec/specs/features/feature-index.md` |
-| 变更规范目录 | `openspec/changes/{PR-name}/specs/{unit-id}/spec.md`（unit-id 格式：`{domain}-{dev-type}-{feature}`）；`view` 单元另有同目录的 `prototype.html` |
+| 变更规范目录 | `openspec/changes/{变更名}/specs/{unit-id}/spec.md`（unit-id 格式：`{domain}-{dev-type}-{feature}`）；`view` 单元另有同目录的 `prototype.html` |
 | 变更日志目录 | `openspec/specs/changelog/PR-change/` |
 | 变更日志索引 | `openspec/specs/changelog/PR-change-index.md` |
-| 实现任务清单目录 | `openspec/changes/{PR-name}/` |
+| 实现任务清单目录 | `openspec/changes/{变更名}/` |
 
 ### 上下游技能关联
 

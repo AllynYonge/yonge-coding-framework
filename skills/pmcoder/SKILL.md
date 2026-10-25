@@ -3,7 +3,6 @@ name: pmcoder
 description: |
   pmcoder 开发流程的导航入口。读取 OpenSpec 变更状态与项目规范现状，判断当前处在哪一步、下一步由哪个技能负责，然后调用该技能；本身不产出任何文档。
   当用户说"pmcoder""下一步做什么""继续""继续开发""接着做""现在到哪一步了""进度怎么样""开始一个新需求""我想做个 X 功能，从哪开始""这个项目该怎么推进"时使用。用户只描述了一个想法、没有点名具体技能，或者不确定该用哪个 pmcoder / openspec 技能时，也应使用本技能。
-  支持 `pmcoder status` 只报告进度不调用技能；支持 `pmcoder <需求描述>` 从需求入口开始判断；支持 `--change <变更名>` 指定变更。
   不适用：用户已经点名具体动作（写 PRD、做 POC、写接口规约、归档等）时，直接使用对应技能。
 ---
 
@@ -61,8 +60,8 @@ openspec status --change "<name>" --json
 
 新建变更前确定使用哪套工作流配置：
 
-- 改动只涉及 `openspec/specs/features/feature-index.md` 中已有的实现单元，不新增页面或服务，也不影响项目或系统架构 → `my-spec-minor`
-- 其余情况 → `my-spec-driven`
+- 改动只涉及 `openspec/specs/features/feature-index.md` 中已有的实现单元，不新增页面或服务，也不影响项目或系统架构 → `pmcoder-birf-spec-drvien`
+- 其余情况 → `pmcoder-spec-driven`
 
 用一句话告诉用户选了哪套和原因，用户可以改。然后调用 `openspec-new-change`，在请求里写明工作流配置名（该技能只有在用户点名时才使用非默认工作流配置）。
 
@@ -110,10 +109,10 @@ openspec status --change "<name>" --json
 | 适用产物 | 前提 | 完成信号 | 负责技能 | 位置 |
 |---|---|---|---|---|
 | `proposal` 之后的任一产物 | `proposal.md` 6.1「待验证技术前提」已验证 | 6.1 为空，或每条前提都有对应的 `openspec/specs/poc/{主题}/poc-report.md` | `pmcoder-poc` | 主路径 |
-| `impl-spec` | 新项目有项目架构规范 | 仓库中已有业务代码，或 `openspec/specs/architecture/project/project-arch-spec.md` 已存在 | `pmcoder-build-appframework` | 主路径 |
-| `impl-spec` | 多服务 / 多进程项目有系统架构规范 | `proposal.md` 5.6「系统架构影响」为空，或 `openspec/specs/architecture/system/system-arch-spec.md` 已存在 | `pmcoder-design-sys-arch` | 主路径 |
-| `impl-spec` | view 单元有视觉依据 | `proposal.md` 5.1 没有 `view` 类型单元，或 `design-styles/manifest.json` 已存在 | `design-style-generator` | 主路径 |
-| `impl-spec` | 关键页面有设计稿 | `proposal.md` 没有 5.5 页面架构，或已有 5.5.3「设计稿对照」 | `pmcoder-write-prd`（「生成关键页面设计」，内部调用 `pmcoder-design-proto`） | 旁路 |
+| `spec` | 新项目有项目架构规范 | 仓库中已有业务代码，或 `openspec/specs/architecture/project/project-arch-spec.md` 已存在 | `pmcoder-build-appframework` | 主路径 |
+| `spec` | 多服务 / 多进程项目有系统架构规范 | `proposal.md` 5.6「系统架构影响」为空，或 `openspec/specs/architecture/system/system-arch-spec.md` 已存在 | `pmcoder-design-sys-arch` | 主路径 |
+| `spec` | view 单元有视觉依据 | `proposal.md` 5.1 没有 `view` 类型单元，或 `design-styles/manifest.json` 已存在 | `design-style-generator` | 主路径 |
+| `spec` | 关键页面有设计稿 | `proposal.md` 没有 5.5 页面架构，或已有 5.5.3「设计稿对照」 | `pmcoder-write-prd`（「生成关键页面设计」，内部调用 `pmcoder-design-proto`） | 旁路 |
 
 ### 实现与收尾
 
@@ -122,7 +121,7 @@ openspec status --change "<name>" --json
 | 前提 | 完成信号 | 负责技能 | 位置 |
 |---|---|---|---|
 | 任务全部完成 | `openspec list --json` 中该变更 `completedTasks` 等于 `totalTasks` | `openspec-apply-change`；多数任务互不依赖、文件范围不重叠时用 `pmcoder-subagent-apply-change` | 主路径 |
-| 测试已执行 | 变更目录没有 `test-spec.md`，或已有 `test-report.md` | `pmcoder-test-runner` | 主路径 |
+| 测试已执行 | 变更目录没有 `testcase.md`，或已有 `test-report.md` | `pmcoder-test-runner` | 主路径 |
 | 实现与规范一致 | 用户在本次会话中确认已验证 | `openspec-verify-change` | 主路径 |
 | 变更已归档 | 变更已移入 `openspec/changes/archive/` | `pmcoder-archive-change` | 主路径 |
 

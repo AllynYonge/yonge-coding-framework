@@ -1,0 +1,26 @@
+name: pmcoder-birf-spec-drvien
+version: 1
+description: My OpenSpec workflow for minor changes - proposal → tasks; unit specs are derived from code at archive time
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: 微迭代设计文档
+    template: proposal.md
+    instruction: |
+      **CRITICAL**: 调用 `pmcoder-write-prd` 技能，使用 `--template minor-change` 模板创建微迭代设计文档（`proposal.md`）。
+    requires: []
+
+  - id: tasks
+    generates: tasks.md
+    description: 包含可跟踪任务的实现清单
+    template: tasks.md
+    instruction: |
+      **CRITICAL**: 调用 `pmcoder-write-plans` 技能生成实现任务清单（`tasks.md`）。
+    requires:
+      - proposal
+
+apply:
+  requires: [tasks]
+  tracks: tasks.md
+  instruction: |
+    调用 `openspec-apply-change`（多数任务互不依赖、文件范围不重叠时调用 `pmcoder-subagent-apply-change`）按 `tasks.md` 推进实现。

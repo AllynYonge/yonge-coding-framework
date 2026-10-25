@@ -1,9 +1,9 @@
 ---
 name: pmcoder-init-codebase
 description: |
-  从已有代码库逆向生成 openspec/specs/ 下的完整规范文档体系。
-  当用户有一个已存在的项目但没有 openspec 规范文档，需要初始化文档时使用。
-  触发词：初始化文档规范、从代码库生成规范、逆向生成规范、init specs、init from codebase
+  从已有代码库逆向生成 `openspec/specs/` 下的整套规范文档。
+  当项目已有代码、但还没有 openspec 规范文档时使用；用户说"初始化文档规范""给老项目补规范""把现有项目接入 pmcoder""init specs""init from codebase"时使用。
+  只规划代码架构、不生成整套规范时用 `pmcoder-build-appframework`。
 license: MIT
 metadata:
   author: openspec

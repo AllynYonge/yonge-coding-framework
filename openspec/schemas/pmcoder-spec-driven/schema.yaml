@@ -1,0 +1,215 @@
+name: pmcoder-spec-driven
+version: 1
+description: 从业务与方案设计到实现任务的规范驱动流程 - 归档时按功能模块生成主规范、模块文档、架构与变更日志
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: 业务与方案设计文档
+    template: proposal.md
+    instruction: |
+      **CRITICAL**: 调用 `pmcoder-write-prd` 技能创建业务与方案设计文档。
+    requires: []
+
+  - id: spec
+    generates: "specs/**/*.{md,html}"
+    description: 功能实现单元规范与交互原型
+    template: impl.md
+    instruction: |
+      **CRITICAL**: 调用 `pmcoder-write-implspec` 技能为 `proposal.md### 5.1 实现单元`  中的每个实现单元创建实现规范（`specs/<unit-id>/spec.md` 及 `view` 单元的 `specs/<unit-id>/prototype.html`）。
+    requires:
+      - proposal
+
+  - id: data-model
+    generates: data-model.md
+    description: 数据模型规约，包含 ER 图和数据字典
+    template: data-model.md
+    instruction: |
+      **CRITICAL**: 调用 `pmcoder-write-datamodel` 技能创建数据模型规约（`data-model.md`）。
+    requires:
+      - spec
+
+  - id: api-design
+    generates: "{api,ipc}.md"
+    description: REST API 或 Electron IPC 接口规约
+    template: api-ipc.md
+    instruction: |
+      **CRITICAL**: 调用 `pmcoder-write-api` 技能创建接口规约（REST API 输出 `api.md`，Electron IPC 输出 `ipc.md`）。
+    requires:
+      - spec
+      - data-model
+
+  - id: testcase
+    generates: testcase.md
+    description: 测试用例规约，覆盖 FT/ET/ST/BT/IT 五类测试
+    template: testcase.md
+    instruction: |
+      **CRITICAL**: 调用 `pmcoder-write-testcase` 技能创建测试用例规约（`testcase.md`）。
+    requires:
+      - spec
+      - data-model
+      - api-design
+
+  - id: tasks
+    generates: tasks.md
+    description: 包含可跟踪任务的实现清单
+    template: tasks.md
+    instruction: |
+      **CRITICAL**: 调用 `pmcoder-write-plans` 技能生成实现任务清单（`tasks.md`）。
+    requires:
+      - spec
+      - data-model
+      - api-design
+      - testcase
+
+apply:
+  requires: [tasks]
+  tracks: tasks.md
+  instruction: |
+    调用 `pmcoder-subagent-apply-change`技能并按 `tasks.md` 推进实现。
+
+archive:
+  scripts:
+    MERGE: "node {schemaDir}/scripts/merge-unit-spec.mjs"
+    BUILD: "node {schemaDir}/scripts/build-view-prototype.mjs"
+    CHECK_VIEW: "node {schemaDir}/scripts/check-view-format.mjs"
+    CHECK_SVC: "node {schemaDir}/scripts/check-service-format.mjs"
+
+  instruction: |
+    **CRITICAL**: 调用 `pmcoder-archive-change` 技能执行归档。移动前的步骤与生成产出的通用规则由该技能定义，本段的 `scripts` 与 `outputs` 是该技能使用的脚本和产出声明。
+    写入共享文档（主规范、requirement、ipc 等）的规则引用一律带变更名前缀，写作 `变更名:CAP-x/BR-yy`，变更名取归档目录名去掉日期前缀的部分；`$MERGE` 在写入主规范时把这些引用改写为指向对应 `proposal.md` 的链接，因此必须在变更目录移入归档之后运行。
+
+  outputs:
+    - id: view-unit-spec
+      description: 页面实现单元主规范
+      generates: "features/{module}/units/{domain}-view-{feature}/spec.md"
+      requires: [spec]
+      check: "$CHECK_VIEW --spec {file}"
+      instruction: |
+        先于其他模块文件生成。对每个页面单元运行：
+        `$MERGE <changeRoot>/specs/{unit-id} --out <specsRoot>/features/{module}/units/{unit-id}/spec.md`
+        原型符合统一结构时在同一条命令后追加 `--proto-out <specsRoot>/features/{module}/units/{unit-id}/{unit-id}.html`，
+        然后运行 `$BUILD --spec <主规范 spec.md> --proto <主规范原型 html>`，两者都必须 `ok: true`。
+        `ok: false` 时按 `fix` 修正变更单元规范后重跑。
+        输出的 `staleDeltas` 非空时，逐项向用户展示所属变更、位置与 before/after，确认后把 after 中的改动合并进该增量。
+
+    - id: view-unit-prototype
+      description: 页面实现单元交互原型
+      generates: "features/{module}/units/{domain}-view-{feature}/{domain}-view-{feature}.html"
+      requires: [spec]
+      instruction: |
+        由 view-unit-spec 的 `$MERGE --proto-out` 写入并经 `$BUILD` 构建，不单独生成。
+        规范化时选择「不画」的单元不生成原型，在 ui-wireframe 中按「原型待更新」或「原型缺失」写法说明。
+
+    - id: service-unit-spec
+      description: 服务实现单元主规范
+      generates: "features/{module}/units/{domain}-service-{feature}/spec.md"
+      requires: [spec]
+      check: "$CHECK_SVC --spec {file}"
+      instruction: |
+        先于其他模块文件生成。对每个服务单元运行：
+        `$MERGE <changeRoot>/specs/{unit-id} --out <specsRoot>/features/{module}/units/{unit-id}/spec.md`
+        `ok: false` 时按 `fix` 修正后重跑；`staleDeltas` 的处理同页面单元。
+
+    - id: requirement
+      description: 模块需求概要与功能清单
+      generates: "features/{module}/requirement.md"
+      template: archive/requirement.md
+      requires: [proposal, spec]
+      instruction: |
+        需求概要 + 功能清单（概要 + 引用模式）。顶部为模块需求概要；每个单元一个 `## {unit-id}` 章节，
+        功能清单从 proposal 5.1 中该单元的变更说明提取，关键业务规则取自变更单元规范引用的 `CAP-x/BR-xx`
+        （页面单元在「界面元素」章「关联规则」列与「操作与时序」章，服务单元在全文任一处，包括第 2 章与处理流程表「校验/约束」列），
+        每条规则归到引用它的步骤所对应的功能行；变更类型只用「新增/增强/修改」。
+        来源链接指向 `../../../changes/archive/<targetName>/specs/{unit-id}/spec.md`，「主规范」链接指向 `units/{unit-id}/spec.md`。
+
+    - id: feature-arch
+      description: 模块架构全貌
+      generates: "features/{module}/feature-arch.md"
+      template: archive/feature-arch.md
+      requires: [proposal]
+      instruction: |
+        从 proposal.md 5.2~5.5 与变更工件完整提取该模块的数据流、进程通信、状态管理等架构信息，设计决策取自 5.7。
+        5.6 架构影响分析由 project-arch / system-arch 处理，不写入本文件。proposal.md 没有第五章时跳过。
+
+    - id: ipc
+      description: 模块 IPC 接口全貌
+      generates: "features/{module}/ipc.md"
+      template: archive/api-ipc.md
+      requires: [api-design]
+      instruction: |
+        仅当变更中存在 `ipc.md` 时生成：完整提取 channel、请求/响应载荷、事件定义。
+        按模板开头的类型标记说明，以 IPC 类型处理模板。
+
+    - id: api
+      description: 模块 REST API 全貌
+      generates: "features/{module}/api.md"
+      template: archive/api-ipc.md
+      requires: [api-design]
+      instruction: |
+        仅当变更中存在 `api.md` 时生成：完整提取端点、请求/响应结构、错误码。
+        按模板开头的类型标记说明，以 REST 类型处理模板。
+
+    - id: data-model
+      description: 模块数据全貌
+      generates: "features/{module}/data-model.md"
+      template: archive/data-model.md
+      requires: [data-model]
+      instruction: |
+        完整提取该模块使用的实体定义、关系、字段、枚举。
+
+    - id: ui-wireframe
+      description: 模块原型索引
+      generates: "features/{module}/ui-wireframe.md"
+      template: archive/ui-wireframe.md
+      requires: [spec]
+      instruction: |
+        该模块下没有页面单元时跳过。按模板列出页面和状态画面并链接到主规范原型；
+        信息取自各页面单元 `units/{unit-id}/spec.md` 的「阅读指引」章与「状态画面」节。
+        规范化时选择「不画」的单元：主规范已有原型时取 `$CHECK_VIEW <changeRoot>/specs/{unit-id}` 输出的 `requiredScenes`，按「原型待更新」写法列出；
+        主规范没有原型时按「原型缺失」写法生成。
+
+    - id: feature-index
+      description: 全局功能索引
+      generates: "features/feature-index.md"
+      template: archive/feature-index.md
+      requires: [spec]
+      instruction: |
+        按功能模块分组，每个模块一个 `## {module}` 章节：模块简介 + 实现单元索引表
+        （实现单元 ID、类型、说明、来源变更、状态），链接指向对应 requirement.md 中的章节锚点。
+
+    - id: project-arch
+      description: 项目架构规范
+      generates: "architecture/project/project-arch-spec.md"
+      requires: [proposal]
+      instruction: |
+        解析 proposal.md 5.6「架构影响分析 → 项目架构影响」表格，按「操作」列智能更新对应章节；
+        proposal 没有第五章、表格为空或无项目架构影响时跳过。
+        目标文件不存在时新建：只写 5.6 表格涉及的章节，章节编号沿用表格中的 §N，文件开头注明「由 <targetName> 归档首次创建，其余章节待补充」，不从其他工件补写表格以外的内容。
+
+    - id: system-arch
+      description: 系统架构规范
+      generates: "architecture/system/system-arch-spec.md"
+      requires: [proposal]
+      instruction: |
+        解析 proposal.md 5.6「架构影响分析 → 系统架构影响」表格，按「操作」列智能更新对应章节；
+        proposal 没有第五章、表格为空或无系统架构影响时跳过。
+        目标文件不存在时新建：只写 5.6 表格涉及的章节，章节编号沿用表格中的 §N，文件开头注明「由 <targetName> 归档首次创建，其余章节待补充」，不从其他工件补写表格以外的内容。
+
+    - id: changelog-entry
+      description: 变更记录
+      generates: "changelog/PR-change/{target-name}.md"
+      template: archive/changelog-entry.md
+      requires: [proposal]
+      whenMissing: generate
+      instruction: |
+        按模板生成本次具体变动，链接用 `../../../changes/archive/<targetName>/` 前缀；
+        一致性校验中调整了规范时加「规范调整」章节。
+
+    - id: changelog-index
+      description: 变更总索引
+      generates: "changelog/PR-change-index.md"
+      template: archive/changelog-index.md
+      requires: [proposal]
+      whenMissing: generate
+      instruction: |
+        追加一条记录；已存在相同变更名称的记录时更新，不重复追加。

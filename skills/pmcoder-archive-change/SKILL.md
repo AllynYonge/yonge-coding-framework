@@ -1,6 +1,9 @@
 ---
 name: pmcoder-archive-change
-description: Archive a completed OpenSpec change and sync to specs. Use when the user wants to finalize and archive a change after implementation is complete. Also use when the user says "openspec archive" or "opsx archive". By default, archives the change and syncs to specs (including code-spec validation). Use --no-sync to skip sync, --skip-validation to skip code validation, or --validation-only to only validate without archiving.
+description: |
+  归档已完成的 OpenSpec 变更，并把产出同步到主规范库。当实现已完成、用户要收尾或关闭一个变更，或说"openspec archive""opsx archive""归档变更""把这个变更归档"时使用；继续一次中断的归档时也用本技能。
+  只想对变更（含已归档的变更）做一致性校验时，也用本技能。
+  一次归档多个变更用 `openspec-bulk-archive-change`；合并或清理 git 分支用 `pmcoder-cleanup-development-branch`。
 allowed-tools: Bash(openspec:*)
 ---
 归档已完成的变更，并按变更所用 schema 声明的**归档产出**同步到主规范库（默认行为）。

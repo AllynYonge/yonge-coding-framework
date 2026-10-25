@@ -1,6 +1,9 @@
 ---
 name: pmcoder-cleanup-development-branch
-description: Use when implementation is complete and you need to decide how to integrate the work - presents structured options for merge, PR, keep, or discard, then handles worktree cleanup
+description: |
+  功能分支或工作树上的开发已完成、需要决定如何合入时使用，处理完后清理工作树。
+  当用户说"收尾分支""合并分支""清理工作树""把这个分支合回去""提个 PR 然后清理""finish this branch"时使用。
+  归档 OpenSpec 变更本身用 `pmcoder-archive-change`。
 ---
 
 # Finishing a Development Branch

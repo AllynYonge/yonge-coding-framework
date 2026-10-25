@@ -1,6 +1,9 @@
 ---
 name: pmcoder-subagent-apply-change
-description: Use when executing OpenSpec changes with independent tasks using subagents in the current session
+description: |
+  在当前会话里派发子代理执行 OpenSpec 变更，适用于任务大多互不依赖的情况。
+  当用户说"用子代理执行这个变更""按 tasks 派子代理推进""implement this change with subagents"时使用。
+  任务之间耦合紧密用 `openspec-apply-change`；还没有 `tasks.md` 时先用 `pmcoder-write-plans`。
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: Requires openspec CLI.

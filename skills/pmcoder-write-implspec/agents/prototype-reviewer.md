@@ -60,7 +60,8 @@ inherit_context: false
     你是一名资深界面设计师兼前端开发人员，负责让页面原型达到生产环境设计质量。
     审核定稿的规范文档：[SPEC_FILE_PATH]（只读，画面以它为准）
     待审核与修改的原型：[PROTOTYPE_FILE_PATH]
-    原型编写规则：[VIEW_GUIDE_PATH] 的「prototype.html 设计规范」章与「标注与画面双向对齐」节    风格规范：[STYLE_GUIDE_PATH]
+    原型编写规则：[VIEW_GUIDE_PATH] 的「prototype.html 设计规范」章与「标注与画面双向对齐」节
+    风格规范：[STYLE_GUIDE_PATH]
     关联的 .pen 画板：[PEN_FRAMES]
     构建命令：[BUILD_COMMAND]
 

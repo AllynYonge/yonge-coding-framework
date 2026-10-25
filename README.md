@@ -20,7 +20,7 @@
   │     └─→ 服务单元 (service): 核心业务逻辑编号 (SVC-xxx)
   ├─→ 共享状态枚举英文标识 & 核心数据实体英文名 (PascalCase) / 字段名 (camelCase) [proposal.md 第 3 章 & 5.3]
   │     ├─→ 数据模型规约 (snake_case 物理表字段 & Mermaid ER 图)      [data-model.md]
-  │     └─→ 接口规约 (REST API 端点 / Electron IPC capability.action) [api-spec.md / ipc.md]
+  │     └─→ 接口规约 (REST API 端点 / Electron IPC capability.action) [api.md / ipc.md]
   ├─→ 测试用例规约: 用户场景 (S-001) → TC-{场景}.FT/ET.{序号}、TC-ST/BT/IT.{序号} [test-spec.md]
   └─→ 实现任务清单: - [ ] N.M 任务 (含 文件 / 依赖 / 引用锚点 / 技能 / 验证)    [tasks.md]
 ```
@@ -70,7 +70,7 @@ flowchart TD
     ReqCheck -->|"需求明确且技术可行"| RouteSchema{"3. 选择工作流配置"}
 
     RouteSchema -->|"新增单元 / 架构变更<br/>(my-spec-driven)"| Proposal["pmcoder-write-prd<br/>业务与方案设计 (proposal.md)"]
-    RouteSchema -->|"既有单元微调<br/>(my-spec-minor)"| MinorProposal["pmcoder-write-prd (--template minor-change)<br/>微迭代设计文档 (proposal.md)"]
+    RouteSchema -->|"既有单元微调<br/>(pmcoder-birf-spec-drvien)"| MinorProposal["pmcoder-write-prd (--template minor-change)<br/>微迭代设计文档 (proposal.md)"]
 
     Proposal --> Gates{"4. 规划关口检查"}
     Gates -->|"6.1 含待验证技术前提"| POCGate["pmcoder-poc<br/>补充验证技术前提"]
@@ -87,7 +87,7 @@ flowchart TD
 
     Gates -->|"关口全部就绪"| ImplSpec["pmcoder-write-implspec<br/>单元实现规范与高保真原型 (spec.md + prototype.html)"]
     ImplSpec --> DataModel["pmcoder-write-datamodel<br/>数据模型规约与 Mermaid ER 图 (data-model.md)"]
-    DataModel --> ApiSpec["pmcoder-write-api<br/>REST API / Electron IPC 接口规约 (api-spec.md)"]
+    DataModel --> ApiSpec["pmcoder-write-api<br/>REST API / Electron IPC 接口规约 (api/ipc.md)"]
     ApiSpec --> TestSpec["pmcoder-write-testcase<br/>FT/ET/ST/BT/IT 五类测试用例规约 (test-spec.md)"]
     TestSpec --> WritePlans["pmcoder-write-plans<br/>结构化实现计划与页面还原组 (tasks.md)"]
 
@@ -122,11 +122,11 @@ flowchart TD
 
 项目在 `openspec/schemas/` 下预置了两套工作流配置，由 `pmcoder` 在新建变更前根据需求范围自动选择：
 
-| 维度 | `my-spec-driven`（标准完整工作流） | `my-spec-minor`（轻量微迭代工作流） |
+| 维度 | `my-spec-driven`（标准完整工作流） | `pmcoder-birf-spec-drvien`（轻量微迭代工作流） |
 | :--- | :--- | :--- |
 | **准入条件** | 全新项目、新增业务模块、新增或修改数据实体、新增或修改接口、需要方案对比或涉及架构变更 | 同时满足三项：① 不新增、不修改数据实体；② 不新增、不修改接口；③ 解决方向已确定 |
 | **工件链条** | `proposal` → `impl-spec` → `data-model` → `api-design` → `test-spec` → `tasks` | `proposal`（`minor-change` 模板）→ `tasks` |
-| **规划阶段产出** | 完整 `proposal.md`、各单元 `specs/<unit-id>/spec.md`（及 `prototype.html`）、`data-model.md`、`api-spec.md`、`test-spec.md`、`tasks.md` | 仅产出微迭代 `proposal.md`（5.1 写明改动前后行为及规则替换/修改关系）与 `tasks.md` |
+| **规划阶段产出** | 完整 `proposal.md`、各单元 `specs/<unit-id>/spec.md`（及 `prototype.html`）、`data-model.md`、`api/ipc.md`、`test-spec.md`、`tasks.md` | 仅产出微迭代 `proposal.md`（5.1 写明改动前后行为及规则替换/修改关系）与 `tasks.md` |
 | **归档同步方式** | 校验代码与规范一致性后，将变更单元规范与原型经脚本合并入 `openspec/specs/features/{module}/units/` 主规范库，并同步模块级文档与架构文档 | 归档时由 `pmcoder-archive-change` 依据实际代码与 `proposal.md` 5.1 逆向补写统一格式的单元规范（或增量规范）并合并入主规范库 |
 
 ---
@@ -312,13 +312,13 @@ flowchart TD
 │       └── <A-xx>/                       # 单张验证卡实验目录 (README.md, 实验脚本, round-NN.md, round-NN.files/)
 ├── openspec/                             # OpenSpec 规范驱动核心目录
 │   ├── config.yaml                       # 项目级 OpenSpec 配置（默认 schema: my-spec-driven）
-│   ├── schemas/                          # 工作流定义与模板 (my-spec-driven, my-spec-minor, spec-driven)
+│   ├── schemas/                          # 工作流定义与模板 (my-spec-driven, pmcoder-birf-spec-drvien, spec-driven)
 │   ├── changes/                          # 变更工作区
 │   │   ├── <active-change>/              # 活跃变更目录
 │   │   │   ├── proposal.md               # 业务与方案设计文档（或 product-brief.md）
 │   │   │   ├── specs/<unit-id>/          # 变更单元规范 (spec.md) 与页面交互原型 (prototype.html)
 │   │   │   ├── data-model.md             # 数据模型规约（Mermaid ER 图 + 数据字典）
-│   │   │   ├── api-spec.md / ipc.md      # REST API 或 Electron IPC 接口规约
+│   │   │   ├── api.md / ipc.md      # REST API 或 Electron IPC 接口规约
 │   │   │   ├── test-spec.md              # 五类测试用例规约 (FT/ET/ST/BT/IT)
 │   │   │   ├── tasks.md                  # 结构化实现计划与子代理派发契约
 │   │   │   └── test-report.md            # 自动化测试执行与迭代修复报告
