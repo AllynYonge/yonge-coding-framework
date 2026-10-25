@@ -32,4 +32,4 @@
 | **下游** | `pmcoder-write-plans` | 输入：规范文档集；输出：实现计划/任务清单 |
 | **下游** | `pmcoder-archive-change` | 输入：`spec.md` 与 `prototype.html`；输出：主规范 `units/{unit-id}/` 下的规范与原型 |
 
-下游技能读到标题以「（增量）」结尾的 `spec.md` 时，运行 `node <本技能目录>/scripts/merge-spec.mjs <实现单元目录>` 取得合并后的完整规范作为上下文；增量本身就是本次变更的范围。
+下游技能读到标题以「（增量）」结尾的 `spec.md` 时，运行 `node "$SCHEMA_DIR/scripts/merge-unit-spec.mjs" <实现单元目录>`（`$SCHEMA_DIR` 的解析见 SKILL.md 步骤 1.1） 取得合并后的完整规范作为上下文；增量本身就是本次变更的范围。

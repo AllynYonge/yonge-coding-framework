@@ -310,15 +310,15 @@
 - [ ] 4.1 实现 JWT Token 服务（签发、验证、刷新）
   文件：`src/services/jwt.ts`
   依赖：无（可并行）
-  引用：specs/login/service-spec.md :: "JWT 服务"
+  引用：specs/login/service.md :: "JWT 服务"
 - [ ] 4.2 实现会话管理（创建、销毁、过期处理）
   文件：`src/services/session.ts`
   依赖：无（可并行）
-  引用：specs/login/service-spec.md :: "会话管理"
+  引用：specs/login/service.md :: "会话管理"
 - [ ] 4.3 实现密码认证服务（登录验证、密码哈希比对，调用 JWT 与会话服务）
   文件：`src/services/auth.ts`
   依赖：4.1, 4.2
-  引用：specs/login/service-spec.md :: "密码认证服务"
+  引用：specs/login/service.md :: "密码认证服务"
   技能：<匹配的后端技能>
 
 ## 5. 安全与中间件 [依赖: 4]
@@ -329,11 +329,11 @@
 - [ ] 5.1 实现认证中间件（Token 验证、路由保护）
   文件：`src/middleware/auth.ts`
   依赖：无（可并行）
-  引用：specs/login/service-spec.md :: "认证中间件"
+  引用：specs/login/service.md :: "认证中间件"
 - [ ] 5.2 实现安全防护中间件（登录限流、CSRF 保护、密码强度校验）
   文件：`src/middleware/security.ts`
   依赖：无（可并行）
-  引用：specs/login/service-spec.md :: "安全防护"
+  引用：specs/login/service.md :: "安全防护"
 
 ## 6. API 端点与前后端集成 [依赖: 2, 5]
 

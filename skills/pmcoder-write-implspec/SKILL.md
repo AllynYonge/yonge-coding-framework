@@ -24,7 +24,7 @@ description: |
 4. **单处定义**：`proposal.md` 已定义的业务规则（`CAP-x/BR-xx`）、状态流转与范围边界，`spec.md` 必须只写编号引用，禁止重抄，禁止重编本地 `BR-xx`。页面规范的逻辑只写在 `spec.md`，`prototype.html` 只画界面
 5. **跨单元命名严格一致**：共享实体名、字段英文名、状态枚举英文标识，必须与 `proposal.md`（第三章「核心业务状态与规则」、5.3「数据实体概要」）及同批其他单元逐字一致
 6. **原型画面高保真**：`prototype.html` 的画面必须与生产环境设计质量一致，样式必须只引用视觉依据提供的类名（详见 `references/view-spec-guide.md`「视觉依据规范」节）
-7. **已上线单元只写增量**：主规范 `openspec/specs/features/{module}/units/{unit-id}/spec.md` 已存在时，该单元的 `spec.md` 必须只写相对它的差异（详见 `references/delta-spec-guide.md`）。整份重写会让评审者找不到改动，还会丢掉基准中指向旧 `proposal.md` 的规则引用
+7. **已上线单元只写增量**：主规范 `openspec/specs/features/{module}/units/{unit-id}/spec.md` 已存在时，该单元的 `spec.md` 必须只写相对它的差异（详见 `$SCHEMA_DIR/references/unit-spec/delta.md`）。
 
 ---
 
@@ -40,7 +40,13 @@ description: |
 openspec list --json 2>/dev/null
 ls openspec/specs/features/ openspec/specs/architecture/ openspec/changes/ openspec/specs/knowledge/ design-styles/ 2>/dev/null
 ls -d openspec/specs/features/*/units/*/ 2>/dev/null   # 已上线的实现单元
+
+# 解析 schema 目录：单元规范模板、原型模板、校验与构建脚本统一取自该目录
+SCHEMA=$(openspec status --change <变更名> --json | jq -r .schemaName)   # 没有变更时，改取 openspec/config.yaml 的 schema 字段
+SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
 ```
+
+后文的 `$SCHEMA_DIR` 均指此目录。
 
 再按下表读取需要的文档与参考文件，无需读完所有文件。读取的目的是复用已有术语、实体定义、状态枚举、共用组件与架构约束，避免重复定义或跨单元状态脱节。读取中发现的冲突一律临时标记为 `[待确认: 与 X 冲突]`，在步骤 2.3「问题澄清」中解决并清除标记。
 
@@ -58,10 +64,11 @@ ls -d openspec/specs/features/*/units/*/ 2>/dev/null   # 已上线的实现单�
 
 | 参考文件 | 加载时机与职责 |
 |:---|:---|
-| `references/{type}-spec-guide.md` | 设计或修改该类型单元时必读：输出模板、编号规则、「设计步骤」与「自检清单」 |
+| `$SCHEMA_DIR/references/unit-spec/view/view.md`（`view`）<br>`$SCHEMA_DIR/references/unit-spec/service.md`（`service`） | 设计或修改该类型单元时必读：`spec.md` 完整模板、编号格式、各章填写细则与增量映射 |
+| `references/{type}-spec-guide.md` | 设计或修改该类型单元时必读：设计步骤、高保真视觉规范（`view`）、服务类型差异化指南（`service`）与自检清单 |
 | `agents/{type}-spec-reviewer.md` | 步骤 4 派发该类型单元的审核子代理 |
 | `agents/prototype-reviewer.md` | 步骤 6 为 `view` 单元派发原型审核与修改子代理 |
-| `references/delta-spec-guide.md` | 实现单元已有基准（核心约束 7）时必读（含章节标记、表格逐行合并、规则引用与合并校验） |
+| `$SCHEMA_DIR/references/unit-spec/delta.md` | 实现单元已有基准（核心约束 7）时必读（含章节标记、表格逐行合并、规则引用与增量原型） |
 | `references/design-principles.md` | 绘制页面画面且无 `.pen` 画板、`ux-architect` 不可用时的降级参考 |
 | `references/openspec-workflow-integration.md` | 集成 OpenSpec 工作流时读取路径约定与上下游技能关联 |
 
@@ -77,7 +84,7 @@ ls -d openspec/specs/features/*/units/*/ 2>/dev/null   # 已上线的实现单�
 执行一次准备脚本目录与依赖：
 
 ```bash
-SCRIPTS=<本技能目录>/scripts                  # 本技能目录即 SKILL.md 所在目录
+SCRIPTS=$SCHEMA_DIR/scripts
 [ -d "$SCRIPTS/node_modules" ] || npm ci --prefix "$SCRIPTS"
 ```
 
@@ -113,7 +120,7 @@ SCRIPTS=<本技能目录>/scripts                  # 本技能目录即 SKILL.md
 
 ### 2.4 增量规范
 
-已有基准的单元按核心约束 7 写增量，编写时以基准为完整上下文核对一致性，由各类型构建/校验脚本（`build-view-spec.mjs` / `build-service-spec.mjs`）自动合并并校验。`view` 单元的 `prototype.html` 只画本次新增和改动的画面，改动的画面从 `units/{unit-id}/{unit-id}.html` 复制后修改（详见 `references/delta-spec-guide.md`「增量原型」节）。
+已有基准的单元按核心约束 7 写增量，编写时以基准为完整上下文核对一致性，由各类型校验与构建脚本（`check-view-format.mjs` / `build-view-prototype.mjs` / `check-service-format.mjs`）自动合并并校验。`view` 单元的 `prototype.html` 只画本次新增和改动的画面，改动的画面从 `units/{unit-id}/{unit-id}.html` 复制后修改（详见 `$SCHEMA_DIR/references/unit-spec/delta.md`「7. 增量原型」节）。
 
 ### 2.5 按类型设计
 
@@ -165,7 +172,7 @@ SCRIPTS=<本技能目录>/scripts                  # 本技能目录即 SKILL.md
 1. 处理 🔴 阻塞问题（全部必须修复）
 2. 处理 🟡 风险问题（能自行决策的直接修复；需业务决策的转入待澄清清单）
 3. 处理 🟢 建议（有明显质量提升的采纳）
-4. 修订后写回原文件；`view` 单元以 `--spec-only` 模式运行 `build-view-spec.mjs`、`service` 单元运行 `build-service-spec.mjs` 直到 `ok: true`（画面同步留给步骤 6，本步骤禁止修改 `prototype.html`）
+4. 修订后写回原文件；`view` 单元运行 `check-view-format.mjs`、`service` 单元运行 `check-service-format.mjs` 直到 `ok: true`（画面同步留给步骤 6，本步骤禁止修改 `prototype.html`）
 
 ### 迭代终止条件
 
@@ -186,7 +193,7 @@ SCRIPTS=<本技能目录>/scripts                  # 本技能目录即 SKILL.md
 | 发现时机 | 标记 | 去向 |
 |:---|:---|:---|
 | 步骤 1.1 读取中发现冲突 | `[待确认: 与 X 冲突]` | 临时标记，步骤 2.3 澄清后清除 |
-| 步骤 2.3 已向用户提问、暂无答复或用户要求先出文档（`view` 单元） | 文档内「待确认」 | 按 `references/view-spec-guide.md`「第 6 章 操作与时序」6.3「待确认信息」写在 `spec.md` 对应位置 |
+| 步骤 2.3 已向用户提问、暂无答复或用户要求先出文档（`view` 单元） | 文档内「待确认」 | 按 `$SCHEMA_DIR/references/unit-spec/view/view.md`「第 6 章 操作与时序」6.3「待确认信息」写在 `spec.md` 对应位置 |
 | 步骤 4～6 审核迭代中发现 | 待澄清清单 | 只写进完成摘要 |
 
 ### 完成后输出摘要
@@ -244,6 +251,6 @@ SCRIPTS=<本技能目录>/scripts                  # 本技能目录即 SKILL.md
 
 1. `view` 单元的 `prototype.html` 在规范审核闭环后经 `prototype-reviewer` 子代理审核与修改，主代理复跑构建返回 `ok: true`
 2. 每个实现单元独立成文，未越界编写接口协议或数据库索引实现；已有基准的单元只写增量且合并校验成功
-3. 服务规范的 `build-service-spec.mjs` 与页面规范的 `build-view-spec.mjs` 运行结果均为 `ok: true`；`prototype.html` 只用视觉依据类名与 `@7xl:/@8xl:/@9xl:` 容器查询，无行内 `style` 与占位假数据
+3. 服务规范的 `check-service-format.mjs` 与页面规范的 `build-view-prototype.mjs` 运行结果均为 `ok: true`；`prototype.html` 只用视觉依据类名与 `@7xl:/@8xl:/@9xl:` 容器查询，无行内 `style` 与占位假数据
 4. 全部实现单元均经不带历史上下文的子代理审核，且 🔴 阻塞问题全部清零或已转入待澄清清单
 5. 本次读取中发现的冲突均已解决或已记入待澄清清单
