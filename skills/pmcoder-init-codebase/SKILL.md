@@ -36,9 +36,33 @@ metadata:
   - 还是跳过架构文档生成，仅补充功能模块文档
 - 若 `openspec/specs/features/` 下已有功能模块目录，同样询问是否追加还是覆盖
 
-### Step 2: 扫描代码库
+### Step 2: 加载归档模板配置
 
-**2a. 读取配置文件**
+运行以下命令获取项目使用的 schema 及其模板路径：
+
+```bash
+cat openspec/config.yaml  # 读取 schema 字段
+openspec schema which "<schema-name>" --json  # 获取 schema 目录
+```
+
+从返回的 `path` 字段（schema 目录）下读取 `schema.yaml`，提取 `archive.outputs` 中各产出的 `template` 字段。模板路径相对于 schema 目录解析，例如 `templates/archive/requirement.md` → `<schemaDir>/templates/archive/requirement.md`。
+
+将解析出的模板路径映射存入变量，后续步骤按此映射读取模板：
+- `TEMPLATE_REQUIREMENT` → requirement.md 模板绝对路径
+- `TEMPLATE_FEATURE_ARCH` → feature-arch.md 模板绝对路径
+- `TEMPLATE_IPC` → ipc.md 模板绝对路径
+- `TEMPLATE_API` → api.md 模板绝对路径
+- `TEMPLATE_DATA_MODEL` → data-model.md 模板绝对路径
+- `TEMPLATE_UI_WIREFRAME` → ui-wireframe.md 模板绝对路径
+- `TEMPLATE_FEATURE_INDEX` → feature-index.md 模板绝对路径
+- `TEMPLATE_CHANGELOG_ENTRY` → changelog-entry.md 模板绝对路径
+- `TEMPLATE_CHANGELOG_INDEX` → changelog-index.md 模板绝对路径
+
+若 `openspec/config.yaml` 不存在或未声明 schema，使用默认值 `pmcoder-spec-driven`。若 schema 目录不存在或 `schema.yaml` 中无 `archive.outputs`，报错并停止。
+
+### Step 3: 扫描代码库
+
+**3a. 读取配置文件**
 
 按优先级扫描以下文件（存在则读取，不存在则跳过）：
 
@@ -54,7 +78,7 @@ metadata:
 | `docker-compose.yml` / `Dockerfile` | 容器化配置 |
 | `.env.example` | 环境变量结构 |
 
-**2b. 扫描目录结构**
+**3b. 扫描目录结构**
 
 读取顶层目录结构（深度 2-3 层），重点关注：
 
@@ -66,7 +90,7 @@ metadata:
 - 接口定义文件（`ipc/`、`api/`、`controllers/`、`preload.*`、`*.handler.ts` 等）
 - 数据定义文件（`prisma/schema.prisma`、`models/`、`entities/`、`migrations/`、`*.schema.ts` 等）
 
-**2c. 识别技术栈**
+**3c. 识别技术栈**
 
 从配置文件和目录结构中提取：
 - 运行环境（桌面/Web/移动/服务端）
@@ -75,9 +99,9 @@ metadata:
 - 数据存储（SQLite/PostgreSQL/Redis/文件系统等）
 - 构建工具、状态管理方案、样式方案
 
-### Step 3: 推导架构
+### Step 4: 推导架构
 
-**3a. 推导项目架构**
+**4a. 推导项目架构**
 
 基于扫描结果，推导：
 - 技术栈清单（框架、语言、主要依赖及版本）
@@ -85,7 +109,7 @@ metadata:
 - 模块划分（核心模块及其职责）
 - 构建与部署方式
 
-**3b. 推导系统架构**
+**4b. 推导系统架构**
 
 基于扫描结果，推导：
 - 系统概述（单机/C/S/微服务等形态）
@@ -93,15 +117,15 @@ metadata:
 - 数据存储方案
 - 外部依赖
 
-**3c. 与用户确认架构推导结果**
+**4c. 与用户确认架构推导结果**
 
 使用 **AskUserQuestion 工具**，展示推导出的架构摘要，询问：
 - 推导是否准确，有无重大偏差
 - 是否有需要补充的关键信息（如特殊的部署方式、外部服务依赖等）
 
-### Step 4: 识别功能域
+### Step 5: 识别功能域
 
-**4a. 扫描功能入口**
+**5a. 扫描功能入口**
 
 扫描以下位置识别功能模块：
 - 路由定义文件（提取页面路径和组件名）
@@ -110,7 +134,7 @@ metadata:
 - 服务模块文件（提取服务类/函数名）
 - Store/状态文件（提取状态域名称）
 
-**4b. 映射功能实现单元并确定模块目录**
+**5b. 映射功能实现单元并确定模块目录**
 
 读取 `pmcoder-write-prd/references/capability-guide.md`，按命名规范将识别到的功能入口映射为功能实现单元：
 
@@ -123,16 +147,16 @@ metadata:
 - 优先匹配已有功能模块目录：若 `openspec/specs/features/` 下已存在语义匹配的目录，直接复用
 - 仅当无匹配时，才创建新目录
 
-**4c. 与用户确认 Domain 分组**
+**5c. 与用户确认 Domain 分组**
 
 使用 **AskUserQuestion 工具**，展示识别到的功能实现单元列表和建议的 Domain 分组，询问：
 - 分组是否合理
 - 是否有遗漏的功能模块
 - 是否有需要合并或拆分的单元
 
-### Step 5: 生成架构文档
+### Step 6: 生成架构文档
 
-**5a. 生成项目架构文档**
+**6a. 生成项目架构文档**
 
 - 路径：`openspec/specs/architecture/project/project-arch-spec.md`
 - 参考现有项目的文档结构（如存在），或按以下章节生成：
@@ -142,7 +166,7 @@ metadata:
   - `## 4. 构建与部署`（构建命令、产物说明）
   - `## 5. 开发规范`（命名约定、代码组织原则，可选）
 
-**5b. 生成系统架构文档**
+**6b. 生成系统架构文档**
 
 - 路径：`openspec/specs/architecture/system/system-arch-spec.md`
 - 按以下章节生成：
@@ -163,29 +187,30 @@ metadata:
 ---
 ```
 
-### Step 6: 生成功能模块文档
+### Step 7: 生成功能模块文档
 
 对每个确认后的功能模块，在 `openspec/specs/features/{module}/` 下生成：
 
-**必须先读取模板**（与 `pmcoder-archive-change` 共用同一套模板）：
+**必须先读取模板**（使用 Step 2 解析出的模板路径变量）。模板注释中「取自变更目录 xxx」的来源说明，在逆向推导时改为从代码提取；模板中链接到归档变更的位置，按下方各文件的规则填写（如来源列填「代码逆向推导」）：
 
-| 目标文件 | 必须读取的模板 | 生成条件 |
+| 目标文件 | 必须读取的模板变量 | 生成条件 |
 |----------|---------------|----------|
-| `requirement.md` | `references/requirement.md` | 始终生成 |
-| `feature-arch.md` | `references/feature-arch.md` | 始终生成 |
-| `ui-wireframe.md` | `references/ui-wireframe.md` | 仅当模块含 view 类型单元 |
-| `ipc.md` 或 `api.md` | `references/feature-ipc.md` | 代码中存在接口定义信号时生成 |
-| `data-model.md` | `references/feature-data-model.md` | 代码中存在数据层信号时生成 |
+| `requirement.md` | `$TEMPLATE_REQUIREMENT` | 始终生成 |
+| `feature-arch.md` | `$TEMPLATE_FEATURE_ARCH` | 始终生成 |
+| `ui-wireframe.md` | `$TEMPLATE_UI_WIREFRAME` | 仅当模块含 view 类型单元 |
+| `ipc.md` 或 `api.md` | `$TEMPLATE_IPC`（Electron/Tauri）或 `$TEMPLATE_API`（Web） | 代码中存在接口定义信号时生成 |
+| `data-model.md` | `$TEMPLATE_DATA_MODEL` | 代码中存在数据层信号时生成 |
 
 ---
 
 **requirement.md 生成规则**：
-- 使用 `references/requirement.md` 模板
+- 使用 `$TEMPLATE_REQUIREMENT` 模板
 - **变更历史表**：来源变更填 `init-from-codebase`，变更说明填「从代码逆向推导初始化」
 - **模块概要**：从代码推导该模块的功能概述（1-3 句），标注「来源：代码逆向推导，待补充完整规范」
 - 为每个功能实现单元创建 `## {unit-id}` 章节（章节 ID 用作锚点，供 feature-index.md 链接）
 - 每个章节包含：
   - **概述**：功能概述（1-2 句）
+  - **主规范**：写「待生成」，初始化时还没有单元主规范
   - **核心功能**表格，列定义必须与模板一致：
 
     | 变更类型 | 功能名称 | 功能摘要 | 关键业务规则 | 优先级 | 来源 |
@@ -198,7 +223,7 @@ metadata:
 ---
 
 **feature-arch.md 生成规则**：
-- 使用 `references/feature-arch.md` 模板
+- 使用 `$TEMPLATE_FEATURE_ARCH` 模板
 - 此文件是**模块级的完整架构描述**，不是某次操作的快照——目标是反映模块的当前全貌
 - **变更历史表**：来源变更填 `init-from-codebase`
 - 按模板章节结构逐项填充：
@@ -212,7 +237,7 @@ metadata:
 ---
 
 **ipc.md / api.md 生成规则**：
-- 使用 `references/feature-ipc.md` 模板
+- 使用 `$TEMPLATE_IPC`（Electron/Tauri）或 `$TEMPLATE_API`（Web）模板
 - 此文件是**模块级的完整接口描述**
 - **变更历史表**：来源变更填 `init-from-codebase`
 - **Channel 总览 / Endpoint 总览**：从代码中扫描该模块相关的所有 channel/endpoint，填入总览表
@@ -226,15 +251,17 @@ metadata:
 ---
 
 **data-model.md 生成规则**：
-- 使用 `references/feature-data-model.md` 模板
+- 使用 `$TEMPLATE_DATA_MODEL` 模板
 - 此文件是**模块级的完整数据模型描述**
 - **变更历史表**：来源变更填 `init-from-codebase`
 - **实体关系**：从代码中推导 ER 关系，用 Mermaid erDiagram 语法（无法精确推导时用文字描述）
 - **实体定义**：对每个实体，从代码中提取字段表：
 
-  | 字段 | 类型 | 约束 | 说明 |
-  |------|------|------|------|
-  | 从模型定义逐字段提取 | | | |
+  | 字段 | 类型 | 约束 | 默认值 | 说明 |
+  |------|------|------|--------|------|
+  | 从模型定义逐字段提取 | | | | |
+
+- **索引、业务约束、关系约束与级联规则**：从模型定义、迁移文件提取，无法推导时标注「待确认」
 
 - **枚举定义**：从代码中的 enum/常量定义提取
 - 不确定的部分标注「待确认」
@@ -243,7 +270,7 @@ metadata:
 ---
 
 **ui-wireframe.md 生成规则**：
-- 使用 `references/ui-wireframe.md` 模板。逆向推导时还没有 view 规范和交互原型，每个 view 单元一律按模板「原型缺失」写法生成，来源写「代码逆向推导」
+- 使用 `$TEMPLATE_UI_WIREFRAME` 模板。逆向推导时还没有 view 规范和交互原型，每个 view 单元一律按模板「原型缺失」写法生成，来源写「代码逆向推导」
 - **变更历史表**：来源变更填 `init-from-codebase`
 - **概述**：从路由定义和组件结构推导该模块的 UI 整体布局说明（页面间导航关系、全局布局约束）
 - **单元章节**：为该模块下每个 view 类型实现单元创建 `## {unit-id}` 章节，章节内每个页面或状态一个 `### {page-name} · {state}` 子章节
@@ -255,10 +282,10 @@ metadata:
 - 在「后续建议」第 4 条中保留生成交互原型的提示
 - 若该模块下无 view 类型实现单元，跳过生成
 
-### Step 7: 更新功能索引
+### Step 8: 更新功能索引
 
 - 创建或更新 `openspec/specs/features/feature-index.md`
-- 必须先读取 `references/feature-index.md` 模板
+- 必须先读取 `$TEMPLATE_FEATURE_INDEX` 模板
 - 按功能模块分组，每个模块一个 `## {module}` 章节
 - 每个模块章节包含：模块简介 + 功能实现单元索引表
 - 索引表列定义必须与模板一致：
@@ -271,19 +298,19 @@ metadata:
 - **去重逻辑**：如果重复运行，已存在的实现单元行更新说明，不重复追加
 - 此索引供后续新变更创建功能实现单元时查阅，用于判断是否需要新建或复用已有单元
 
-### Step 8: 生成初始化变更日志
+### Step 9: 生成初始化变更日志
 
-**8a. 创建变更记录文件**
+**9a. 创建变更记录文件**
 - 路径：`openspec/specs/changelog/PR-change/yyyy-mm-dd-init-from-codebase.md`
-- 必须先读取 `references/changelog-entry.md` 模板
+- 必须先读取 `$TEMPLATE_CHANGELOG_ENTRY` 模板
 - 变更记录不仅列出文件清单，还要说明每个文件的具体变动内容（如「新增 3 个功能实现单元」「推导了 5 个 IPC channel」「识别了 4 个数据实体」）
 - 来源标注为「代码逆向推导」
 
-**8b. 更新变更索引**
+**9b. 更新变更索引**
 - 创建或更新 `openspec/specs/changelog/PR-change-index.md`
-- 必须先读取 `references/changelog-index.md` 模板
+- 必须先读取 `$TEMPLATE_CHANGELOG_INDEX` 模板；模板中的 `{{target-name}}` 取 `yyyy-mm-dd-init-from-codebase`
 
-### Step 9: 显示总结
+### Step 10: 显示总结
 
 输出生成的文件清单和后续建议：
 
@@ -313,33 +340,6 @@ metadata:
 5. 使用 pmcoder-write-api 补充/完善接口规约
 6. 使用 pmcoder-write-datamodel 补充/完善数据模型文档
 ```
-
----
-
-## 文件模板（强制）
-
-步骤 5-8 中创建的每个文件，**必须**先用 Read 工具读取对应的模板文件，然后严格按照模板的章节结构生成内容。**禁止**凭记忆或自行发挥文件结构。
-
-| 目标文件 | 必须读取的模板 | 对应步骤 |
-|----------|---------------|----------|
-| `architecture/project/project-arch-spec.md` | 无模板，按 Step 5a 章节结构 | 5a |
-| `architecture/system/system-arch-spec.md` | 无模板，按 Step 5b 章节结构 | 5b |
-| `{module}/requirement.md` | `references/requirement.md` | 6 |
-| `{module}/feature-arch.md` | `references/feature-arch.md` | 6 |
-| `{module}/ipc.md` 或 `api.md` | `references/feature-ipc.md` | 6 |
-| `{module}/data-model.md` | `references/feature-data-model.md` | 6 |
-| `{module}/ui-wireframe.md` | `references/ui-wireframe.md` | 6 |
-| `feature-index.md` | `references/feature-index.md` | 7 |
-| `PR-change/yyyy-mm-dd-*.md` | `references/changelog-entry.md` | 8a |
-| `PR-change-index.md` | `references/changelog-index.md` | 8b |
-
-**执行流程**：对每个要创建的文件：
-1. `Read` 对应的模板文件
-2. 将模板中的 `{{占位符}}` 替换为实际值
-3. 按模板结构填入具体内容（保留所有章节标题，即使某章节内容为空也保留标题并标注"待补充"）
-4. 用 `Write` 写入目标路径
-
-**违反此规则的常见错误**：自行编造文件结构、遗漏模板中的章节、改变表格列定义。如果发现自己没有先读取模板就开始写文件，立即停下来先读取模板。
 
 ---
 
