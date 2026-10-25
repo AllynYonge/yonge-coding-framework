@@ -270,7 +270,7 @@ ls openspec/specs/poc/ openspec/specs/architecture/ openspec/specs/knowledge/ 2>
 | 能力受限、需要缩小的范围 | pmcoder-write-prd / pmcoder-grilling | 调整版本范围与业务规则 |
 | 有条件成立的条件（平台、配额、版本） | pmcoder-write-plans | 作为平台约束在任务中显式处理 |
 | 各实验目录 README 的「正式开发参考」 | pmcoder-write-plans | 作为对应任务的实现参考 |
-| 踩坑记录与非显而易见的技巧 | knowledge-deposit | 用户确认后沉淀为知识文档 |
+| 踩坑记录与非显而易见的技巧 | knowledge-deposit | 报告完成后直接调用，存入知识库 |
 
 ## 追加验证卡
 

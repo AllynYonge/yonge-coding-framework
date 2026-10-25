@@ -175,10 +175,7 @@ description: |
 
 #### 迭代经验捕获
 
-全部测试完成后，对迭代 ≥3 轮才通过的测试：
-- 检查是否处于 OpenSpec 变更工作流中（存在 `openspec/changes/{name}/`）
-- 是 → 将失败原因和解法 append 到 `openspec/changes/{name}/learnings-draft.md`（归档时由 `knowledge-deposit` 技能正式沉淀）
-- 否 → 使用 `knowledge-deposit` 技能将失败原因和解法沉淀为正式知识文档（tags 含 pitfall）
+全部测试完成后，对迭代 ≥3 轮才通过的测试，将失败原因和解法交给 `knowledge-deposit` 技能存入知识库（tags 含 pitfall）。
 
 ---
 

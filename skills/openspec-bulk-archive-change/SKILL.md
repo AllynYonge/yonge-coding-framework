@@ -1,6 +1,6 @@
 ---
 name: openspec-bulk-archive-change
-description: 一次性归档多个已完成的 OpenSpec 变更。在归档多个并行变更时使用。支持自动处理标准规范与功能模块冲突，以及批量沉淀知识草稿。当用户发出复数归档请求时也可使用——例如 "openspec bulk-archive"、"opsx bulk-archive"、"openspec archive all" 或 "openspec archive these changes"。
+description: 一次性归档多个已完成的 OpenSpec 变更。在归档多个并行变更时使用。支持自动处理标准规范与功能模块冲突。当用户发出复数归档请求时也可使用——例如 "openspec bulk-archive"、"opsx bulk-archive"、"openspec archive all" 或 "openspec archive these changes"。
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: Requires openspec CLI.
@@ -69,16 +69,7 @@ metadata:
    - 记录警告（稍后统一展示）
    - 继续归档（不询问用户）
 
-   **3c. 知识沉淀（静默收集）**
-   
-   检查 `<changeRoot>/learnings-draft.md` 是否存在。
-
-   **若存在且非空：**
-   - 读取草稿内容
-   - 记录到待沉淀清单（稍后统一处理）
-   - 继续归档
-
-   **3d. 执行归档**
+   **3c. 执行归档**
    
    如果 `planningHome.changesDir` 下不存在 `archive` 目录，则创建它：
    ```bash
@@ -97,17 +88,7 @@ metadata:
 
    记录归档结果（成功/失败）和归档路径。
 
-4. **批量知识沉淀提示**
-
-   若步骤 3 中收集到待沉淀的知识草稿：
-   - 按变更分组展示待沉淀的知识条目（每条一句话摘要）
-   - 询问用户："要把这些正式沉淀为 knowledge 文档吗？"
-     - 是 → 对所有条目调用 `knowledge-deposit` 技能（根据建议标签归类沉淀至 `<planningHome.root>/openspec/specs/knowledge/`）
-     - 跳过 → 草稿随各自变更目录一起进入归档目录，保留记录不丢失
-
-   若未收集到知识草稿，静默跳过。
-
-5. **同步提示**
+4. **同步提示**
 
    扫描所有已归档的变更，读取归档后的 `proposal.md`，统计包含实现单元的变更数量。
 
@@ -118,13 +99,12 @@ metadata:
    **若所有变更都不包含实现单元：**
    - 说明无需同步
 
-6. **显示批量归档总结**
+5. **显示批量归档总结**
 
    展示批量归档摘要，包括：
    - 成功归档的变更列表（变更名、模式、归档位置）
    - 失败的变更列表（变更名、失败原因）
    - 警告汇总（未完成的工件/任务数量，按变更分组）
-   - 知识沉淀状态（已沉淀数量 / 跳过数量）
    - 下一步操作提示（若有需要同步的变更）
 
 **成功时的输出（有需要同步的变更）**
@@ -139,8 +119,6 @@ metadata:
 | hot-trends-multi-platform | my-spec-driven | openspec/changes/archive/2026-10-14-hot-trends-multi-platform/ |
 | user-profile-edit | my-spec-driven | openspec/changes/archive/2026-10-14-user-profile-edit/ |
 | notification-center | my-spec-driven | openspec/changes/archive/2026-10-14-notification-center/ |
-
-**知识沉淀**: ✓ 已沉淀 5 条至 knowledge 文档库
 
 ### 下一步：批量同步到功能模块
 
@@ -169,8 +147,6 @@ metadata:
 | poc-ai-search | my-spec-driven | openspec/changes/archive/2026-10-14-poc-ai-search/ |
 | docs-update-readme | my-spec-driven | openspec/changes/archive/2026-10-14-docs-update-readme/ |
 
-**知识沉淀**: 无待沉淀草稿
-
 所有变更均不包含功能实现单元，无需同步到 specs。
 ```
 
@@ -196,8 +172,6 @@ metadata:
 - hot-trends-multi-platform: 归档时有 2 个未完成的任务
 - user-profile-edit: 归档时有 1 个未完成的工件
 
-**知识沉淀**: 用户选择跳过
-
 ### 下一步：批量同步到功能模块
 
 成功归档的 2 个变更均包含实现单元，需要同步到 specs。
@@ -213,7 +187,6 @@ metadata:
 - 列出所有活跃变更时附带展示模式和任务完成状态
 - 支持多选变更（至少选择 1 个）
 - 逐个归档时不提示同步——批量归档完成后统一提示
-- 知识沉淀采用"静默收集 + 批量提示"模式，避免多次打断
 - 归档失败不阻塞其他变更的归档——记录错误并继续
 - 警告不阻塞归档——记录后统一展示
 - 移动到归档时保留 .openspec.yaml（随目录一同移动）

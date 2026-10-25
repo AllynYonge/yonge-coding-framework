@@ -150,7 +150,7 @@ The project maintains a knowledge base at `openspec/specs/knowledge/` containing
 **How to use results:**
 
 - Hit → apply the documented solution or constraint directly. Cite the source entry.
-- No hit → proceed normally. If you eventually solve a non-obvious problem, consider surfacing it as a candidate for knowledge deposit.
+- No hit → proceed normally. If you eventually solve a non-obvious problem, invoke the `knowledge-deposit` skill to write it to the knowledge base automatically.
 
 **What NOT to do:**
 

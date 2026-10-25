@@ -35,7 +35,7 @@
 - **增量规范与原型合并**：
   - 已上线的实现单元在 `openspec/specs/features/{module}/units/{unit-id}/` 下维护当前有效的主规范 `spec.md` 与主原型 `{unit-id}.html`。
   - 迭代已有单元时，`pmcoder-write-implspec` 只编写标题带 `（增量）` 的增量规范（支持表格逐行 `新增/修改/删除/锚点` 合并、`diff` 代码补丁块、章节级 `（整节替换）/（新增）/（删除）`）以及仅含新增与受影响画面的增量原型（`requiredScenes`）。
-  - 归档时由 `merge-unit-spec.mjs`、`archive-view-unit.mjs`、`check-service-format.mjs` 与 `build-view-prototype.mjs` 自动校验并合并回主规范与主原型，同时检测其他活跃变更中受影响的过期增量（`staleDeltas`）。
+  - 归档时由 `merge-unit-spec.mjs`、`check-view-format.mjs`、`check-service-format.mjs` 与 `build-view-prototype.mjs` 自动校验并合并回主规范与主原型，同时检测其他活跃变更中受影响的过期增量（`staleDeltas`）。
 
 ### 4. 独立子代理（Subagent）与构建脚本验证闭环
 框架在关键节点通过不继承父会话历史的独立子代理与确定性脚本消除盲区：
@@ -46,10 +46,10 @@
 | **需求挑战** | `pmcoder-write-prd` | `agents/{value-auditor,solution-prosecutor,logic-stress-tester}.md` | 围绕「价值与投入」「方案有效性」「逻辑完备性」三维度并行质询，执行最多 3 轮「质询 → 反思修正 → 再评估」，仅搁置分歧交用户裁决 |
 | **方案校验** | `pmcoder-write-prd` | `scripts/check-doc.mjs` | 校验固定章节编号、能力详述与验收要点覆盖、实现单元 ID 格式及模糊词 |
 | **技术探针** | `pmcoder-poc` | `poc/runner.py` + 独立评审子代理 | 执行器管理轮次（`begin / run / record`）、环境变量脱敏与最大轮次限制；独立评审子代理依据验证卡与实测日志关闭轮次并判定 `passed / failed / insufficient` |
-| **实现规范** | `pmcoder-write-implspec` | `scripts/build-view-spec.mjs` + `merge-spec.mjs` | 校验章节表头、事件与标注闭环、`CAP-x/BR-xx` 存在性、视觉依据可编译性、无行内 `style` 及增量合并正确性 |
+| **实现规范** | `pmcoder-write-implspec` | `check-view-format.mjs` + `check-service-format.mjs` + `build-view-prototype.mjs` + `merge-unit-spec.mjs` | 校验章节表头、事件与标注闭环、`CAP-x/BR-xx` 存在性、视觉依据可编译性、无行内 `style` 及增量合并正确性 |
 | **规范与原型审核** | `pmcoder-write-implspec` | `agents/{view,service}-spec-reviewer.md` + `agents/prototype-reviewer.md` | 独立子代理多轮审核 `spec.md`（最多 3 轮清零 🔴 阻塞问题），随后由原型审核子代理对照规范与视觉风格修改 `prototype.html` 画面至构建通过 |
 | **编码与审查** | `pmcoder-subagent-apply-change` | `implementer-prompt.md` + `code-quality-reviewer-prompt.md` | 同组内无文件交集与依赖的任务并行派发实施子代理；每个 `## N.` 任务组完成后针对 `BASE_SHA..HEAD` 派发代码质量审查子代理，全部完成后执行全量终审 |
-| **归档合并** | `pmcoder-archive-change` | `scripts/merge-unit-spec.mjs` + `archive-view-unit.mjs` + `check-service-format.mjs` + `build-view-prototype.mjs` | 规范化变更单元规范、合并增量至主规范库、重写规则引用链接并重新构建主规范原型 |
+| **归档合并** | `pmcoder-archive-change` | `openspec/schemas/pmcoder-spec-driven/scripts/merge-unit-spec.mjs` + `check-view-format.mjs` + `check-service-format.mjs` + `build-view-prototype.mjs` | 调用 `pmcoder-write-implspec` 规范化变更单元规范、合并增量至主规范库、重写规则引用链接并重新构建主规范原型 |
 
 ---
 
@@ -207,8 +207,8 @@ flowchart TD
   - **`service` 单元**：生成 3 章结构的 `spec.md`（1. 服务概述、2. 触发调度与全局容错、3. 核心业务逻辑 `SVC-xxx`）。
 - **严格表述规范**：全文实体、枚举、状态名称唯一；约束词仅使用「必须 / 禁止 / 可以」；处理流程一步一个动作并写明执行主语；禁用模糊词；跨文档引用写明「文件名 + 章名」。
 - **两阶段脚本构建与双子代理审核**：
-  1. 写完 `spec.md` 后运行 `build-view-spec.mjs --spec-only`（或增量合并 `merge-spec.mjs`）校验结构与规则引用。
-  2. 基于 `design-styles/<active>/`（或项目全局生产样式）与 `.pen` 画板绘制 `prototype.html`，运行默认模式构建脚本注入样式与查看器，完成标注与画面双向对齐。
+  1. 写完 `spec.md` 后运行 `check-view-format.mjs`（页面单元）或 `check-service-format.mjs`（服务单元）校验结构与规则引用。
+  2. 基于 `design-styles/<active>/`（或项目全局生产样式）与 `.pen` 画板绘制 `prototype.html`，运行 `build-view-prototype.mjs` 注入样式与查看器，完成标注与画面双向对齐。
   3. 完成本单元自检与同批跨文档一致性检查（字段枚举对齐、`CAP-x/BR-xx` 引用对齐、`SVC-xxx` 前后端能力对齐、跨页导航与共用组件对齐）。
   4. 并行派发 `agents/{view,service}-spec-reviewer.md` 子代理审核 `spec.md` 并迭代修订（最多 3 轮，直至 🔴 阻塞问题清零）。
   5. 并行派发 `agents/prototype-reviewer.md` 子代理审核并修改 `prototype.html`，确保画面达到生产级高保真且构建脚本返回 `ok: true`。
@@ -263,13 +263,13 @@ flowchart TD
 - **五类失败原因分类与迭代修复闭环**：
   - 按 P0 → P1 → P2 一次性编写测试代码（支持子进程 Mock、SSE、文件系统断言、网络故障模拟、OS 进程验证与服务生命周期测试等高级模式）。
   - 对失败测试进入单条最多 5 轮的修复循环，严格按「D. 环境问题 → E. 高级 Mock 缺失 → A. 测试代码有误 → B. 被测代码有 bug（最小变更修复，不改接口） → C. 规约偏差（记录差异）」的优先级每轮只修一类问题。
-  - 输出结构化 `test-report.md`；对迭代 ≥3 轮才通过的测试自动将踩坑原因与解法追加至 `<changeRoot>/learnings-draft.md`。
+  - 输出结构化 `test-report.md`；对迭代 ≥3 轮才通过的测试自动调用 `knowledge-deposit` 将踩坑原因与解法存入 `openspec/specs/knowledge/`。
 
 #### 17. `pmcoder-archive-change` — 变更归档、一致性校验与主规范同步
 - **参数模式**：默认执行「归档 + 代码-规范一致性校验 + 主规范同步」；支持 `--no-sync`（仅归档）、`--skip-validation`（跳过一致性校验）、`--validation-only`（仅运行代码-规范一致性校验，不改动变更目录）。
 - **十三步完整闭环**：
-  1. **状态检查与知识沉淀**：检查工件与任务完成度；若存在 `learnings-draft.md`，提示用户调用 `knowledge-deposit` 正式沉淀至 `openspec/specs/knowledge/`。
-  2. **移动归档与单元规范化（步骤 6～7）**：将变更移入 `openspec/changes/archive/YYYY-MM-DD-<name>/`；扫描识别 `{domain}-{dev-type}-{feature}` 实现单元，按 `normalize.md` 将非标准格式或微迭代变更转换为统一格式的完整或增量规范，并通过脚本校验。
+  1. **状态检查**：检查工件与任务完成度。
+  2. **移动归档与单元规范化（步骤 6～7）**：将变更移入 `openspec/changes/archive/YYYY-MM-DD-<name>/`；扫描识别 `{domain}-{dev-type}-{feature}` 实现单元，调用 `pmcoder-write-implspec` 的「规范化」任务，将非标准格式或微迭代变更转换为统一格式的完整或增量规范，格式检查通过即返回。
   3. **代码-规范四维一致性校验（步骤 8）**：对比规范（增量规范先经 `$MERGE` 合并）与真实代码在**数据模型**、**接口规约**、**业务规则（`CAP-x/BR-xx`）**、**组件结构（`view` 单元）**四个维度的差异，支持「以代码为准调整规范（推荐）」「以规范为准生成 `code-fix-checklist.md`」「两者保留注明差异」或「逐项决策」。
   4. **主规范库与架构同步（步骤 9～13）**：调用 `merge-unit-spec.mjs` 与 `build-view-prototype.mjs` 将单元规范与原型合并并构建至 `openspec/specs/features/{module}/units/{unit-id}/`，检测其他活跃变更的 `staleDeltas`；按模板智能整合模块级 `requirement.md`、`feature-arch.md`、`api.md`/`ipc.md`、`data-model.md`、`ui-wireframe.md`；更新全局 `feature-index.md`、架构规范文档及 `openspec/specs/changelog/` 变更日志。
 
@@ -285,7 +285,7 @@ flowchart TD
 | 类别 | 技能名称 | 职责与协同点 |
 | :--- | :--- | :--- |
 | **设计系统** | `design-style-generator` | 从用户对视觉感觉的描述推导出「布局骨架、组件形态、交互惯例、色彩方式、表层 Tokens」五层风格与三档自由度（`high / medium / low`），先做代表页确认，再产出唯一依据 `style-spec.md` + `tokens.json`，自动编译生成 `tailwind-theme.css`、`ui-guidelines.pen` 与 `ui-guidelines.html`；支持 `--sync` 将画布或网页改动反向回流至规范 |
-| **知识库管理** | `knowledge-query` / `knowledge-deposit` | 检索与沉淀 `openspec/specs/knowledge/` 下的结构化工程经验（支持 `pitfall / best-practice / pattern / library / technique` 标签过滤、自动查重、可运行脚本要求与 `supersede` 版本演进） |
+| **知识库管理** | `knowledge-query` / `knowledge-deposit` | 检索与沉淀 `openspec/specs/knowledge/` 下的结构化工程知识与业务知识（`domain` 区分知识类型，支持 `pitfall / best-practice / pattern / library / technique / term / constraint / rationale` 标签过滤、自动查重、可运行脚本要求与 `supersede` 版本演进）；测试、实现、POC、需求追问与方案设计流程中产生的知识由 `knowledge-deposit` 自动写入，写完告知用户 |
 | **浏览器 QA** | `qa` | 通过真实 Chrome/CDP 浏览器环境对 Web 应用执行多子代理并行交互走查、原子提交修复、测试框架引导与回归测试编写；支持 `--report-only` 纯报告模式，所有产物存于 `.qa/` |
 | **OpenSpec 基础** | `openspec-*` 系列 | 包含 `openspec-new-change`、`openspec-continue-change`、`openspec-ff-change`、`openspec-propose`、`openspec-apply-change`、`openspec-verify-change`、`openspec-bulk-archive-change`（批量归档与冲突解决）、`openspec-onboard`（交互式新手实战引导） |
 
@@ -321,8 +321,7 @@ flowchart TD
 │   │   │   ├── api-spec.md / ipc.md      # REST API 或 Electron IPC 接口规约
 │   │   │   ├── test-spec.md              # 五类测试用例规约 (FT/ET/ST/BT/IT)
 │   │   │   ├── tasks.md                  # 结构化实现计划与子代理派发契约
-│   │   │   ├── test-report.md            # 自动化测试执行与迭代修复报告
-│   │   │   └── learnings-draft.md        # 测试与开发过程中捕获的待沉淀经验草稿
+│   │   │   └── test-report.md            # 自动化测试执行与迭代修复报告
 │   │   └── archive/                      # 已归档变更目录 (YYYY-MM-DD-<change-name>/)
 │   └── specs/                            # 项目主规范库（始终反映系统当前最新全貌）
 │       ├── architecture/                 # 架构规范

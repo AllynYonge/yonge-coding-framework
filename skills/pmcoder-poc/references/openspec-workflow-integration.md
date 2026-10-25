@@ -32,4 +32,4 @@
 | **下游** | `pmcoder-build-appframework` / `pmcoder-design-sys-arch` | 输入：可行性报告；选型结论作为 ADR「参考」章节的依据 |
 | **下游** | `pmcoder-write-prd` | 输入：可行性报告；能力受限项作为 `proposal` 工作流 Step 3 版本范围与业务规则的调整依据 |
 | **下游** | `pmcoder-write-plans` | 输入：可行性报告；有条件成立的条件作为平台约束显式处理；各实验目录 README 的「正式开发参考」作为对应任务的实现参考 |
-| **下游** | `knowledge-deposit` | 输入：实验中的踩坑记录与技巧；用户确认后沉淀到知识库 |
+| **下游** | `knowledge-deposit` | 输入：实验中的踩坑记录与技巧；报告完成后直接调用，存入知识库 |

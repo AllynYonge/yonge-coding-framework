@@ -162,9 +162,10 @@ flowchart TB
 
 所有任务完成后：
 1. 为整个实施过程派发最终的代码审查员，同时提供各任务组积累的 Minor 问题清单
-2. 使用 **pmcoder-cleanup-development-branch** 技能处理合并/PR/清理
-3. 显示 OpenSpec 完成状态（根据 `./references/openspec-workflow.md` 第 6 节）
-4. 建议用户执行针对此变更的归档操作
+2. 汇总各实施者报告中的 `BLOCKED` 与 `DONE_WITH_CONCERNS` 经过，以及审查修复轮次中的问题与解法，交给 `knowledge-deposit` 技能存入知识库
+3. 使用 **pmcoder-cleanup-development-branch** 技能处理合并/PR/清理
+4. 显示 OpenSpec 完成状态（根据 `./references/openspec-workflow.md` 第 6 节）
+5. 建议用户执行针对此变更的归档操作
 
 ## Model Selection
 

@@ -1,30 +1,31 @@
 ---
 name: knowledge-deposit
-description: 将工程经验和编程技巧正式化为结构化参考文档，存入 openspec/specs/knowledge/。触发词：沉淀知识、learning、记录踩坑、记录技巧、tricks、库用法、归档记忆、整理记忆。
+description: 将工程知识与项目业务知识整理为结构化知识文档，存入 openspec/specs/knowledge/。其他技能在流程中产生踩坑经验、技巧或业务知识（业务背景、平台规则、客户约束、决策原因）时直接调用本技能自动写入，用户没有明说也应触发。触发词：沉淀知识、learning、记录踩坑、记录技巧、tricks、库用法、业务知识、记录业务规则背景、归档记忆、整理记忆。
 ---
 
 # knowledge-deposit
 
 <critical-rules>
 
-1. MUST 写入前获得用户明确确认——因为知识文档只增不删，写入不可逆
+1. MUST 起草后直接写入，写完在回复中告知用户文件路径与一句话摘要——因为写入由流程自动触发，这条告知是用户追查知识库改动的唯一入口
 2. MUST 可脚本化的问题提供完整可运行脚本——因为"描述思路"不如"复制即执行"
 3. Never 编造没有运行成功的代码示例
 4. Never 在信息不足时填充内容——不确定的节标注 `[待补充]`，不虚构
 
 </critical-rules>
 
-将已验证的工程经验升级为结构化知识文档。
+将已验证的工程知识与业务知识整理为结构化知识文档。
 
 ## 准入判断
 
-本技能不是速记工具。收到沉淀请求时先判断：
+收到沉淀请求时先判断两点，两点都满足才写入：
 
-| 信号 | 路由 |
-|------|------|
-| 需要代码示例、多步骤说明、或可复用脚本 | → 继续本流程 |
-| 一句话总结即可、无代码示例、纯决策记录 | → 建议用户使用 memory 系统代替，说明理由 |
-| 用户坚持要走本流程 | → 尊重用户决定，继续 |
+- **复用价值**：下次在本项目做同类工作时，缺了这条是否要重新查证或重新踩坑
+- **无法直接读出**：内容无法从代码或功能规范（`openspec/specs/features/`）中直接读出
+
+篇幅长短、有无代码不作为条件，一两句话的业务规则同样收录。功能规范记录"系统该怎么做"，业务知识记录规范之外的业务背景、外部规则、决策原因与业务上踩过的坑。关于用户偏好或助手工作方式的内容归 memory 系统。
+
+不满足时不写入，在回复中用一句话说明未收录的条目及原因。
 
 ## 流程
 
@@ -45,6 +46,7 @@ python .claude/skills/knowledge-deposit/scripts/search-yaml.py --dir openspec/sp
 | 技巧类（pattern/library/technique） | 记录成功路径和片段 | 不凭印象编写示例代码 |
 | 经验/决策类（pitfall/best-practice） | 涉及具体代码时搜索确认当前状态；纯流程类可跳过 | 不假设代码仍是用户描述的状态 |
 | 可脚本化的操作 | 此阶段就起草脚本原型，后续纳入文档 | 不仅用文字描述"可以写个脚本" |
+| 业务知识 | 注明来源（用户口述、查证到的资料或功能规范） | 不把推测写成事实 |
 
 **异常处理**：
 - 找不到相关代码 → 草稿标注"暂无项目内代码实例"
@@ -54,18 +56,17 @@ python .claude/skills/knowledge-deposit/scripts/search-yaml.py --dir openspec/sp
 
 根据查重结果自动选择路径（无需用户先做决定）：
 
-| 查重结果 | 操作路径 | 展示要求 |
+| 查重结果 | 操作路径 | 写完告知内容 |
 |----------|----------|----------|
-| 命中相似文档 | 起草更新 diff 或 supersede 草稿 | 说明"发现已有文档 X，建议更新/supersede，理由是……" |
-| 用户明确说"改/更新/补充" | 读旧文档，起草 diff | 展示变更对比 |
-| 无重叠 | 起草新文档 | 完整展示 |
+| 命中相似文档 | 起草更新 diff 或 supersede 草稿 | 说明"已更新/supersede 文档 X，理由是……" |
+| 用户明确说"改/更新/补充" | 读旧文档，起草 diff | 说明变更点 |
+| 无重叠 | 起草新文档 | 新文件路径与一句话摘要 |
 
 **起草规则**：
 1. 按下方「文档模板」结构填写
 2. 示例代码优先使用 Step 1 找到的真实项目代码
 3. **脚本化判断**：问"未来调用者拿到这份文档后能否直接复制脚本执行？"——能则必须提供完整脚本，不能则用文字说明
 4. 信息充分的节正常填写；不足的节标注 `[待补充]`
-5. 一次性展示完整草稿给用户 review
 
 **脚本质量标准**（当提供脚本时）：
 - 自包含：所有逻辑在一个文件内，无隐式依赖
@@ -79,7 +80,7 @@ python .claude/skills/knowledge-deposit/scripts/search-yaml.py --dir openspec/sp
 
 ### Step 3：写入
 
-用户确认后才执行写入操作。
+起草完成后直接写入，按 Step 2 的「写完告知内容」在回复中说明。
 
 | 操作 | 文件路径 | 附加动作 |
 |------|----------|----------|
@@ -97,10 +98,11 @@ python .claude/skills/knowledge-deposit/scripts/search-yaml.py --dir openspec/sp
 ---
 doc_type: knowledge
 title: "简洁标题"
-tags: []                    # pitfall | best-practice | pattern | library | technique | 自定义
+domain: engineering         # engineering（工程知识）| business（业务知识）
+tags: []                    # pitfall | best-practice | pattern | library | technique | term | constraint | rationale | 自定义
 component: []               # 涉及的组件/模块名
-language: ""                # typescript | python | ...
-framework: []               # vue | prisma | ...
+language: ""                # 仅工程知识填写：typescript | python | ...
+framework: []               # 仅工程知识填写：vue | prisma | ...
 status: active              # active | superseded
 created: YYYY-MM-DD
 updated: YYYY-MM-DD         # 更新时添加
@@ -117,8 +119,11 @@ superseded-by: ""           # supersede 时填写新文件名
 | `pattern` | 设计模式、编程惯用法 | Repository 模式 |
 | `library` | 库/框架用法与常见坑 | Prisma 事务写法 |
 | `technique` | 操作技巧、命令配方 | git bisect 定位 bug |
+| `term` | 业务术语及其在本项目中的确切含义 | "结算周期"在本项目指自然月 |
+| `constraint` | 平台规则、监管要求、客户约束等外部限制 | 平台规定退款超过 7 天须走仲裁 |
+| `rationale` | 业务决策的原因 | 为什么只支持企业账号注册 |
 
-一条文档可携带多个标签（如 `[library, pitfall]`）。
+标签与 `domain` 相互独立，`pitfall`、`best-practice` 等标签业务知识同样可用。一条文档可携带多个标签（如 `[library, pitfall]`、`[constraint, pitfall]`）。
 
 ### 正文结构
 
@@ -130,7 +135,7 @@ superseded-by: ""           # supersede 时填写新文件名
 [核心结论 / 正确做法 / 关键发现]
 
 ## 示例
-[代码片段或操作步骤，优先使用项目中的真实代码]
+[代码片段、操作步骤或业务实例，优先使用项目中的真实内容。无则省略此节。]
 
 ## 脚本方案
 [完整可运行的脚本实现。无则省略此节。]
@@ -151,9 +156,9 @@ superseded-by: ""           # supersede 时填写新文件名
 |------|-------|
 | 知识文档只增不删，过时内容用 supersede 处理 | 不直接删除或覆盖已有知识文档 |
 | 文件存放在 `openspec/specs/knowledge/` | 不放进 `openspec/specs/features/` 或 `openspec/changes/` |
-| 起草后等用户确认才写入 | 不在用户确认前执行任何文件写入 |
+| 写入后在回复中告知文件路径与摘要 | 不静默写入 |
 | 操作范围限于知识文档 | 不触碰全局记忆文件或其他目录的规范文档 |
 
 ---
 
-未经用户确认不写入任何文件。技巧类内容必须先调查代码仓。可脚本化的问题必须提供脚本而非仅描述思路。准入不达标时主动引导用户使用 memory。
+每次写入都要告知用户。技巧类内容必须先调查代码仓。可脚本化的问题必须提供脚本而非仅描述思路。准入不达标时不写入并说明原因。
