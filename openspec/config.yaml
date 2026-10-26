@@ -45,9 +45,11 @@ schema: pmcoder-spec-driven
 #     - Prefer user-facing product behavior and observable outcomes over internal implementation mechanics
 #     - Include HOW details only when the mechanism is part of the product contract
 #     - If we generate artifacts, specify deletion/modification by explicit list lookup, not pattern matching
+
 #   tasks:
 #     - Add Windows CI verification as a task when changes involve file paths
 #     - Include cross-platform testing considerations
+
 #   design:
 #     - Document any platform-specific behavior or limitations
 #     - Prefer Node.js path module over string manipulation for paths

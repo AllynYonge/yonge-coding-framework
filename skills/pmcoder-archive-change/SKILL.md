@@ -1,11 +1,9 @@
 ---
 name: pmcoder-archive-change
 description: |
-  归档已完成的 OpenSpec 变更，并把产出同步到主规范库。当实现已完成、用户要收尾或关闭一个变更，或说"openspec archive""opsx archive""归档变更""把这个变更归档"时使用；继续一次中断的归档时也用本技能。
-  只想对变更（含已归档的变更）做一致性校验时，也用本技能。
-  一次归档多个变更用 `openspec-bulk-archive-change`；合并或清理 git 分支用 `pmcoder-cleanup-development-branch`。
-allowed-tools: Bash(openspec:*)
+  归档已完成的 OpenSpec 变更，并把产出同步到主规范库。当实现已完成、用户要收尾或关闭一个变更，或说"openspec archive"、"opsx archive"、"归档变更"、"把这个变更归档"等类似需求时使用；继续一次中断的归档时也用本技能。想对变更（含已归档的变更）做一致性校验时，也用本技能。一次归档多个变更用 `openspec-bulk-archive-change`；合并或清理 git 分支用 `pmcoder-cleanup-development-branch`。
 ---
+
 归档已完成的变更，并按变更所用 schema 声明的**归档产出**同步到主规范库（默认行为）。
 
 本技能服务于声明了 `archive` 段的 pmcoder 系列 schema，定义完整的归档流程。
@@ -13,7 +11,6 @@ allowed-tools: Bash(openspec:*)
 **核心原则**
 
 - **产出声明驱动**：产出路径、模板、脚本与校验命令一律取自 `openspec instructions archive --change <selected-change> --json` 返回的 `archive` 对象，本技能不另行规定，也不凭记忆补写。
-- **先移动、后生成**：产出中的链接和脚本都基于归档后的位置，所以先移动变更目录，再生成产出。
 - **进度可续**：移动目录时在 `.openspec.yaml` 写入 `archive_state: in_progress`，全部产出生成并校验通过后改为 `done`。中途失败不回滚，重新运行本技能即从未完成的产出继续；已完成（`done`）的归档不会重做。
 
 ## 前置检查
@@ -24,14 +21,11 @@ allowed-tools: Bash(openspec:*)
 
 ## 术语约定
 
-- **归档配置**：`openspec instructions archive --change "<name>" --json` 返回的 `archive` 对象。下文的 `archive.*` 均指它的字段：`schemaName`、`schemaDir`（schema 目录）、`specsRoot`（主规范根目录）、`changeRoot`、`targetName`（归档目录名）、`scripts`（已解析的脚本命令，说明中写作 `$NAME`）、`instruction`、`outputs`。
+- **归档配置**：`openspec instructions archive --change "<name>" --json` 返回的 `archive` 对象。下文的 `archive.*` 均指它的字段：`schemaName`、`schemaDir`（schema 目录）、`specsRoot`（主规范根目录）、`changeRoot`、`targetName`（归档目录名）、`scripts`（已解析的脚本命令，说明中写作 `$NAME`）、`outputs`。
 - **schema 目录**：`archive.schemaDir`。工件模板（`templates/`，含模块文件模板 `templates/archive/`）与合并、校验、构建脚本（`scripts/`）都在该目录下。
 - **统一格式**：实现单元规范及其增量的格式，由 `pmcoder-write-implspec` 定义（增量语法见其 `references/delta.md`），由 schema 目录的校验脚本强制检查。
 
-## 输入与参数
-
-  **输入**：可选在 `/opsx-archive` 后指定变更名称（例如 `/opsx-archive add-auth`）。若省略，检查是否能从对话上下文中推断。若不明确或存在歧义，必须提示用户选择可用变更。
-  **提供的参数**：$@
+## 支持参数
 
   | 参数 | 行为 |
   |---|---|
@@ -49,7 +43,7 @@ allowed-tools: Bash(openspec:*)
 
   提示用户时，仅展示活跃的变更（尚未归档的变更），附带展示每个变更所使用的工作流（schema）。
 
-  始终声明："使用变更：<name>" 以及如何覆盖（例如 `/opsx-archive <other>`）。
+  始终声明："使用变更：<name>" 以及如何覆盖。
 
   **若传入 `--validation-only` 参数**：支持从活跃变更或已归档变更选择，先在 `<planningHome.changesDir>/archive/` 下查找（支持带日期前缀或不带），未找到再查活跃变更。
 
@@ -65,9 +59,20 @@ allowed-tools: Bash(openspec:*)
   按返回内容分流：
 
   - **`archive.mode` 为 `"outputs"`**：继续步骤 3。
-  - **`archive.mode` 为 `"builtin"` 或没有 `archive` 字段**：该变更的 schema 没有声明 `archive` 段，本技能无法生成模块化主规范。停止，并告诉用户两种做法：在变更的 `.openspec.yaml` 中把 `schema` 改为声明了 `archive` 段的 schema（如 `pmcoder-spec-driven`）后重新运行；或改用 `/opsx:archive` 按内置格式同步。
+  - **`archive.mode` 为 `"builtin"` 或没有 `archive` 字段**：该变更的 schema 没有声明 `archive` 段，本技能无法生成模块化主规范。停止，并告诉用户两种做法：在变更的 `.openspec.yaml` 中把 `schema` 改为声明了 `archive` 的 schema（如 `pmcoder-spec-driven`）后重新运行。
   - **`archive.archived` 为 `true`**：这是一次中断的归档（变更已移动，`archive_state: in_progress`）。跳过步骤 3～7，从步骤 8 继续，`changeRoot` 使用 `archive.changeRoot`。
-  - **`--validation-only` 且变更已完成归档**：此时命令会报告「没有中断的归档」。改为取 `openspec status --change "<name>" --json` 返回的 `schemaName`（命令找不到已归档变更时，取归档目录 `.openspec.yaml` 的 `schema`，仍没有则取 `openspec/config.yaml` 的 `schema`），用 `openspec schema which "<schema>" --json` 找到 schema 目录，读取其 `schema.yaml` 的 `archive.scripts`，把其中的 `{schemaDir}` 替换为该目录得到各 `$NAME`；`<changeRoot>` 取归档目录，`<specsRoot>` 取项目的 `openspec/specs/`。然后按步骤 5 的 `--validation-only` 规则执行。
+  - **`--validation-only` 且变更已完成归档**：此时命令会报告「没有中断的归档」，跳过该命令，按以下步骤解析所需参数：
+    1. **解析 schema 名称**（按优先级依次尝试）：
+       - 运行 `openspec status --change "<name>" --json` 读取 `schemaName`；
+       - 若命令未找到已归档变更，读取归档目录内 `.openspec.yaml` 的 `schema` 字段；
+       - 若仍未获取到，读取项目 `openspec/config.yaml` 的 `schema` 字段。
+    2. **解析脚本命令**：
+       - 运行 `openspec schema which "<schema>" --json` 获取工作流所在目录。
+       - 读取该目录下 `schema.yaml` 中的 `archive.scripts`，将其中的 `{schemaDir}` 占位符替换为该目录绝对路径，得到各个脚本命令（即 `$NAME`）。
+    3. **设定目录路径**：
+       - `<changeRoot>` 取归档目录。
+       - `<specsRoot>` 取项目的 `openspec/specs/` 目录。
+    4. **执行校验**：携带上述参数直接转入步骤 5，按 `--validation-only` 规则执行。
 
   返回的 `context` 与 `operationGuidance`：将 `context` 视为必须关注的提示层级输入，应用相关的项目事实、约定与约束；将 `operationGuidance` 视为可选的附加建议，遵循适用且与 schema 说明兼容的条目。与 schema 说明、用户的明确选择、已解析的路径或 CLI 检查冲突时，报告冲突并保留控制值。不要将这些文本原样复制到输出文件中。
 

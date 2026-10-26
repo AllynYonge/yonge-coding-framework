@@ -140,7 +140,7 @@ Litmus test: an automated caller that sees only your exit code + stdout can answ
 
 ## Rule 15 — Consult the knowledge base before retrying blind
 
-The project maintains a knowledge base at `openspec/specs/knowledge/` containing documented pitfalls, tricks, and solutions. Use the `knowledge-query` skill to search it.
+The project maintains a knowledge base at `openspec/specs/knowledge/` containing documented pitfalls, tricks, and solutions. Use the `context-query` skill (source: `knowledge`) to search it.
 
 **When to query:**
 

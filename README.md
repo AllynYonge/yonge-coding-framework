@@ -285,7 +285,7 @@ flowchart TD
 | 类别 | 技能名称 | 职责与协同点 |
 | :--- | :--- | :--- |
 | **设计系统** | `design-style-generator` | 从用户对视觉感觉的描述推导出「布局骨架、组件形态、交互惯例、色彩方式、表层 Tokens」五层风格与三档自由度（`high / medium / low`），先做代表页确认，再产出唯一依据 `style-spec.md` + `tokens.json`，自动编译生成 `tailwind-theme.css`、`ui-guidelines.pen` 与 `ui-guidelines.html`；支持 `--sync` 将画布或网页改动反向回流至规范 |
-| **知识库管理** | `knowledge-query` / `knowledge-deposit` | 检索与沉淀 `openspec/specs/knowledge/` 下的结构化工程知识与业务知识（`domain` 区分知识类型，支持 `pitfall / best-practice / pattern / library / technique / term / constraint / rationale` 标签过滤、自动查重、可运行脚本要求与 `supersede` 版本演进）；测试、实现、POC、需求追问与方案设计流程中产生的知识由 `knowledge-deposit` 自动写入，写完告知用户 |
+| **知识库管理** | `context-query` / `knowledge-deposit` | 检索与沉淀 `openspec/specs/knowledge/` 下的结构化工程知识与业务知识（`domain` 区分知识类型，支持 `pitfall / best-practice / pattern / library / technique / term / constraint / rationale` 标签过滤、自动查重、可运行脚本要求与 `supersede` 版本演进）；测试、实现、POC、需求追问与方案设计流程中产生的知识由 `knowledge-deposit` 自动写入，写完告知用户 |
 | **浏览器 QA** | `qa` | 通过真实 Chrome/CDP 浏览器环境对 Web 应用执行多子代理并行交互走查、原子提交修复、测试框架引导与回归测试编写；支持 `--report-only` 纯报告模式，所有产物存于 `.qa/` |
 | **OpenSpec 基础** | `openspec-*` 系列 | 包含 `openspec-new-change`、`openspec-continue-change`、`openspec-ff-change`、`openspec-propose`、`openspec-apply-change`、`openspec-verify-change`、`openspec-bulk-archive-change`（批量归档与冲突解决）、`openspec-onboard`（交互式新手实战引导） |
 

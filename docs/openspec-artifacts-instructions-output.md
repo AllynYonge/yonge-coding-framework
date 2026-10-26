@@ -7,13 +7,13 @@ OpenSpec 的 `instructions` 命令有三条分流路径，输出形状互相独�
 
 | 命令 | 构造函数 | 输出形状 |
 |:---|:---|:---|
-| `openspec instructions <artifact-id>` | `printInstructionsText` | XML 风格信封（`<artifact>` 包裹 10 个块） |
+| `openspec instructions <artifact-id>` | `printInstructionsText` | XML 风格信封（`<artifact>` 包裹 11 个块） |
 | `openspec instructions apply` | `printApplyInstructionsText` | Markdown 报告（`## Apply:`） |
 | `openspec instructions archive` | `printArchiveInstructionsText` | Markdown 报告（`## Archive Inputs:`） |
 
 ## 一、artifact 指令的实际拼接结果
 
-`openspec instructions impl-spec --change project-rename-copy`（文本模式）实跑输出 161 行 / 6486 字节，块顺序固定，不可调整：
+`openspec instructions impl-spec --change project-rename-copy`（文本模式）实跑输出 165 行 / 6612 字节，块顺序固定，不可调整：
 
 ```text
 - Generating instructions...          ← ora spinner，写 stdout
@@ -23,6 +23,10 @@ OpenSpec 的 `instructions` 命令有三条分流路径，输出形状互相独�
 Create the impl-spec artifact for change "project-rename-copy".
 功能实现单元规范与交互原型
 </task>
+
+<schemaDir>
+/absolute/path/to/openspec/schemas/pmcoder-spec-driven
+</schemaDir>
 
 <dependencies>
 Read the current contents of these files before creating this artifact (re-read them from disk even if you saw them earlier - they may have been edited):
@@ -64,6 +68,7 @@ Completing this artifact enables: data-model, api-design, test-spec, tasks
 | `<artifact …>` 属性 | 产物 id / change 目录名 / `.openspec.yaml` 的 `schema` | 属性值对 `& < > "` 全转义 |
 | `<warning>` | 依赖未完成、`skip_specs` 跳过、元数据异常 | 插在信封开头；`skip_specs` 时整份指令只剩 warning，不输出 task 与 template |
 | `<task>` | 固定句式 + schema 的 `description` | `功能实现单元规范与交互原型` |
+| `<schemaDir>` | `getSchemaDir()` 解析的绝对路径 | schema 未找到时整块不出现；内容为纯路径，与 JSON 的同名字段一致。用于引用 schema 目录下的资源（参考材料、脚本等） |
 | `<project_context>` | `openspec/config.yaml` 的 `context` | 本项目未配置 → 整块不出现 |
 | `<rules>` | `openspec/config.yaml` 的 `rules.<artifact-id>` | 本项目未配置 → 整块不出现 |
 | `<dependencies>` | schema 的 `requires: [proposal]` | 展开为绝对路径；未完成时 `status="missing"`；`skip_specs` 依赖标为 `status="skipped"` 并明示没有文件可读 |
@@ -88,6 +93,7 @@ Completing this artifact enables: data-model, api-design, test-spec, tasks
   "artifactId": "impl-spec",
   "changeName": "project-rename-copy",
   "schemaName": "pmcoder-spec-driven",
+  "schemaDir": "/path/to/openspec/schemas/pmcoder-spec-driven",
   "changeDir": "…/openspec/changes/project-rename-copy",
   "planningHome": { "kind": "repo", "changesDir": "…/openspec/changes", "defaultSchema": "spec-driven" },
   "outputPath": "specs/**/*.{md,html}",

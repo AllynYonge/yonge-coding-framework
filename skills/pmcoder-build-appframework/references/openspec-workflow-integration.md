@@ -10,15 +10,7 @@
 |------|----------|
 | 架构规范目录 | `openspec/specs/architecture/` |
 | 项目架构文档 | `{架构规范目录}/project/project-arch-spec.md` |
-| 系统架构文档 | `{架构规范目录}/system/system-arch-spec.md` |
 | 项目架构决策(ADR) | `{架构规范目录}/project/adr/` |
-| 功能模块目录 | `openspec/specs/features/{module}/`（module 使用语义化 kebab-case，如 `project-management`、`video-export`） |
-| 功能模块文件 | `{功能模块目录}/requirement.md`、`feature-arch.md`、`ipc.md`/`api.md`、`data-model.md` |
-| 功能索引 | `openspec/specs/features/feature-index.md` |
-| 变更规范目录 | `openspec/changes/{PR name}/specs/{unit-id}/spec.md`（unit-id 格式：`{domain}-{dev-type}-{feature}`） |
-| 变更日志目录 | `openspec/specs/changelog/PR-change/` |
-| 变更日志索引 | `openspec/specs/changelog/PR-change-index.md` |
-| 实现任务清单目录 | `openspec/changes/{PR name}/` |
 
 ### 上下游环节的技能关联
 

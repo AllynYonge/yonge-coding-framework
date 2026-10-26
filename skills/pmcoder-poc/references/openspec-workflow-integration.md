@@ -15,12 +15,6 @@
 | POC 轮次记录 | `poc/{主题}/{A-xx}/round-NN.md`（每轮一份，附件在 `round-NN.files/`，每次运行一份 `{运行编号}.log`，如 `round-01-正式-01-全量测量.log`；试跑也记在本轮记录里，附件在不提交的 `trial.files/`） |
 | POC 实验台 | `{实验根目录}/runner.py` + `index.html`，启动命令 `uv run poc/runner.py serve` |
 | 验证库 | 项目之外的全局目录，默认 `~/.yonge/.yonge-skills/.pmcoder-poc/library/`，每份存档一个子目录 `{主题}-{编号}/`；位置配置见 SKILL.md「验证库」 |
-| 架构规范目录 | `openspec/specs/architecture/` |
-| 项目架构文档 | `{架构规范目录}/project/project-arch-spec.md` |
-| 系统架构文档 | `{架构规范目录}/system/system-arch-spec.md` |
-| 功能模块目录 | `openspec/specs/features/{module}/`（module 使用语义化 kebab-case，如 `project-management`、`video-export`） |
-| 功能索引 | `openspec/specs/features/feature-index.md` |
-| 知识库目录 | `openspec/specs/knowledge/` |
 
 ### 上下游技能关联
 

@@ -19,7 +19,7 @@ description: >
 
 ## 第一步：重述需求
 
-回复用户之前，若当前工作目录下存在 `openspec/specs`，先查看其中的功能索引（如`features/[feature-index.md](http://feature-index.md)`）并按需读取相关模块的业务规范（如 [`requirement.md`](http://requirement.md)），了解当前项目的已有功能、业务对象与原有叫法。熟悉项目现状后再回应，避免把已有功能当成空白去追问，或提出与现有产品脱节的假设。
+回复用户之前，先调用 `context-query` 技能（来源：`feature`、`knowledge`；范围：用户需求涉及的功能或业务领域），了解当前项目的已有功能、业务对象与原有叫法。熟悉项目现状后再回应，避免把已有功能当成空白去追问，或提出与现有产品脱节的假设。
 
 
 

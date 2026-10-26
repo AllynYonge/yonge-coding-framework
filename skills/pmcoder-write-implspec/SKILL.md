@@ -1,18 +1,14 @@
 ---
 name: pmcoder-write-implspec
 description: |
-  为 `proposal.md`（业务与方案设计文档）中的每个功能实现单元写技术实现规范：页面单元（view）写页面实现规范和带数字标注的 HTML 交互原型，非页面单元（service）写服务实现规范；也用于修改已有实现规范。
-  当用户说"写实现规范""页面设计规范""后端逻辑设计""定时任务规范""写个 service spec""view spec""组件规约""交互原型""带标注的原型"时使用，即使没有直接说"实现规范"。
-  在 pencil 画布上画设计稿用 `pmcoder-design-proto`；接口端点与报文用 `pmcoder-write-api`；数据库表结构与索引用 `pmcoder-write-datamodel`。
+  为 `proposal.md`（业务与方案设计文档）中的每个功能实现单元写技术实现规范；也用于修改已有实现规范。当用户说"写实现规范"、"页面设计规范"、"后端逻辑设计"等类似需求时使用。
 ---
 
 # 技术实现规范设计专家
 
-本文件先列出全局适用的核心约束，再分三部分：执行流程、产出文档规则（表述规则与文件写入规则）、交付前验收（含完成摘要）。上游输入统一称 `proposal.md`，即 `pmcoder-write-prd` 产出的业务与方案设计文档。
-
 ## 核心约束
 
-以下 7 条约束作用于本技能的全部执行环节；各步骤只引用编号，不重复声明。
+以下 7 条约束作用于本技能的全部执行环节；各步骤只引用编号。
 
 1. **一个实现单元 = 一份规范文档**：不同实现单元不得合并到同一文件。`view` 单元的规范文档由 `spec.md` 与 `prototype.html` 两个文件组成，放在同一目录
 2. **严守职责边界**：只描述业务逻辑、界面状态与对外能力概要。接口端点与报文交由 `pmcoder-write-api` 设计，数据库物理表结构与索引交由 `pmcoder-write-datamodel` 设计
@@ -26,18 +22,17 @@ description: |
 
 ---
 
-# 一、执行流程
+# 执行流程
 
 ## 步骤 1：读取项目上下文与确定任务类型
 
 ### 1.1 探测与按需读取
 
-先运行下方命令，确认项目规范体系、已上线的实现单元与视觉资产目录：
+先运行下方命令，确认已上线的实现单元与视觉资产目录：
 
 ```bash
-openspec list --json 2>/dev/null
-ls openspec/specs/features/ openspec/specs/architecture/ openspec/changes/ openspec/specs/knowledge/ design-styles/ 2>/dev/null
 ls -d openspec/specs/features/*/units/*/ 2>/dev/null   # 已上线的实现单元
+ls design-styles/ 2>/dev/null                          # 视觉资产目录
 
 # 解析 schema 目录：单元规范模板、原型模板、校验与构建脚本统一取自该目录
 SCHEMA=$(openspec status --change <变更名> --json | jq -r .schemaName)   # 没有变更时，改取 openspec/config.yaml 的 schema 字段
@@ -46,23 +41,29 @@ SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
 
 后文的 `$SCHEMA_DIR` 均指此目录。
 
-再按下表读取需要的文档与参考文件，无需读完所有文件。读取的目的是复用已有术语、实体定义、状态枚举、共用组件与架构约束，避免重复定义或跨单元状态脱节。读取中发现的冲突一律临时标记为 `[待确认: 与 X 冲突]`，在步骤 2.3「问题澄清」中解决并清除标记。
+再调用 `context-query` 技能读取项目上下文。读取的目的是复用已有术语、实体定义、状态枚举、共用组件与架构约束，避免重复定义或跨单元状态脱节。传入：
+
+- 任务：新建或修改 `proposal.md` 中实现单元的技术实现规范
+- 范围：变更名、实现单元 ID、涉及的功能模块
+- 来源：
+  - `change`：当前变更的 `proposal.md`、同批已产出的关联单元 `spec.md`、当前变更的 `data-model.md`
+  - `feature`：迭代已有功能模块时读该模块的 `requirement.md`、`feature-arch.md`、`api.md`/`ipc.md`、`data-model.md`；实现单元已有主规范时读 `units/{unit-id}/spec.md`，`view` 单元另读 `units/{unit-id}/{unit-id}.html`
+  - `architecture`：全局架构与技术边界
+  - `knowledge`：已有踩坑记录
+
+摘要中的 `[待确认: 与 X 冲突]` 保留，在步骤 2.3「问题澄清」中解决并清除标记。
+
+`view` 单元的页面视觉与共用组件不经过 `context-query`，按下表读取：
 
 | 本单元涉及 | 必须读取 |
 |:---|:---|
-| `proposal.md` 与同批变更 | 当前变更的 `proposal.md` + 同批已产出的关联单元 `spec.md` |
-| 迭代已有功能模块 | 该模块的 `requirement.md`、`feature-arch.md`、`api.md`/`ipc.md` |
-| 已有主规范的实现单元 | 主规范 `units/{unit-id}/spec.md`；`view` 单元另读 `units/{unit-id}/{unit-id}.html` |
-| 共享实体与状态流转 | 当前变更或相关模块的 `data-model.md` |
-| 全局架构与技术边界 | `openspec/specs/architecture/` 下的 `project/project-arch-spec.md`、`system/system-arch-spec.md` |
-| 已有踩坑记录 | `openspec/specs/knowledge/` 下相关主题文档 |
 | 页面视觉与共用组件（`view` 单元） | `proposal.md` 5.5.3「设计稿对照」关联的 `.pen` 画板（通过 `pencil` MCP 读取节点树并导出截图查看）、`design-styles/manifest.json` 及激活风格的 `style-spec.md`（或项目全局样式与组件目录）、相关模块的 `ui-wireframe.md` |
 
 **参考文件**（按类型与状态加载）。每种单元类型（`{type}` 取 `proposal.md` 5.1 中该单元的 DevType）由一份类型指南与一个审核子代理承载：
 
 | 参考文件 | 加载时机与职责 |
 |:---|:---|
-| `$SCHEMA_DIR/templates/impl.md` | 新建单元时必读：`spec.md` 骨架，含 view、service 两个互斥块，填写方式见「二、产出文档规则」的「模板使用规则」 |
+| `$SCHEMA_DIR/templates/impl.md` | 新建单元时必读：`spec.md` 骨架，含 view、service 两个互斥块，填写方式见「产出文档规则」的「模板使用规则」 |
 | `$SCHEMA_DIR/scripts/viewer/prototype.html` | 新建 `view` 单元的原型时读取：原型骨架，复制为 `prototype.html` |
 | `references/{type}-spec-guide.md` | 设计、修改或规范化该类型单元时必读。各类型指南使用同一套章节：「spec.md 填写规则」「增量规范映射」「构建与检查」「设计步骤」「自检清单」「完整示例」，另加该类型特有的章节 |
 | `agents/{type}-spec-reviewer.md` | 步骤 4 派发该类型单元的审核子代理 |
@@ -70,7 +71,7 @@ SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
 | `references/delta.md` | 实现单元已有主规范（核心约束 7）时必读（含章节标记、表格逐行合并、规则引用与增量原型） |
 | `references/normalize.md` | 规范化任务必读：输入、格式判断、转换原则、原型处理与返回结果 |
 | `references/design-principles.md` | 绘制页面画面且无 `.pen` 画板、`ux-architect` 不可用时的降级参考 |
-| `references/openspec-workflow-integration.md` | 集成 OpenSpec 工作流时读取路径约定与上下游技能关联 |
+| `references/openspec-workflow-integration.md` | 集成 OpenSpec 工作流时读取上下游技能关联 |
 
 ### 1.2 确定任务类型
 
@@ -78,7 +79,7 @@ SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
 |:---|:---|:---|
 | 新建 | 基于 `proposal.md` 生成规范文档 | `proposal.md` |
 | 修改 | 调整现有规范文档 | 现有规范文档 + 修改要求 |
-| 规范化 | 把上游内容转换为统一格式的单元规范，由 `pmcoder-archive-change` 调用；修改任务中遇到旧格式规范时也转入本任务 | 单元清单 + 变更目录（见 `references/normalize.md`「1. 输入」节） |
+| 规范化 | 把"非标准格式的内容"转换为统一格式的单元规范；修改任务中遇到旧格式规范时也转入本任务 | 单元清单 + 变更目录（见 `references/normalize.md`「1. 必要参数」节） |
 
 ### 1.3 准备脚本运行环境
 
@@ -144,7 +145,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 ### 3.2 类型特定检查
 
-按 `references/{type}-spec-guide.md`「自检清单」节逐项确认，并确认符合「二、产出文档规则」的 7 条表述规则。
+按 `references/{type}-spec-guide.md`「自检清单」节逐项确认，并确认符合「产出文档规则」的 7 条表述规则。
 
 ### 3.3 跨文档一致性
 
@@ -186,7 +187,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 按顺序判定，满足一条即终止：
 
-1. 本轮 🔴 阻塞问题为 0 → 终止。存在 `view` 单元时进入步骤 6，否则进入「三、交付前验收」
+1. 本轮 🔴 阻塞问题为 0 → 终止。存在 `view` 单元时进入步骤 6，否则进入「交付前验收」
 2. 已连续迭代 3 轮 → 终止，无论是否仍有阻塞问题。剩余阻塞问题全部转入待澄清清单，交付时向用户说明
 3. 本轮修复与上一轮高度重复（修改趋于稳定）→ 终止，剩余问题转入待澄清清单
 
@@ -207,7 +208,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 ---
 
-# 二、产出文档规则
+# 产出文档规则
 
 ## 文档表述规则
 
@@ -242,7 +243,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 ---
 
-# 三、交付前验收
+# 交付前验收
 
 以下每项都必须在新建与修改任务交付时成立，逐条判定。规范化任务只验收 `references/normalize.md`「2. 判断是否已是统一格式」与「6. 原型」节的脚本结果为 `ok: true`：
 

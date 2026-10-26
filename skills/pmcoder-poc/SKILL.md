@@ -100,16 +100,16 @@ flowchart TD
 
 用户只有模糊想法、说不清要做什么时，建议先用 pmcoder-grilling 理清需求，本技能不追问产品问题。
 
-**项目现状**：
+**项目现状**：调用 `context-query` 技能，传入：
 
-```bash
-ls openspec/specs/poc/ openspec/specs/architecture/ openspec/specs/knowledge/ 2>/dev/null
-```
+- 任务：POC 验证前评估项目现状与已有证据
+- 范围：方案涉及的技术主题
+- 来源：`poc`、`architecture`、`code`（依赖清单）、`knowledge`（涉及技术的踩坑记录）
 
 - 空仓库：所有技术都没有项目内证据
-- 已有项目：读取依赖清单（package.json / pyproject.toml 等），项目已在实际使用的技术和版本算作已有证据
+- 已有项目：项目已在实际使用的技术和版本（取自摘要中的依赖清单）算作已有证据
 - 已有同主题报告：进入增量模式，只处理新增假设和需要重新验证的假设（依赖版本、运行环境或需求条件发生变化），已有判定保持不变
-- 用 knowledge-query 技能搜索涉及技术的踩坑记录，命中内容算作已有证据
+- 知识库命中的踩坑记录算作已有证据
 - 用 `library search` 搜索验证库（见「验证库」），命中的验证存档按步骤 3 的规则判断能否作为证据
 
 ### 步骤 2：列出技术假设并排序
@@ -211,7 +211,7 @@ ls openspec/specs/poc/ openspec/specs/architecture/ openspec/specs/knowledge/ 2>
 
 ### 评审与下一轮
 
-轮内运行出错时，看日志附件修复后重跑，不计轮次。连续 3 次出错时停止修改，用 knowledge-query 查知识库、查官方文档，并用 GitHub Search 扩展搜索依赖仓库的 `issues` 和报错信息，仍无法解决的向用户说明阻塞原因。
+轮内运行出错时，看日志附件修复后重跑，不计轮次。连续 3 次出错时停止修改，调用 `context-query` 技能（来源 `knowledge`）查知识库、查官方文档，并用 GitHub Search 扩展搜索依赖仓库的 `issues` 和报错信息，仍无法解决的向用户说明阻塞原因。
 
 本轮测量完成后，派评审子代理关闭本轮，任务说明见 [report-template.md](references/report-template.md) 的「评审任务说明」。本技能授权使用子代理做评审。评审没有参与实验，只读验证卡和轮次记录，把 `round-NN.md` 开头的 `status` 改为 `passed` / `failed` / `insufficient`，在末尾写「## 判定」。没有子代理可用时向用户说明，由用户决定是否由你自己判定，并在判定里注明。
 
