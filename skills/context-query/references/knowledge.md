@@ -9,18 +9,16 @@
 
 ## Step 1：构造搜索
 
-根据用户意图或当前编码上下文，确定搜索维度。脚本位于本技能目录的 `scripts/` 下，下方命令中的 `<本技能目录>` 替换为本技能所在目录的绝对路径。知识库目录不存在时脚本退出码为 1，属于正常反馈，按"未找到"处理：
+根据用户意图或当前编码上下文，确定问题和过滤维度，按 [search.md](search.md) 检索。下方命令中的 `<本技能目录>` 替换为本技能所在目录的绝对路径。脚本报没有找到 EXTEND.md 或 `directories` 为空时，先按 [config/first-time-setup.md](config/first-time-setup.md) 设置。知识库目录不存在（`stage: config`，检索目录不存在）或不在已配置目录中（`stage: scope`）时，退出码为 1，属于正常反馈，按"未找到"处理：
 
 ```bash
-python3 <本技能目录>/scripts/search-yaml.py --dir openspec/specs/knowledge \
+uv run <本技能目录>/scripts/search.py "{问题}" --path openspec/specs/knowledge \
   [--filter domain={engineering|business}] \
   [--filter tags~={标签}] \
   [--filter component~={名称}] \
   [--filter framework~={库名}] \
   [--filter language~={语言}] \
-  [--filter status=active] \
-  [--query "{关键词}"] \
-  [--json]
+  [--filter status=active]
 ```
 
 常用过滤维度：
@@ -31,7 +29,7 @@ python3 <本技能目录>/scripts/search-yaml.py --dir openspec/specs/knowledge 
 - `framework`: vue, prisma, ...
 - `status`: active（默认只查活跃文档）, superseded
 
-多维度组合时用 AND 逻辑。不确定精确词时用 `--query` 全文搜索。
+多维度组合时用 AND 逻辑。不确定过滤维度时只传问题，靠混合检索召回。
 
 ## Step 2：通用性记忆检索
 
