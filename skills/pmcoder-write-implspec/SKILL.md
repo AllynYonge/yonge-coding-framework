@@ -71,7 +71,6 @@ SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
 | `references/delta.md` | 实现单元已有主规范（核心约束 7）时必读（含章节标记、表格逐行合并、规则引用与增量原型） |
 | `references/normalize.md` | 规范化任务必读：输入、格式判断、转换原则、原型处理与返回结果 |
 | `references/design-principles.md` | 绘制页面画面且无 `.pen` 画板、`ux-architect` 不可用时的降级参考 |
-| `references/openspec-workflow-integration.md` | 集成 OpenSpec 工作流时读取上下游技能关联 |
 
 ### 1.2 确定任务类型
 

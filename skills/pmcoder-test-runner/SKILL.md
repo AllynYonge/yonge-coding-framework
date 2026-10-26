@@ -21,7 +21,7 @@ description: |
 
 ### 路径约定
 
-路径约定与上下游技能关联详见 `references/openspec-workflow-integration.md`。
+项目架构文档：`openspec/specs/architecture/project/project-arch-spec.md`。
 
 ## 工作流程
 
@@ -198,7 +198,3 @@ description: |
 3. **偏差透明** — 发现规约与实际不一致时必须记录并报告，不默默调整
 4. **环境零假设** — 不假设特定的数据库状态或外部服务可用，测试应自包含
 5. **中文输出** — 报告和注释默认使用中文，代码中的变量名/函数名遵循项目已有语言
-
-## 工作流协同与技能组合
-
-本技能可独立使用。需要集成 OpenSpec 工作流时，读取 `references/openspec-workflow-integration.md` 获取默认路径约定与上下游技能关联。

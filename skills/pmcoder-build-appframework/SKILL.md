@@ -15,7 +15,11 @@ context: fork
 
 ## 路径约定
 
-如果您独立调用本技能且未提供上下文约束，它将遵循以下基于 OpenSpec 规范的默认目录结构进行探索和生成。路径约定与上下游技能关联详见 `references/openspec-workflow-integration.md`。
+如果您独立调用本技能且未提供上下文约束，它将遵循以下基于 OpenSpec 规范的默认目录结构进行探索和生成：
+
+- 项目架构目录：`openspec/specs/architecture/project/`
+- 项目架构文档：`项目架构目录/project-arch-spec.md`
+- 系统架构文档：`openspec/specs/architecture/system/system-arch-spec.md`
 
 ## 项目上下文
 
@@ -23,9 +27,9 @@ context: fork
 
 - 任务：规划单个代码仓库内部的代码组织
 - 范围：用户需求涉及的模块与技术主题
-- 来源：`architecture`（系统架构文档，用于判断是否超出本技能范围）、`code`、`poc`（技术可行性结论，作为选型与 ADR「参考」的依据）
+- 来源：`architecture`（系统架构文档，用于判断是否超出本技能范围）、`poc`（技术可行性结论，作为选型与 ADR「参考」的依据）
 
-`项目架构文档` 自身仍按「工作流程」直接读取。
+`项目架构文档` 自身仍按「工作流程」直接读取。代码库现状（依赖清单、顶层目录结构）由本技能直接读取。
 
 ## 参数
 
@@ -76,7 +80,3 @@ context: fork
 ```
 
 更新模式：仅修改受影响章节，保留未涉及内容不变。
-
-## 工作流协同与技能组合
-
-需要集成 OpenSpec 工作流时，读取 `references/openspec-workflow-integration.md` 获取默认路径约定与上下游技能关联。

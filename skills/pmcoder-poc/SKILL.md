@@ -104,10 +104,12 @@ flowchart TD
 
 - 任务：POC 验证前评估项目现状与已有证据
 - 范围：方案涉及的技术主题
-- 来源：`poc`、`architecture`、`code`（依赖清单）、`knowledge`（涉及技术的踩坑记录）
+- 来源：`poc`、`architecture`、`knowledge`（涉及技术的踩坑记录）
+
+另外直接读取项目的依赖清单。
 
 - 空仓库：所有技术都没有项目内证据
-- 已有项目：项目已在实际使用的技术和版本（取自摘要中的依赖清单）算作已有证据
+- 已有项目：项目已在实际使用的技术和版本（取自依赖清单）算作已有证据
 - 已有同主题报告：进入增量模式，只处理新增假设和需要重新验证的假设（依赖版本、运行环境或需求条件发生变化），已有判定保持不变
 - 知识库命中的踩坑记录算作已有证据
 - 用 `library search` 搜索验证库（见「验证库」），命中的验证存档按步骤 3 的规则判断能否作为证据
@@ -324,10 +326,6 @@ uv run poc/runner.py save {主题} {A-xx} --verdict 成立 --summary "一句话�
 
 - 搜索：`uv run poc/runner.py library search 关键词...`，命中任一关键词的存档按命中数排序返回 `name`、`verdict`、`conditions`、`summary`、`source`、`archive`；不给关键词时列出全部
 - 迁移：用户要换验证库位置时，先运行 `uv run poc/runner.py library migrate --to <新位置>`，把全部存档移过去；再把 EXTEND.md 的 `library_dir` 改为新位置（没有 EXTEND.md 时按首次设置写入）。新位置已有同名存档时执行器拒绝，由用户处理后再迁移。旧位置留下的其他文件会在 `left_in_old` 中列出，不删除
-
-## 工作流协同
-
-需要集成 OpenSpec 工作流时，读取 [openspec-workflow-integration.md](references/openspec-workflow-integration.md) 获取默认路径约定与上下游技能关联。
 
 ## 最后重申
 

@@ -34,7 +34,6 @@
 
 - [pencil-design.md](references/pencil-design.md) — 设计稿生成与同步（Step 4、设计稿同步时读取）
 - [check-doc.mjs](scripts/check-doc.mjs) — 文档格式检查脚本（Step 3 运行）
-- [openspec-workflow-integration.md](references/openspec-workflow-integration.md) — 默认路径约定与上下游技能（Step 3、Step 5 读取）
 
 ---
 

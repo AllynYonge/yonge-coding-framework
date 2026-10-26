@@ -11,10 +11,11 @@
 1. 请用户在 pencil 里新建空白文件，另存为 `design-styles/<slug>/pencil/ui-guidelines.pen`，并保持它是当前打开的文件。`pencil/` 目录还不存在时，先用命令建好。修改已有风格时，请用户打开该文件。新建的文件保存之前，路径是 `~/.pencil/documents/<uuid>/pencil-new.pen`，必须等用户按 `⌘S` 保存到目标目录后才能继续。
 2. 调用 `get_app_state`，对照 "Currently active canvas editor" 的路径和目标路径：
    - 完全一致：继续。
+   - 目标文件已存在、但不是当前打开的文件（比如当前开着别的设计稿）：**直接用系统命令打开它，不用等用户操作**。macOS 用 `open "<目标文件绝对路径>"`（路径带中文或空格要加引号），等 2～3 秒后再调一次 `get_app_state`，确认 "Currently active canvas editor" 已切到目标路径、顶层节点是这个风格自己的（`Overview`、`Components`、`Screens/…` 等）。切换后仍不一致才停下问用户。**不要**靠给 `execute` 传 `filePath` 来"切换"文件：它不会切换，只会读写当前打开的那个。文件还不存在（新建风格）时不能用 `open`，仍按第 1 步请用户新建并保存。
    - 在 `~/.pencil/documents/` 下：文件还没保存。停下来，请用户保存到目标目录。
    - 目录正确、文件名不对（pencil 另存时默认叫 `untitled.pen`）：直接写入这个文件，后续调用的 `filePath` 都用它的实际路径，并在最后的报告里提醒用户在 pencil 里改名为 `ui-guidelines.pen`。不要自己用命令改名，文件正在 pencil 里打开。
    - 其他情况：停下来。
-3. 用一次只读的 `execute` 查看文件内容：`Print(JSON.stringify(GetVariables()))` 加上顶层节点列表。修改风格时，应当是这个风格自己的变量和节点。
+3. 用一次只读的 `execute` 查看文件内容：`Print(JSON.stringify(GetVariables()))` 加上顶层节点列表。修改风格时，应当是这个风格自己的变量和节点。顶层节点列表直接看 `get_app_state` 返回的 "Top-level nodes" 即可；在 `execute` 里读节点必须传 visitor（如 `Get(n => n.name)`）或指定节点 id，`Get(document, {depth: 1})` 会报错并整体回滚。
 4. 任何一步不符合，停下来告诉用户，不要写入。
 5. 之后每次调用 `execute` 都显式传入同一个 `filePath`。用户中途切换过文件时，重新执行第 2 步。
 
