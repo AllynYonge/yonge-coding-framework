@@ -79,7 +79,7 @@ uv run <本技能目录>/scripts/search.py "{新目录中某份文档的主题}"
 
 检查以下几点：
 
-- `ok` 为 true，`config.source.path` 指向刚写的 EXTEND.md，`config.warnings` 为空。
+- `ok` 为 true，`config.source` 指向刚写的 EXTEND.md，`config.warnings` 为空。
 - `index.files` 与配置目录中应被索引的 Markdown 文件总数一致。
 - 首次运行时 `index.embedded` 大于 0。
 

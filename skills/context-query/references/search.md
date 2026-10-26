@@ -1,10 +1,10 @@
 # 按问题检索
 
-在已配置目录的 Markdown 文档里同时做关键词检索和向量检索，返回按相关度排序的正文片段。范围是主题或自然语言问题、不能直接对应到文件路径时使用。
+在检索目录的 Markdown 文档里同时做关键词检索和向量检索，返回按相关度排序的正文片段。范围是主题或自然语言问题、不能直接对应到文件路径时使用。
 
 ## 配置
 
-检索目录与向量模型来自 EXTEND.md，加载规则见 `SKILL.md` 的步骤 0，字段见 [config/preferences-schema.md](config/preferences-schema.md)。
+检索目录与向量模型来自 EXTEND.md，加载规则见 `SKILL.md` 的「配置检索目录」，字段见 [config/preferences-schema.md](config/preferences-schema.md)。
 
 索引位于 `<项目根目录>/.yonge/.yonge-skills/.context-query/index.db`，每次检索前自动按文件哈希增量更新，只给变化的片段重新生成向量；更换模型后全部重新生成。以 `.` 开头的文件和目录不索引。
 
@@ -14,10 +14,10 @@
 
 ```bash
 uv run <本技能目录>/scripts/search.py "{问题}" \
-  [--path {已配置目录或其子目录、文件}] \
+  [--path {检索目录或其子目录、文件}] \
   [--filter {key=value | key~=value}] \
   [--mode {hybrid|keyword}] \
-  [--max-results {N，默认 10}] \
+  [--max-results {N，默认 5}] \
   [--root {项目根目录，默认当前目录}]
 ```
 
@@ -27,11 +27,11 @@ uv run <本技能目录>/scripts/search.py "{问题}" \
 
 ## 结果
 
-输出 JSON。`ok` 为 true 时，`results[]` 每项包含 `path`、`heading_path`、`start_line`/`end_line`（含 frontmatter 在内的原文行号）、`matched_by`（`keyword`、`dense` 或两路都命中的 `both`）、`similarity`、`meta`（frontmatter）、`snippet`（原文片段）。`index` 给出本次的文件数、更新数、删除数、新生成向量数和过滤后在范围内的文件数。`config` 给出生效的配置文件、检索目录、向量模型与服务地址；`config.warnings` 不为空时转告用户。
+输出 JSON。`ok` 为 true 时，`results[]` 按相关度排序，每项包含 `path`、`heading_path`、`start_line`/`end_line`（`snippet` 在原文中的行号，含 frontmatter）、`matched_by`（`keyword`、`dense` 或两路都命中的 `both`）、`similarity`、`snippet`，文档有 frontmatter 时另有 `meta`。`snippet` 是索引片段里命中查询词最集中的一段原文，约 700 字符以内。混合检索时，相关度明显低于第一名的片段不返回，结果可能少于 `--max-results`。`index` 给出本次的文件数、更新数、删除数、新生成向量数和过滤后在范围内的文件数。`config` 给出生效的配置文件路径与配置警告。
 
 片段缺少指代、条件或因果时，按 `path` 和行号用 Read 读取前后原文，不要打开整份文档。
 
-`ok` 为 false 时，脚本以退出码 1 结束，输出 `stage`（`config`、`scope`、`embed`）、`error`、`completed`、`hint`，按 `hint` 调整后重试。`stage` 为 `config` 且没有找到 EXTEND.md 或 `directories` 为空时，按 [config/first-time-setup.md](config/first-time-setup.md) 设置。向量服务不可用时，可以显式改用 `--mode keyword`，并在返回摘要里说明本次只做了关键词检索。
+`ok` 为 false 时，脚本以退出码 1 结束，输出 `stage`（`config`、`scope`、`embed`）、`error`、`completed`、`hint`，按 `hint` 调整后重试。`stage` 为 `config` 且没有找到 EXTEND.md 或 `directories` 为空时，返回 `NEEDS_CONTEXT`，原因写明缺少检索配置。向量服务不可用时，可以显式改用 `--mode keyword`，并在返回摘要里说明本次只做了关键词检索。
 
 ## 多轮检索
 
