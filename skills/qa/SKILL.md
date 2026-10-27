@@ -2,13 +2,10 @@
 name: qa
 description: >
   Standalone browser QA workflow for web apps. Use when asked to QA, test a site,
-  find bugs, verify a feature, or test-and-fix. This skill uses the `web-access`
-  skill for real Chrome/CDP browser control, can coordinate multiple parallel QA
-  sub-agents through separate browser tabs, fixes verified bugs with atomic commits,
-  bootstraps a test framework when the user approves, and writes regression tests.
-  Supports a `--report-only` mode that only tests and writes a report, for requests
-  to produce a QA report or find bugs without code changes.
-  It does not write automated E2E test suites; use `pmcoder-test-runner` for that.
+  find bugs, verify a feature, or test-and-fix. Drives real Chrome via `web-access`,
+  can run parallel QA sub-agents in separate tabs, fixes verified bugs with atomic
+  commits, and writes regression tests. `--report-only` tests and writes a report
+  without code changes. Does not write E2E suites; use `pmcoder-test-runner` for that.
 ---
 
 # /qa: Browser QA -> Fix -> Verify
