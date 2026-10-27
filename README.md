@@ -263,7 +263,7 @@ flowchart TD
 - **五类失败原因分类与迭代修复闭环**：
   - 按 P0 → P1 → P2 一次性编写测试代码（支持子进程 Mock、SSE、文件系统断言、网络故障模拟、OS 进程验证与服务生命周期测试等高级模式）。
   - 对失败测试进入单条最多 5 轮的修复循环，严格按「D. 环境问题 → E. 高级 Mock 缺失 → A. 测试代码有误 → B. 被测代码有 bug（最小变更修复，不改接口） → C. 规约偏差（记录差异）」的优先级每轮只修一类问题。
-  - 输出结构化 `test-report.md`；对迭代 ≥3 轮才通过的测试自动调用 `knowledge-deposit` 将踩坑原因与解法存入 `openspec/specs/knowledge/`。
+  - 输出结构化 `test-report.md`；对迭代 ≥3 轮才通过的测试自动调用 `project-context`（沉淀）将踩坑原因与解法存入 `openspec/specs/knowledge/`。
 
 #### 17. `pmcoder-archive-change` — 变更归档、一致性校验与主规范同步
 - **参数模式**：默认执行「归档 + 代码-规范一致性校验 + 主规范同步」；支持 `--no-sync`（仅归档）、`--skip-validation`（跳过一致性校验）、`--validation-only`（仅运行代码-规范一致性校验，不改动变更目录）。
@@ -285,7 +285,7 @@ flowchart TD
 | 类别 | 技能名称 | 职责与协同点 |
 | :--- | :--- | :--- |
 | **设计系统** | `design-style-generator` | 从用户对视觉感觉的描述推导出「布局骨架、组件形态、交互惯例、色彩方式、表层 Tokens」五层风格与三档自由度（`high / medium / low`），先做代表页确认，再产出唯一依据 `style-spec.md` + `tokens.json`，自动编译生成 `tailwind-theme.css`、`ui-guidelines.pen` 与 `ui-guidelines.html`；支持 `--sync` 将画布或网页改动反向回流至规范 |
-| **知识库管理** | `context-query` / `knowledge-deposit` | 检索与沉淀 `openspec/specs/knowledge/` 下的结构化工程知识与业务知识（`domain` 区分知识类型，支持 `pitfall / best-practice / pattern / library / technique / term / constraint / rationale` 标签过滤、自动查重、可运行脚本要求与 `supersede` 版本演进）；测试、实现、POC、需求追问与方案设计流程中产生的知识由 `knowledge-deposit` 自动写入，写完告知用户 |
+| **知识库管理** | `project-context` | 检索与沉淀 `openspec/specs/knowledge/` 下的结构化工程知识与业务知识（`domain` 区分知识类型，支持 `pitfall / best-practice / pattern / library / technique / term / constraint / rationale` 标签过滤、自动查重、可运行脚本要求与 `supersede` 版本演进）；测试、实现、POC、需求追问与方案设计流程中产生的知识由 `project-context` 自动写入，写完告知用户 |
 | **浏览器 QA** | `qa` | 通过真实 Chrome/CDP 浏览器环境对 Web 应用执行多子代理并行交互走查、原子提交修复、测试框架引导与回归测试编写；支持 `--report-only` 纯报告模式，所有产物存于 `.qa/` |
 | **OpenSpec 基础** | `openspec-*` 系列 | 包含 `openspec-new-change`、`openspec-continue-change`、`openspec-ff-change`、`openspec-propose`、`openspec-apply-change`、`openspec-verify-change`、`openspec-bulk-archive-change`（批量归档与冲突解决）、`openspec-onboard`（交互式新手实战引导） |
 

@@ -215,7 +215,7 @@ plan_sha256: <由 begin 写入>
 | 能力受限、需要缩小的范围 | pmcoder-write-prd / pmcoder-grilling | ... |
 | 有条件成立的条件 | pmcoder-write-plans | ... |
 | 正式开发参考 | pmcoder-write-plans | ... |
-| 踩坑记录与技巧 | knowledge-deposit | ... |
+| 踩坑记录与技巧 | project-context（沉淀） | ... |
 | 验证中提出的产品问题 | pmcoder-grilling / pmcoder-write-prd | ... |
 
 ## 7. 复现方式

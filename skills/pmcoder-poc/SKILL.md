@@ -100,7 +100,7 @@ flowchart TD
 
 用户只有模糊想法、说不清要做什么时，建议先用 pmcoder-grilling 理清需求，本技能不追问产品问题。
 
-**项目现状**：调用 `context-query` 技能，传入：
+**项目现状**：调用 `project-context` 技能，传入：
 
 - 任务：POC 验证前评估项目现状与已有证据
 - 范围：方案涉及的技术主题
@@ -213,7 +213,7 @@ flowchart TD
 
 ### 评审与下一轮
 
-轮内运行出错时，看日志附件修复后重跑，不计轮次。连续 3 次出错时停止修改，调用 `context-query` 技能（来源 `knowledge`）查知识库、查官方文档，并用 GitHub Search 扩展搜索依赖仓库的 `issues` 和报错信息，仍无法解决的向用户说明阻塞原因。
+轮内运行出错时，看日志附件修复后重跑，不计轮次。连续 3 次出错时停止修改，调用 `project-context` 技能（来源 `knowledge`）查知识库、查官方文档，并用 GitHub Search 扩展搜索依赖仓库的 `issues` 和报错信息，仍无法解决的向用户说明阻塞原因。
 
 本轮测量完成后，派评审子代理关闭本轮，任务说明见 [report-template.md](references/report-template.md) 的「评审任务说明」。本技能授权使用子代理做评审。评审没有参与实验，只读验证卡和轮次记录，把 `round-NN.md` 开头的 `status` 改为 `passed` / `failed` / `insufficient`，在末尾写「## 判定」。没有子代理可用时向用户说明，由用户决定是否由你自己判定，并在判定里注明。
 
@@ -272,7 +272,7 @@ flowchart TD
 | 能力受限、需要缩小的范围 | pmcoder-write-prd / pmcoder-grilling | 调整版本范围与业务规则 |
 | 有条件成立的条件（平台、配额、版本） | pmcoder-write-plans | 作为平台约束在任务中显式处理 |
 | 各实验目录 README 的「正式开发参考」 | pmcoder-write-plans | 作为对应任务的实现参考 |
-| 踩坑记录与非显而易见的技巧 | knowledge-deposit | 报告完成后直接调用，存入知识库 |
+| 踩坑记录与非显而易见的技巧 | project-context（沉淀） | 报告完成后直接调用，存入知识库 |
 
 ## 追加验证卡
 

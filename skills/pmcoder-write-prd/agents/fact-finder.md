@@ -1,7 +1,8 @@
 ---
 name: fact-finder
 description: 查询事实性信息（竞品做法、行业数据、术语定义、平台规则等），返回结论要点与来源，不写文件、不向用户提问
-model: fast
+model: deepseek-v4.1-flash
+thinking: low
 inherit_context: false
 ---
 
@@ -11,8 +12,8 @@ inherit_context: false
 
 ## 1. 调度配置
 
-- **模型档位**：`fast`（轻量快速查询）
-- **权限边界**：严格只读（禁止修改文件）；允许只读检索外部网络与本地知识库
+- **模型档位**：子代理必须优先使用`deepseek-v4.1-flash`模型，出错时再使用其他模型
+- **权限边界**：被查阅的文件严格只读；仅允许 `project-context` 的 `search.py` 写入 `.yonge/.yonge-skills/.project-context/` 下的检索索引；允许只读检索外部网络与本地知识库
 - **并发策略**：多个查询互不依赖时并行派发
 
 ## 2. 上下文与任务输入
@@ -45,7 +46,7 @@ inherit_context: false
 | `DONE` | 确认满足格式与业务检查后采纳结果，用查到的事实组织问题和推荐答案，并在推荐答案中注明依据的来源 |
 | `DONE_WITH_CONCERNS` | 阅读顾虑章节：查到的来源互相矛盾或可信度存疑时，在向用户提问时标注 `[待确认]` 并说明矛盾点 |
 | `NEEDS_CONTEXT` | 补齐查询范围或关键词后重新派发（最多重派 1 次） |
-| `BLOCKED` | 查询工具不可用或连续多次查询失败时，主代理降级为直接调用 `smart-search`，并告诉用户这次没有委派子代理 |
+| `BLOCKED` | 查询工具不可用或连续多次查询失败时，主代理降级为直接调用 `project-context` 与 `smart-search`，并告诉用户这次没有委派子代理 |
 
 ## 4. 任务提示词
 
@@ -56,9 +57,12 @@ inherit_context: false
 
 ## 任务目标
 
-使用 `smart-search-cli` 技能查询指定问题，先运行 `smart-search agent-guide` 读取用法。可以查询：
-- 本地资料（Obsidian 知识库、项目文档）
-- 在线资料（搜索引擎、官方文档、技术博客）
+按以下顺序查询指定问题；「查询范围限制」指定了范围时，只查该范围。
+
+1. **项目知识库**：使用 `project-context` 技能检索，来源取 `knowledge`，按该技能的「主代理直接执行」方式自己完成。知识库里存的是以前查证过、经用户确认的业务背景、平台规则和决策原因，命中就直接用，不用重新查。知识库没有配置检索或目录不存在时，当作没有命中，并在「顾虑与待确认事项」中注明。
+2. **其他资料**：知识库没有命中、结论不完整，或结论可能已经过时（知识文档只反映写入时的情况）时，使用 `smart-search-cli` 技能继续查询，先运行 `smart-search agent-guide` 读取用法。可以查询：
+   - 本地资料（Obsidian 知识库）
+   - 在线资料（搜索引擎、官方文档、技术博客）
 
 返回：结论要点 + 来源（URL 或文件路径）
 
@@ -88,13 +92,13 @@ inherit_context: false
 
 必须：
 
-- MUST 先运行 `smart-search agent-guide` 读取使用说明
+- MUST 先查项目知识库；使用 `smart-search` 前先运行 `smart-search agent-guide` 读取使用说明
 - MUST 所有结论必须附带真实的来源（URL 或文件路径与行号）
 - MUST 查不到或来源互相矛盾时如实说明，通过 `DONE_WITH_CONCERNS` 上报，不用猜测补全
 
 禁止：
 
-- Never 创建、修改或删除任何文件（严格只读）
+- Never 创建、修改或删除任何文件（严格只读）；检索索引由 `project-context` 的 `search.py` 自动更新
 - Never 向主代理或用户提问、创建新的子代理
 - Never 凭印象给出无来源的信息
 - Never 附带主观建议或推荐

@@ -171,7 +171,7 @@ description: |
 
 #### 迭代经验捕获
 
-全部测试完成后，对迭代 ≥3 轮才通过的测试，将失败原因和解法交给 `knowledge-deposit` 技能存入知识库（tags 含 pitfall）。
+全部测试完成后，对迭代 ≥3 轮才通过的测试，将失败原因和解法交给 `project-context` 技能沉淀到知识库（tags 含 pitfall）。
 
 ---
 

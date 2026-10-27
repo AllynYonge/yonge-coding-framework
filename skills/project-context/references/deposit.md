@@ -1,9 +1,6 @@
----
-name: knowledge-deposit
-description: 将工程知识与项目业务知识整理为结构化知识文档，存入 openspec/specs/knowledge/。其他技能在流程中产生踩坑经验、技巧或业务知识（业务背景、平台规则、客户约束、决策原因）时直接调用本技能自动写入，用户没有明说也应触发。触发词：沉淀知识、learning、记录踩坑、记录技巧、tricks、库用法、业务知识、记录业务规则背景、归档记忆、整理记忆。
----
+# 沉淀知识
 
-# knowledge-deposit
+将已验证的工程知识与业务知识整理为结构化知识文档，存入 `openspec/specs/knowledge/`。
 
 <critical-rules>
 
@@ -13,8 +10,6 @@ description: 将工程知识与项目业务知识整理为结构化知识文档�
 4. Never 在信息不足时填充内容——不确定的节标注 `[待补充]`，不虚构
 
 </critical-rules>
-
-将已验证的工程知识与业务知识整理为结构化知识文档。
 
 ## 准入判断
 
@@ -35,9 +30,12 @@ description: 将工程知识与项目业务知识整理为结构化知识文档�
 
 **自动查重**（静默执行）：
 ```bash
-python .claude/skills/knowledge-deposit/scripts/search-yaml.py --dir openspec/specs/knowledge \
-  --query "{相关关键词}" --json
+uv run <本技能目录>/scripts/search.py "{待沉淀知识的要点}" --path openspec/specs/knowledge --filter status=active
 ```
+
+- 知识库目录不存在或为空：视为无重叠。
+- 没有找到 EXTEND.md、`directories` 为空，或知识库目录不在检索目录中（`stage: scope`）：按 [config/first-time-setup.md](config/first-time-setup.md) 补齐配置，确保 `openspec/specs/knowledge` 在检索目录内，再重新查重。
+- 其他报错与结果字段按 [search.md](search.md) 处理。
 
 **信息采集**（按内容性质决定深度）：
 
@@ -63,7 +61,7 @@ python .claude/skills/knowledge-deposit/scripts/search-yaml.py --dir openspec/sp
 | 无重叠 | 起草新文档 | 新文件路径与一句话摘要 |
 
 **起草规则**：
-1. 按下方「文档模板」结构填写
+1. 按 [knowledge-schema.md](knowledge-schema.md) 的结构填写
 2. 示例代码优先使用 Step 1 找到的真实项目代码
 3. **脚本化判断**：问"未来调用者拿到这份文档后能否直接复制脚本执行？"——能则必须提供完整脚本，不能则用文字说明
 4. 信息充分的节正常填写；不足的节标注 `[待补充]`
@@ -88,67 +86,7 @@ python .claude/skills/knowledge-deposit/scripts/search-yaml.py --dir openspec/sp
 | **更新** | 原文件路径 | 追加 `updated: YYYY-MM-DD` |
 | **supersede** | 新建文件 | 旧文件加 `status: superseded` + `superseded-by: {新文件名}` |
 
----
-
-## 文档模板
-
-### Frontmatter
-
-```yaml
----
-doc_type: knowledge
-title: "简洁标题"
-domain: engineering         # engineering（工程知识）| business（业务知识）
-tags: []                    # pitfall | best-practice | pattern | library | technique | term | constraint | rationale | 自定义
-component: []               # 涉及的组件/模块名
-language: ""                # 仅工程知识填写：typescript | python | ...
-framework: []               # 仅工程知识填写：vue | prisma | ...
-status: active              # active | superseded
-created: YYYY-MM-DD
-updated: YYYY-MM-DD         # 更新时添加
-superseded-by: ""           # supersede 时填写新文件名
----
-```
-
-**标签含义**：
-
-| 标签 | 含义 | 示例 |
-|------|------|------|
-| `pitfall` | 踩过的坑、调试记录 | 配置陷阱、集成失败 |
-| `best-practice` | 最佳实践、架构决策 | "以后默认这样做" |
-| `pattern` | 设计模式、编程惯用法 | Repository 模式 |
-| `library` | 库/框架用法与常见坑 | Prisma 事务写法 |
-| `technique` | 操作技巧、命令配方 | git bisect 定位 bug |
-| `term` | 业务术语及其在本项目中的确切含义 | "结算周期"在本项目指自然月 |
-| `constraint` | 平台规则、监管要求、客户约束等外部限制 | 平台规定退款超过 7 天须走仲裁 |
-| `rationale` | 业务决策的原因 | 为什么只支持企业账号注册 |
-
-标签与 `domain` 相互独立，`pitfall`、`best-practice` 等标签业务知识同样可用。一条文档可携带多个标签（如 `[library, pitfall]`、`[constraint, pitfall]`）。
-
-### 正文结构
-
-```markdown
-## 背景
-[什么情境下会遇到 / 为什么需要这个知识]
-
-## 要点
-[核心结论 / 正确做法 / 关键发现]
-
-## 示例
-[代码片段、操作步骤或业务实例，优先使用项目中的真实内容。无则省略此节。]
-
-## 脚本方案
-[完整可运行的脚本实现。无则省略此节。]
-格式：运行环境 + 依赖 + 用法示例 + 自包含脚本
-
-## 踩坑记录
-[什么不起作用 / 常见误区，无则标注"待补充"]
-
-## 适用边界
-[什么情况下不该用 / 反例，无则标注"待补充"]
-```
-
----
+查重命中多份相互重叠的已有文档时，完成本次写入后按 [curate.md](curate.md) 提出整理建议。
 
 ## 边界约束
 

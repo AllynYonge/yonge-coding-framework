@@ -41,7 +41,7 @@ SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
 
 后文的 `$SCHEMA_DIR` 均指此目录。
 
-再调用 `context-query` 技能读取项目上下文。读取的目的是复用已有术语、实体定义、状态枚举、共用组件与架构约束，避免重复定义或跨单元状态脱节。传入：
+再调用 `project-context` 技能读取项目上下文。读取的目的是复用已有术语、实体定义、状态枚举、共用组件与架构约束，避免重复定义或跨单元状态脱节。传入：
 
 - 任务：新建或修改 `proposal.md` 中实现单元的技术实现规范
 - 范围：变更名、实现单元 ID、涉及的功能模块
@@ -53,7 +53,7 @@ SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
 
 摘要中的 `[待确认: 与 X 冲突]` 保留，在步骤 2.3「问题澄清」中解决并清除标记。
 
-`view` 单元的页面视觉与共用组件不经过 `context-query`，按下表读取：
+`view` 单元的页面视觉与共用组件不经过 `project-context`，按下表读取：
 
 | 本单元涉及 | 必须读取 |
 |:---|:---|
