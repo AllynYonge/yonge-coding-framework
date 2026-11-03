@@ -85,11 +85,6 @@ ASCII 图只画宏观功能大区块容器的位置与宽度比例，严禁画�
 ### 标志性组件
 - <名称>：长什么样、用在哪里、为什么只属于这个风格
 
-### 组件使用示例（Cases）
-（结合当前界面类型与实际页面设计需要，提炼跨页面高频复用的通用功能模块，规定组件与组件之间构成的布局排版规则，保证不同页面出现同类功能时直接复用同一套排版）
-- <高复用功能模块名>（如完整表单排版、筛选与搜索栏排版、页面顶栏排版、数据表格模块排版、弹窗内胆排版等）：由哪些组件构成、模块的布局结构与对齐间距规则
-- …
-
 ### 禁止
 - …
 
@@ -168,10 +163,10 @@ ASCII 图只画宏观功能大区块容器的位置与宽度比例，严禁画�
 - 两份 CSS 均完整包含语义值 `--ds-<路径>` 与基础值 `--ds-primitive-<路径>`，优先使用语义值。只有 `tokens.json` 中定义的 token 会生成对应变量与映射。
 - 间距按每个 token 的实际值提供 `p-3`、`gap-compact` 等类名；尺寸使用 `w-size-sidebar`、`h-size-control`，边框粗细使用 `border-thin`，动效时长使用 `duration-fast`。类名取决于本风格实际定义的 token。
 - 主题：设置 `data-theme` 为 `tokens.json` 声明的模式名，如 `data-theme="dark"`；支持在局部容器中切换主题。
-- 组件的样子、交互状态及具体场景下的使用示例参考 `web/ui-guidelines.html` 的「Components」与「Cases」区。
+- 组件的样子与交互状态参考 `web/ui-guidelines.html` 的「Components」区。
 
 ## pencil
-- 元组件库在 `pencil/ui-guidelines.pen` 的「Components」区，组件在具体页面场景中的使用示例在「Cases」区。pencil 不能跨文件引用组件：在其他 .pen 文件里使用时，把需要的组件或场景示例复制过去，并同时复制变量（`build/pencil-variables.json`）。
+- 元组件库在 `pencil/ui-guidelines.pen` 的「Components」区。pencil 不能跨文件引用组件：在其他 .pen 文件里使用时，把需要的组件复制过去，并同时复制变量（`build/pencil-variables.json`）。
 - 深浅色：给屏幕 frame 设置 `theme: {mode: "dark"}`。
 
 ## 修改这个风格
