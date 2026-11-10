@@ -5,7 +5,7 @@
 | 文件 | 手写内容 | 由脚本生成的内容 | 主要读者 |
 |:---|:---|:---|:---|
 | `spec.md` | 数据、状态、规则、组件结构与分工、界面元素规则、操作 | 无 | AI、下游技能、评审人 |
-| `prototype.html` | 各状态画面的高保真界面，元素上的 `data-anno` | 数字标注、说明卡片、「规范文档」与「业务方案」标签页、内嵌的样式表 | 开发人员、评审人 |
+| `prototype.html` | 公共布局与各状态的变化区域，元素上的 `data-anno` | 展开后的完整画面、数字标注、说明卡片、「规范文档」与「业务方案」标签页、内嵌的样式表 | 开发人员、评审人 |
 
 **同一条信息只写在一个地方。** 规则、状态和操作只写在 `spec.md`，原型的说明全部由构建脚本从 `spec.md` 生成。下游技能只读 `spec.md` 就能拿到完整信息，开发人员看原型时读到的说明与 `spec.md` 一致。
 
@@ -110,16 +110,45 @@
 
 从 `$SCHEMA_DIR/scripts/viewer/prototype.html` 复制一份为 `prototype.html`。模板通过 CDN 引入 Tailwind 浏览器运行时和 Iconify 图标组件，打开原型需要联网，否则画面没有样式和图标。
 
-- **手写区边界**：手写区只有 `<main id="scenes">`；`#viewer-style`、`#scene-fonts`、`#scene-style`、`#spec-data`、`#viewer-script` 五个空元素由 `build-view-prototype.mjs` 填充，保留原样。
+- **手写区边界**：新建原型在 `<template id="scene-source">` 中编写公共布局与各状态变化；`#scenes` 由构建脚本展开，禁止手改。已有原型没有 `#scene-source` 时，继续在 `#scenes` 中编辑完整画面。`#viewer-style`、`#scene-fonts`、`#scene-style`、`#spec-data`、`#viewer-script` 五个元素均由脚本填充。
 - **旧版识别**：含 `#wireframe-style` 的旧版灰度线框不符合本结构，按本指南「修改已有页面规范」第 2 步转入规范化任务。
 
 ### 填充画面
 
-- 状态画面表的每一行对应一个 `<section class="scene" data-scene="PAGE-xxx@状态键">`，里面只有一个 `<div class="vw-screen">`。`.vw-screen` 代表一个浏览器视口，相当于生产页面的 `<body>`：页面背景、正文字体和文字颜色写在它的类上，视觉依据里写给 `html`、`body` 的样式由脚本自动应用上去
+- 状态画面表的每一行最终对应一个 `<section class="scene" data-scene="PAGE-xxx@状态键">`，展开后里面只有一个 `<div class="vw-screen">`。`.vw-screen` 代表一个浏览器视口，相当于生产页面的 `<body>`：页面背景、正文字体和文字颜色写在它的类上，视觉依据里写给 `html`、`body` 的样式由脚本自动应用上去
 - 页面画面画出完整页面，包括应用外壳（侧栏、顶栏）和内容区，高度由内容决定；需要撑满一屏时加 `min-h-(--vw-min-h)`。弹窗画面的 `.vw-screen` 加 `min-h-(--vw-min-h)`，里面画出弹窗本身和视觉依据规定的遮罩，弹窗下层的页面可以省略
 - `proposal.md` 5.5.3「设计稿对照」指定了 `.pen` 画板时，先通过 `pencil` MCP 的 `execute`（`Get` 读取节点层级、文本内容、图标名与布局属性，配合 `Export` 或 `TakeScreenshot` 查看视觉效果）还原画板的完整布局结构、区块分组、卡片形态与文案
 - 画面按 **1920px** 宽度绘制。`.vw-screen` 是容器查询的容器，不同视口的布局差异用容器查询变体表达：不带变体的类是 1280 及以下的基准布局，往上依次用 `@7xl:`（1280）、`@8xl:`（1440）、`@9xl:`（1920）叠加。查看器切换视口时浏览器窗口宽度不变，`sm:`、`md:`、`lg:`、`xl:`、`2xl:` 这类视口变体不生效，禁止使用
 - 画面只画这个状态下应该看到的样子，不写脚本逻辑。同一个元素在不同画面中可以重复出现，`data-anno` 相同时得到相同的数字编号
+
+### 公共布局复用
+
+多个状态中相同的顶栏、侧栏和页面框架只写一次，变化区域用具名 `slot` 标出；每个状态用 `data-fill` 填入实际内容。公共布局必须保留该状态下真实不变的内容，禁用、加载、错误提示等差异写在变化区域中。
+
+```html
+<template id="scene-source">
+  <div class="vw-screen bg-bg text-text" data-layout="editor">
+    <header class="p-4">工程编辑</header>
+    <div class="flex">
+      <nav class="w-size-sidebar">公共侧栏</nav>
+      <main class="min-w-0 flex-1"><slot name="content"></slot></main>
+    </div>
+  </div>
+  <section class="scene" data-scene="PAGE-001@ready" data-use-layout="editor">
+    <div data-fill="content"><button type="button" data-anno="EditorHeader.export">导出视频</button></div>
+  </section>
+  <section class="scene" data-scene="PAGE-001@rendering" data-use-layout="editor">
+    <div data-fill="content"><button type="button" disabled data-anno="EditorHeader.export">导出中</button></div>
+  </section>
+</template>
+<main id="scenes"></main>
+```
+
+- 公共布局根元素必须是 `div.vw-screen`，`data-layout` 名称唯一。画面的 `data-use-layout` 引用该名称；每个画面编号只定义一次
+- `slot name` 与画面直属元素的 `data-fill` 逐字匹配，名称各自唯一。每个区域都必须填写，空区域写空的 `data-fill` 元素。拼合时只插入填充元素的内部内容
+- 布局差异明显的画面（如弹窗）可以在同一编写区直接写完整 `section.scene > div.vw-screen`，不填 `data-use-layout`
+- 构建脚本保留编写区，重新生成 `#scenes` 中的完整画面，再校验语法、样式与标注；公共布局改动自动影响所有引用画面的 `hashes` 与 `annoIndex`
+- 编辑与阅读优先使用构建输出的 `lines.source.layouts` 和 `lines.source.items`，公共布局只读一次。`lines.items` 指向展开后的完整画面，供核对渲染与归档使用
 
 ### 填充标注
 
@@ -154,7 +183,7 @@ node "$SCRIPTS/check-view-layout.mjs" <实现单元目录> [--scene <画面编�
 | 阶段脚本 | 何时运行 | 校验内容 | 写入 |
 |:---|:---|:---|:---|
 | `check-view-format.mjs` | 本指南「设计步骤」中写完或修改 `spec.md` 后、画原型前，SKILL.md 步骤 5 每轮修订后 | 章节与表头、组件与标注、事件引用、状态取值与画面、全文的规则引用（`变更名:CAP-x/BR-xx` 是否带前缀、是否存在于该变更的 `proposal.md`） | 不读不写 `prototype.html` |
-| `build-view-prototype.mjs` | 本指南「设计步骤」中画完或修改原型后，SKILL.md 步骤 5 每轮修订后 | 上述全部，加上手写区 HTML 语法（`PROTO_HTML_INVALID`）、视觉依据可编译性、画面与标注双向对齐、无行内 `style` 与视口断点变体、颜色/字号/圆角/阴影任意值硬编码（`SCENE_ARBITRARY_VALUE`）、未定义的类名（`SCENE_UNKNOWN_CLASS`）、图标集混用（`SCENE_MIXED_ICONSET`）；输出 `lines`（手写区与各画面起止行号）、`annoIndex`（标注与组件名 → 出现过的画面）、`hashes`（每个画面的内容 hash） | 写入 `prototype.html` 的生成区域 |
+| `build-view-prototype.mjs` | 本指南「设计步骤」中画完或修改原型后，SKILL.md 步骤 5 每轮修订后 | 上述全部，加上手写区 HTML 语法（`PROTO_HTML_INVALID`）、视觉依据可编译性、画面与标注双向对齐、无行内 `style` 与视口断点变体、颜色/字号/圆角/阴影任意值硬编码（`SCENE_ARBITRARY_VALUE`）、未定义的类名（`SCENE_UNKNOWN_CLASS`）、图标集混用（`SCENE_MIXED_ICONSET`）；输出 `lines`（完整画面起止行号；使用公共布局时另含 `source.layouts`、`source.items` 编写区行号）、`annoIndex`（标注与组件名 → 出现过的画面）、`hashes`（每个画面的内容 hash） | 写入 `prototype.html` 的生成区域 |
 | `check-view-layout.mjs` | 阶段二返回 `ok: true` 后；修改画面后重跑，单改几个画面时用 `--scene` 只测这些画面 | 在无头浏览器中逐个画面 × 1920/1440/1280 渲染并测量：横向溢出（`LAYOUT_OVERFLOW`）、元素越出画面边界（`LAYOUT_ESCAPE`）、同级元素重叠（`LAYOUT_OVERLAP`）、控制台异常（`LAYOUT_CONSOLE_ERROR`）、资源加载失败（`LAYOUT_REQUEST_FAILED`）、图片加载失败（`LAYOUT_IMAGE_FAILED`）、图标未解析（`LAYOUT_ICON_MISSING`）；输出 `scenes` 逐项测量结果与 `clean`/`checked` 计数 | 只读；传 `--shot <目录>` 时写截图 |
 
 `spec.md` 是增量规范时，阶段一、二先与主规范合并再检查；`build-view-prototype.mjs` 只要求原型包含本次的画面，详见 `references/delta.md`「7. 增量原型」节。
@@ -190,7 +219,7 @@ node "$SCRIPTS/check-view-layout.mjs" <实现单元目录> [--scene <画面编�
 
 ### 标注与画面双向对齐
 
-构建脚本报告 `SCENE_WITHOUT_ANNO` 或 `ANNO_MISSING_IN_*` 时，`spec.md`「界面元素」章与 `prototype.html` 保持双向同步：
+构建脚本报告 `SCENE_WITHOUT_ANNO` 或 `ANNO_MISSING_IN_*` 时，`spec.md`「界面元素」章与 `prototype.html` 保持双向同步。存在 `#scene-source` 时，以下补标注操作在编写区中对应的公共布局或变化区域执行，再重新构建：
 
 - 画面已画出「界面元素」章定义的元素但漏了标注时，用 `edit` 工具（带完整开始标签与内部 2–3 行上下文以确保唯一匹配）在对应 DOM 元素上补齐 `data-anno`
 - 某个状态画面独有的带规则元素（空状态容器、加载骨架屏、错误提示横幅）尚未收录时，先在「界面元素」章补齐该行，再在画面对应元素上加 `data-anno`。标注值只取「界面元素」章已定义的 ID，一个元素的标注不贴到无关元素上
@@ -204,7 +233,7 @@ node "$SCRIPTS/check-view-layout.mjs" <实现单元目录> [--scene <画面编�
 3. 逐个单元写 `spec.md` 并绘制 `prototype.html`：
    1. `proposal.md` 5.5.3「设计稿对照」关联了 `.pen` 画板时，先按本指南「填充画面」节的方法通过 `pencil` MCP 读取画板，提取导航结构、区块分组、字段行列排布、控件形态与文案，作为「组件结构与分工」「界面元素」及 `prototype.html` 的共同基准。先写「阅读指引」「页面数据需求」「状态模型」「组件结构与分工」四章，确定状态画面清单与组件树；再写「界面元素」「操作与时序」两章
    2. 按「构建与检查」节运行 `check-view-format.mjs`，按输出的 `fix` 修改，直到 `ok: true`
-   3. 按「视觉依据规范」节确定视觉依据并读完风格规范。从 `$SCHEMA_DIR/scripts/viewer/prototype.html` 复制一份为 `prototype.html`，按 `spec.md`「状态画面」表为每个状态画一个高保真画面，并按「界面元素」章为画面元素同步添加 `data-anno` 标注（每个画面至少包含一个标注）。画面布局优先以 `proposal.md` 5.5.3 关联的 `.pen` 画板为准；无画板时调用 `ux-architect` 得到 ASCII 草稿，不可用时参考 `references/design-principles.md`
+   3. 按「视觉依据规范」节确定视觉依据并读完风格规范。从 `$SCHEMA_DIR/scripts/viewer/prototype.html` 复制一份为 `prototype.html`，按本指南「公共布局复用」编写相同布局与状态差异，展开后每个状态都必须是完整的高保真画面，并按「界面元素」章为画面元素同步添加 `data-anno` 标注（每个画面至少包含一个标注）。画面布局优先以 `proposal.md` 5.5.3 关联的 `.pen` 画板为准；无画板时调用 `ux-architect` 得到 ASCII 草稿，不可用时参考 `references/design-principles.md`
    4. 绘制中发现 `spec.md` 漏写的元素、状态或事件时，直接补进 `spec.md` 对应章节
    5. 运行 `build-view-prototype.mjs`，按输出的 `fix` 及「标注与画面双向对齐」节修改，直到 `ok: true`。脚本输出的 `lines` 字段记录各画面起止行号，供审核子代理按行分段读取，不必整份读入原型；`annoIndex` 与本轮前后的 `hashes` 差集给出受影响的画面。脚本同时把同变更目录的 `proposal.md` 渲染为原型查看器的「业务方案」标签页，点击本变更的 `变更名:CAP-x/BR-xx` 会跳到该条规则
    6. 运行 `check-view-layout.mjs`，按输出的 `fix` 修正布局，直到 `ok: true`
@@ -212,7 +241,7 @@ node "$SCRIPTS/check-view-layout.mjs" <实现单元目录> [--scene <画面编�
 
 ### 修改已有页面规范
 
-1. 阅读现有 `spec.md` 与 `prototype.html`，校验修改要求
+1. 阅读现有 `spec.md` 与 `prototype.html`，校验修改要求；存在 `#scene-source` 时按 `lines.source` 读取并修改公共布局与状态差异，随后重新构建，禁止直接修改生成的 `#scenes`
 2. 出现以下任一情况时，属于旧格式规范，先询问用户是否转换为 6 章模板新格式，确认后按 SKILL.md 步骤 1.2 的「规范化」任务处理，完成后回到第 3 步；否则直接进入第 3 步：
    - 目录中没有 `prototype.html`
    - `spec.md` 不是按 6 章模板写的

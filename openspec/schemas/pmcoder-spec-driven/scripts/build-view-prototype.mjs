@@ -73,7 +73,7 @@ const htmlTree = unified().use(rehypeParse).parse(html);
 // 只保留结构性规则：语义与无障碍规则会产生大量与本规范无关的噪声，重复的 landmark 在多个画面中本来就是常态
 const STRUCTURAL_RULES = ['close-order', 'close-attr', 'no-dup-attr', 'no-dup-id', 'no-dup-class', 'element-permitted-content', 'element-permitted-occurrences', 'element-permitted-parent', 'void-content', 'no-implicit-close', 'no-missing-references'];
 const scenesNode = select('#scenes', htmlTree);
-if (scenesNode?.position) {
+if (scenesNode?.position && !select('template#scene-source', htmlTree)) {
   const fragment = html.slice(scenesNode.position.start.offset, scenesNode.position.end.offset);
   const vh = new HtmlValidate({ extends: [], rules: Object.fromEntries(STRUCTURAL_RULES.map((r) => [r, 'error'])) });
   const result = await vh.validateString(fragment);
@@ -81,6 +81,87 @@ if (scenesNode?.position) {
     const line = scenesNode.position.start.line + m.line - 1;
     fail('PROTO_HTML_INVALID', `prototype.html 第 ${line} 行`, `${m.ruleId}：${m.message}`, '修正手写区的标签闭合、属性重复或元素嵌套；标签必须按顺序闭合');
   }
+}
+
+// 公共布局与状态差异保存在惰性的 template 中，#scenes 始终承载可直接渲染、归档的完整画面
+const sourceTemplates = selectAll('template#scene-source', htmlTree);
+if (sourceTemplates.length > 1) fail('LAYOUT_SOURCE_DUPLICATE', 'prototype.html', '存在多个 #scene-source', '只保留一个公共布局编写区');
+const sourceTemplate = sourceTemplates[0];
+if (sourceTemplate && scenesNode) {
+  const source = sourceTemplate.content;
+  const vh = new HtmlValidate({ extends: [], rules: Object.fromEntries(STRUCTURAL_RULES.map((r) => [r, 'error'])) });
+  // 检查原文，防止 HTML 解析器的自动闭合掩盖错误
+  const rawResult = await vh.validateString(html.slice(sourceTemplate.position.start.offset, sourceTemplate.position.end.offset));
+  for (const m of rawResult.results[0]?.messages ?? []) {
+    fail('PROTO_HTML_INVALID', `prototype.html 第 ${sourceTemplate.position.start.line + m.line - 1} 行`, `${m.ruleId}：${m.message}`, '修正公共布局编写区的标签闭合与嵌套');
+  }
+  const definitions = selectAll('[data-layout]', source);
+  const layouts = new Map();
+  for (const node of source.children.filter((n) => n.type === 'element')) {
+    if (!Object.hasOwn(node.properties, 'dataLayout') && !Object.hasOwn(node.properties, 'dataScene')) {
+      fail('LAYOUT_SOURCE_INVALID', '#scene-source', '编写区直属元素必须是公共布局或状态画面', '将页面内容放入 data-layout 或 section[data-scene] 内');
+    }
+  }
+  for (const layout of definitions) {
+    const name = layout.properties.dataLayout;
+    if (!name || layouts.has(name)) fail('LAYOUT_NAME_INVALID', '#scene-source', `公共布局名称为空或重复：${name}`, '为每个公共布局填写唯一的 data-layout');
+    layouts.set(name, layout);
+    if (!source.children.includes(layout) || !layout.properties.className?.includes('vw-screen') || layout.tagName !== 'div') fail('LAYOUT_ROOT_INVALID', `公共布局 ${name}`, '公共布局根元素必须是编写区直属的 div.vw-screen', '将公共布局根元素写成 <div class="vw-screen ..." data-layout="名称">');
+  }
+  const inputs = selectAll('[data-scene]', source);
+  const ids = new Set();
+  const expanded = [];
+  for (const input of inputs) {
+    const id = input.properties.dataScene;
+    const name = input.properties.dataUseLayout;
+    const where = `#scene-source ${id}`;
+    if (!source.children.includes(input) || input.tagName !== 'section' || !input.properties.className?.includes('scene')) fail('LAYOUT_SCENE_INVALID', where, '状态画面必须是编写区直属的 section.scene', '使用 <section class="scene" data-scene="画面编号">');
+    if (ids.has(id)) fail('LAYOUT_SCENE_DUPLICATE', where, '画面编号重复', '每个画面只定义一次');
+    ids.add(id);
+    if (!name) {
+      expanded.push(structuredClone(input));
+      continue;
+    }
+    const layout = layouts.get(name);
+    if (!layout) {
+      fail('LAYOUT_NOT_FOUND', where, `公共布局不存在：${name}`, '引用本编写区中已定义的 data-layout');
+      continue;
+    }
+    const fills = new Map();
+    if (input.children.some((n) => n.type === 'text' && n.value.trim())) fail('LAYOUT_FILL_INVALID', where, '画面内容必须放入 data-fill 区域', '将画面中的文字放进对应的 data-fill 元素');
+    for (const fill of input.children.filter((n) => n.type === 'element')) {
+      const key = fill.properties.dataFill;
+      if (!key || fills.has(key)) fail('LAYOUT_FILL_INVALID', where, `变化区域名称为空或重复：${key}`, '各变化区域使用唯一的 data-fill，与布局中的 slot name 一致');
+      fills.set(key, fill.children);
+    }
+    const screen = structuredClone(layout);
+    delete screen.properties.dataLayout;
+    const slots = selectAll('slot', screen);
+    const names = new Set();
+    for (const slot of slots) {
+      const key = slot.properties.name;
+      if (!key || names.has(key) || slot.children.some((n) => n.type === 'element' || (n.type === 'text' && n.value.trim()))) fail('LAYOUT_SLOT_INVALID', `公共布局 ${name}`, `slot 名称为空、重复或包含内容：${key}`, '每个变化区域声明唯一且空的 <slot name="区域名"></slot>');
+      names.add(key);
+      if (!fills.has(key)) fail('LAYOUT_FILL_MISSING', where, `缺少变化区域：${key}`, '为每个 slot 填写 data-fill；空区域也必须显式填写');
+    }
+    for (const key of fills.keys()) if (!names.has(key)) fail('LAYOUT_FILL_UNKNOWN', where, `布局没有对应区域：${key}`, '使 data-fill 与 slot name 逐字一致');
+    visit(screen, 'element', (node) => {
+      node.children = node.children.flatMap((child) => child.tagName === 'slot' ? structuredClone(fills.get(child.properties.name) ?? []) : [child]);
+    });
+    const scene = structuredClone(input);
+    delete scene.properties.dataUseLayout;
+    scene.children = [{ type: 'text', value: '\n' }, screen, { type: 'text', value: '\n' }];
+    expanded.push(scene);
+  }
+  if (!inputs.length) fail('LAYOUT_SCENES_MISSING', '#scene-source', '公共布局编写区没有状态画面', '为状态画面表中的每个画面添加 section[data-scene]');
+  if (report.errors.length) {
+    report.ok = false;
+    console.log(JSON.stringify(report, null, 2));
+    process.exit(1);
+  }
+  scenesNode.children = expanded.flatMap((scene) => [{ type: 'text', value: '\n' }, scene]).concat({ type: 'text', value: '\n' });
+  const expandedResult = await vh.validateString(toHtml(scenesNode));
+  for (const m of expandedResult.results[0]?.messages ?? []) fail('PROTO_HTML_INVALID', 'prototype.html #scenes（公共布局展开结果）', `${m.ruleId}：${m.message}`, '修正公共布局与变化区域拼合后的嵌套或重复 ID');
 }
 if (select('#wireframe-style', htmlTree)) {
   fail('PROTOTYPE_OLD_FORMAT', 'prototype.html', '原型是旧版灰度线框（含 #wireframe-style）', '从 scripts/viewer/prototype.html 重新复制并按视觉依据重画画面');
@@ -277,7 +358,12 @@ const sceneLines = (text) => {
   const main = select('#scenes', unified().use(rehypeParse).parse(text));
   if (!main) return undefined;
   const range = (n) => [n.position.start.line, n.position.end.line];
-  return { scenes: range(main), items: Object.fromEntries(selectAll('[data-scene]', main).map((n) => [n.properties.dataScene, range(n)])) };
+  const shared = select('template#scene-source', unified().use(rehypeParse).parse(text));
+  const source = shared ? {
+    layouts: Object.fromEntries(selectAll('[data-layout]', shared.content).map((n) => [n.properties.dataLayout, range(n)])),
+    items: Object.fromEntries(selectAll('[data-scene]', shared.content).map((n) => [n.properties.dataScene, range(n)])),
+  } : undefined;
+  return { scenes: range(main), items: Object.fromEntries(selectAll('[data-scene]', main).map((n) => [n.properties.dataScene, range(n)])), ...(source ? { source } : {}) };
 };
 report.lines = sceneLines(html);
 

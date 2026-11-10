@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { mergePrototype } from './merge-unit-spec.mjs';
+import { chromium } from 'playwright-core';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const build = path.join(here, 'build-view-prototype.mjs');
@@ -101,7 +103,7 @@ const SCENE_OK = `<section class="scene" data-scene="PAGE-001@ready">
   </div>
 </section>`;
 
-function unit({ scenes = SCENE_OK, spec = SPEC } = {}) {
+function unit({ scenes = SCENE_OK, spec = SPEC, source = '' } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'view-build-'));
   const dir = path.join(root, 'openspec/changes/alpha/specs/list-view');
   mkdirSync(dir, { recursive: true });
@@ -109,7 +111,7 @@ function unit({ scenes = SCENE_OK, spec = SPEC } = {}) {
   mkdirSync(path.join(root, '.git'), { recursive: true });
   writeFileSync(path.join(root, 'openspec/changes/alpha/proposal.md'), '# 变更\n\n## 四、各能力详述\n\n### CAP-1：列表\n\n#### 业务规则\n\n- BR-01：可以打开工程\n');
   writeFileSync(path.join(dir, 'spec.md'), spec);
-  writeFileSync(path.join(dir, 'prototype.html'), proto(scenes));
+  writeFileSync(path.join(dir, 'prototype.html'), proto(scenes).replace('<main id="scenes">', `${source}\n<main id="scenes">`));
   return { root, dir };
 }
 
@@ -209,4 +211,128 @@ test('组件名索引覆盖标注的元素键形式', () => {
   assert.deepEqual(json.annoIndex['ProjectCard.open'], ['PAGE-001@ready']);
   assert.deepEqual(json.annoIndex.ProjectCard, ['PAGE-001@ready']);
   rmSync(root, { recursive: true, force: true });
+});
+
+const SHARED_SOURCE = `<template id="scene-source">
+  <div data-layout="list" class="vw-screen bg-bg text-text">
+    <header class="p-4">公共顶栏</header>
+    <main class="p-4"><slot name="content"></slot></main>
+  </div>
+  <section class="scene" data-scene="PAGE-001@ready" data-use-layout="list">
+    <div data-fill="content"><button type="button" data-anno="ProjectCard">正常状态</button></div>
+  </section>
+  <section class="scene" data-scene="PAGE-001@empty" data-use-layout="list">
+    <div data-fill="content"><button type="button" disabled data-anno="ProjectCard">空状态</button></div>
+  </section>
+</template>`;
+const SHARED_SPEC = SPEC.replace('| PAGE-001@ready | 就绪 | `READY` |', '| PAGE-001@ready | 就绪 | `READY` |\n| PAGE-001@empty | 空 | `READY` |');
+
+const sharedUnit = (source = SHARED_SOURCE) => {
+  const fixture = unit({ scenes: '', source, spec: SHARED_SPEC });
+  styleDir(fixture.root);
+  return fixture;
+};
+
+test('公共布局：生成完整画面、保留编写区、重复构建 hash 稳定', () => {
+  const { root, dir } = sharedUnit();
+  try {
+    const first = run([dir]).json;
+    assert.equal(first.ok, true, JSON.stringify(first.errors));
+    const file = path.join(dir, 'prototype.html');
+    const output = readFileSync(file, 'utf8');
+    assert.match(output, /<template id="scene-source">/);
+    const rendered = output.slice(output.indexOf('<main id="scenes">'));
+    assert.equal((rendered.match(/公共顶栏/g) ?? []).length, 2);
+    assert.doesNotMatch(rendered, /data-use-layout|data-fill|<slot/);
+    assert.deepEqual(first.annoIndex.ProjectCard, ['PAGE-001@empty', 'PAGE-001@ready']);
+    assert.ok(first.lines.source.layouts.list);
+    assert.ok(first.lines.source.items['PAGE-001@empty']);
+    const second = run([dir]).json;
+    assert.equal(second.ok, true, JSON.stringify(second.errors));
+    assert.deepEqual(first.hashes, second.hashes);
+    assert.equal(readFileSync(file, 'utf8'), output, '重复构建不得累积画面或改变编写区');
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('公共布局修改影响所有引用画面的 hash，局部差异只影响本画面', () => {
+  const { root, dir } = sharedUnit();
+  try {
+    const file = path.join(dir, 'prototype.html');
+    const first = run([dir]).json;
+    writeFileSync(file, readFileSync(file, 'utf8').replace('公共顶栏', '工程顶栏'));
+    const shared = run([dir]).json;
+    assert.equal(shared.ok, true, JSON.stringify(shared.errors));
+    for (const id of Object.keys(first.hashes)) assert.notEqual(first.hashes[id], shared.hashes[id]);
+    writeFileSync(file, readFileSync(file, 'utf8').replace('正常状态', '正常状态更新'));
+    const local = run([dir]).json;
+    assert.equal(local.ok, true, JSON.stringify(local.errors));
+    assert.notEqual(local.hashes['PAGE-001@ready'], shared.hashes['PAGE-001@ready']);
+    assert.equal(local.hashes['PAGE-001@empty'], shared.hashes['PAGE-001@empty']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+for (const [name, source, code] of [
+  ['引用缺失', SHARED_SOURCE.replace('data-use-layout="list"', 'data-use-layout="missing"'), 'LAYOUT_NOT_FOUND'],
+  ['缺少填充', SHARED_SOURCE.replace('data-fill="content"', 'data-fill="other"'), 'LAYOUT_FILL_MISSING'],
+  ['多余填充', SHARED_SOURCE.replace('data-fill="content"', 'data-fill="other"'), 'LAYOUT_FILL_UNKNOWN'],
+  ['重复布局', SHARED_SOURCE.replace('</template>', '<div class="vw-screen" data-layout="list"></div></template>'), 'LAYOUT_NAME_INVALID'],
+  ['重复画面', SHARED_SOURCE.replace('PAGE-001@empty', 'PAGE-001@ready'), 'LAYOUT_SCENE_DUPLICATE'],
+  ['重复区域', SHARED_SOURCE.replace('<slot name="content"></slot>', '<slot name="content"></slot><slot name="content"></slot>'), 'LAYOUT_SLOT_INVALID'],
+  ['非法源嵌套', SHARED_SOURCE.replace('公共顶栏</header>', '<b>公共顶栏</header>'), 'PROTO_HTML_INVALID'],
+  ['展开后重复 ID', SHARED_SOURCE.replace('公共顶栏', '<span id="shared-id">公共顶栏</span>'), 'PROTO_HTML_INVALID'],
+  ['孤立内容', SHARED_SOURCE.replace('<template id="scene-source">', '<template id="scene-source"><p>未归属内容</p>'), 'LAYOUT_SOURCE_INVALID'],
+  ['嵌套布局', SHARED_SOURCE.replace('<div data-layout="list"', '<aside><div data-layout="list"').replace('  <section class="scene"', '  </aside><section class="scene"'), 'LAYOUT_SOURCE_INVALID'],
+  ['未归属文字', SHARED_SOURCE.replace('data-use-layout="list">', 'data-use-layout="list">未归属文字'), 'LAYOUT_FILL_INVALID'],
+  ['slot 内有内容', SHARED_SOURCE.replace('<slot name="content"></slot>', '<slot name="content">未知默认值</slot>'), 'LAYOUT_SLOT_INVALID'],
+]) {
+  test(`公共布局错误 ${name}：阻断写入`, () => {
+    const { root, dir } = sharedUnit(source);
+    try {
+      const file = path.join(dir, 'prototype.html');
+      const before = readFileSync(file, 'utf8');
+      const result = run([dir]);
+      assert.equal(result.code, 1, result.err);
+      assert.equal(result.json.ok, false);
+      assert.ok(result.json.errors.some((e) => e.code === code), JSON.stringify(result.json.errors));
+      assert.equal(result.json.written, false);
+      assert.equal(readFileSync(file, 'utf8'), before);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+}
+
+test('公共布局归档合并：保留新画面，重建不会被旧编写区覆盖', () => {
+  const { root, dir } = sharedUnit();
+  try {
+    const file = path.join(dir, 'prototype.html');
+    assert.equal(run([dir]).json.ok, true);
+    const base = readFileSync(file, 'utf8');
+    const delta = proto(SCENE_OK.replace('工程卡片', '已修改的画面'));
+    const merged = mergePrototype(base, delta, SHARED_SPEC);
+    assert.equal(merged.ok, true);
+    assert.doesNotMatch(merged.html, /id="scene-source"/);
+    writeFileSync(file, merged.html);
+    const rebuilt = run([dir]).json;
+    assert.equal(rebuilt.ok, true, JSON.stringify(rebuilt.errors));
+    assert.match(readFileSync(file, 'utf8'), /已修改的画面/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('公共布局浏览器渲染与布局测量：两个状态均保留顶栏与自身差异', async () => {
+  const { root, dir } = sharedUnit();
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    assert.equal(run([dir]).json.ok, true);
+    const page = await browser.newPage();
+    await page.goto(new URL(`file://${path.join(dir, 'prototype.html')}`).href);
+    assert.equal(await page.locator('#scenes header').count(), 2);
+    assert.equal(await page.locator('button[data-anno="ProjectCard"]').count(), 2);
+    assert.equal(await page.locator('[data-scene="PAGE-001@empty"] button[data-anno="ProjectCard"]').isDisabled(), true);
+    const layout = spawnSync(process.execPath, [path.join(here, 'check-view-layout.mjs'), dir], { encoding: 'utf8' });
+    const result = JSON.parse(layout.stdout);
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    assert.equal(result.checked, 6);
+  } finally {
+    await browser.close();
+    rmSync(root, { recursive: true, force: true });
+  }
 });

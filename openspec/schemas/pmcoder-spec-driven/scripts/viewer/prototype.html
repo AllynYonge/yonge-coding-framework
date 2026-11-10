@@ -11,24 +11,23 @@
 <style type="text/tailwindcss" id="scene-style"></style>
 </head>
 <body>
-<!-- 手写区只有 #scenes：data-scene 对应 spec.md「状态模型」章的「状态画面」表，data-anno 对应 spec.md「界面元素」章。其余内容由 build-view-prototype.mjs 生成 -->
-<!-- 画面按 1920 宽设计，与生产环境同等质量：每个画面的根元素是 .vw-screen；样式只用视觉依据提供的主题类与组件类，响应式用容器查询变体 @7xl: / @8xl: / @9xl: -->
-<main id="scenes">
-
-<section class="scene" data-scene="PAGE-001@default">
-  <div class="vw-screen">
+<!-- 在 #scene-source 中编写公共布局与状态差异；#scenes 由构建脚本展开生成，data-scene 与 data-anno 对应 spec.md -->
+<!-- 画面按 1920 宽设计；主题类与容器查询 @7xl: / @8xl: / @9xl: 遵循视觉依据 -->
+<template id="scene-source">
+  <div class="vw-screen" data-layout="page">
     <header class="flex h-14 items-center gap-3 border-b px-6">
       <h1 data-anno="AppHeader.title">页面标题</h1>
       <span class="flex-1"></span>
-      <button type="button" data-anno="AppHeader.primary">主要操作</button>
+      <slot name="actions"></slot>
     </header>
-    <main class="p-6">
-      <!-- 每个状态画面一个 section；类名按视觉依据替换 -->
-    </main>
+    <main class="p-6"><slot name="content"></slot></main>
   </div>
-</section>
-
-</main>
+  <section class="scene" data-scene="PAGE-001@default" data-use-layout="page">
+    <div data-fill="actions"><button type="button" data-anno="AppHeader.primary">主要操作</button></div>
+    <div data-fill="content"></div>
+  </section>
+</template>
+<main id="scenes"></main>
 <script type="application/json" id="spec-data"></script>
 <script id="viewer-script"></script>
 </body>

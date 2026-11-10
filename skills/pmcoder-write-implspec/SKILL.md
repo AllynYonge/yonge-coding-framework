@@ -248,7 +248,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 2. **占位符** — HTML 注释是待填占位符，填写后连同注释符号一并删除，成品中不残留 `<!-- -->`；代码块内的占位符同样替换。没有注释包裹的文字（章节标题、表头、固定说明句）原样保留，禁止改动，因为校验脚本按章节编号和表头列名定位内容。
 3. **可重复单元** — 表格行按实际数量重复；`view` 的 3.1 状态取值表按状态枚举数量重复；第 4 章组件树按页面实际结构展开；`service` 的 `### 3.N` 业务逻辑小节按业务逻辑数量重复，编号从 `SVC-001` 递增。
 4. **可删除行** — 第 1 章页面清单中的附属页（弹窗、抽屉）行只在存在附属页时保留；`service` 的「对外能力概要」按 `references/service-spec-guide.md`「spec.md 填写规则」节的省略条件处理。
-5. **细则与原型** — 编号格式、各章填写与校验细则见 `references/{type}-spec-guide.md`「spec.md 填写规则」节。`prototype.html` 复制后只在 `<main id="scenes">` 内手写，其余五个空元素由构建脚本填充，边界见 `references/view-spec-guide.md`「初始化」节。
+5. **细则与原型** — 编号格式、各章填写与校验细则见 `references/{type}-spec-guide.md`「spec.md 填写规则」节。`prototype.html` 的手写区与公共布局复用写法按类型指南「初始化」「公共布局复用」执行，生成区只由构建脚本填充，边界见 `references/view-spec-guide.md`「初始化」节。
 
 ## 文件写入规则
 

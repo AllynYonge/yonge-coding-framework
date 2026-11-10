@@ -298,6 +298,13 @@ export function mergePrototype(baseHtml, deltaHtml, mergedMd) {
   const missing = order.filter((id) => !fromDelta.has(id) && !fromBase.has(id));
   if (!root || missing.length) return { ok: false, html: '', missing };
   root.children = order.flatMap((id) => [{ type: 'text', value: '\n' }, fromDelta.get(id) ?? fromBase.get(id)]).concat({ type: 'text', value: '\n' });
+  // 合并后的画面来自两份原型，归档保留完整画面，避免旧编写区在重建时覆盖合并结果
+  const removeSource = (node) => {
+    if (!node.children) return;
+    node.children = node.children.filter((child) => !(child.tagName === 'template' && child.properties?.id === 'scene-source'));
+    node.children.forEach(removeSource);
+  };
+  removeSource(base);
   return { ok: true, html: toHtml(base, { allowDangerousHtml: true }), missing };
 }
 
