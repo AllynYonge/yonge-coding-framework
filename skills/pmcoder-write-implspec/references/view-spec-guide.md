@@ -139,29 +139,41 @@
 
 ## 构建与检查
 
-### 两阶段调用
+### 三阶段调用
 
 `$SCRIPTS` 与依赖安装见 SKILL.md 步骤 1.3「准备脚本运行环境」。
 
 ```bash
 node "$SCRIPTS/check-view-format.mjs" <实现单元目录>                                 # 阶段一（spec.md 校验）：校验 spec.md
 node "$SCRIPTS/build-view-prototype.mjs" <实现单元目录> [--style <样式表路径或远程URL>]   # 阶段二（原型构建）：校验并构建 prototype.html
+node "$SCRIPTS/check-view-layout.mjs" <实现单元目录> [--scene <画面编号>...]             # 阶段三（布局断言）：渲染并测量每个画面
 ```
 
-两个阶段的运行时机与校验范围：
+三个阶段的运行时机与校验范围：
 
 | 阶段脚本 | 何时运行 | 校验内容 | 写入 |
 |:---|:---|:---|:---|
 | `check-view-format.mjs` | 本指南「设计步骤」中写完或修改 `spec.md` 后、画原型前，SKILL.md 步骤 5 每轮修订后 | 章节与表头、组件与标注、事件引用、状态取值与画面、全文的规则引用（`变更名:CAP-x/BR-xx` 是否带前缀、是否存在于该变更的 `proposal.md`） | 不读不写 `prototype.html` |
-| `build-view-prototype.mjs` | 本指南「设计步骤」中画完或修改原型后，SKILL.md 步骤 6 子代理修改画面后 | 上述全部，加上视觉依据可编译性、画面与标注双向对齐、无行内 `style` 与视口断点变体 | 写入 `prototype.html` 的生成区域 |
+| `build-view-prototype.mjs` | 本指南「设计步骤」中画完或修改原型后，SKILL.md 步骤 5 每轮修订后 | 上述全部，加上手写区 HTML 语法（`PROTO_HTML_INVALID`）、视觉依据可编译性、画面与标注双向对齐、无行内 `style` 与视口断点变体、颜色/字号/圆角/阴影任意值硬编码（`SCENE_ARBITRARY_VALUE`）、未定义的类名（`SCENE_UNKNOWN_CLASS`）、图标集混用（`SCENE_MIXED_ICONSET`）；输出 `lines`（手写区与各画面起止行号）、`annoIndex`（标注与组件名 → 出现过的画面）、`hashes`（每个画面的内容 hash） | 写入 `prototype.html` 的生成区域 |
+| `check-view-layout.mjs` | 阶段二返回 `ok: true` 后；修改画面后重跑，单改几个画面时用 `--scene` 只测这些画面 | 在无头浏览器中逐个画面 × 1920/1440/1280 渲染并测量：横向溢出（`LAYOUT_OVERFLOW`）、元素越出画面边界（`LAYOUT_ESCAPE`）、同级元素重叠（`LAYOUT_OVERLAP`）、控制台异常（`LAYOUT_CONSOLE_ERROR`）、资源加载失败（`LAYOUT_REQUEST_FAILED`）、图片加载失败（`LAYOUT_IMAGE_FAILED`）、图标未解析（`LAYOUT_ICON_MISSING`）；输出 `scenes` 逐项测量结果与 `clean`/`checked` 计数 | 只读；传 `--shot <目录>` 时写截图 |
 
-`spec.md` 是增量规范时，两个脚本都先与主规范合并再检查；`build-view-prototype.mjs` 只要求原型包含本次的画面，详见 `references/delta.md`「7. 增量原型」节。
+`spec.md` 是增量规范时，阶段一、二先与主规范合并再检查；`build-view-prototype.mjs` 只要求原型包含本次的画面，详见 `references/delta.md`「7. 增量原型」节。
+
+### 布局断言
+
+`check-view-layout.mjs` 把「布局成不成立」从肉眼判断变成可判定的测量结果，审核子代理不需要再靠截图猜溢出和错位。
+
+- **测量条件**：画面按 1920 宽排版、再由查看器按 `--vw-zoom` 缩放，包围盒会被一起缩放。脚本逐步放大窗口直到 `--vw-zoom` 为 1，此时 `getBoundingClientRect` 与布局像素一致；达不到 1 时报 `LAYOUT_ZOOM_UNRESOLVED`，测量结果不可信
+- **越界与溢出的区别**：`LAYOUT_OVERFLOW` 是画面本身可滚动（`scrollWidth` 超过 `clientWidth`）；`LAYOUT_ESCAPE` 是单个元素越出 `.vw-screen` 边界但被祖先的 `overflow` 裁掉，肉眼在截图里看不出来
+- **重叠只测同级**：同一个 `flex`/`grid` 容器的直接子元素两两相交，排除绝对定位、`fixed`、隐藏元素与祖孙关系。视觉上刻意叠放的内容（标记、浮层）用绝对定位表达，不参与判定
+- **浏览器来源**：优先系统安装的 Google Chrome，其次 `npx playwright install chromium` 装的内核；都没有时返回 `BROWSER_MISSING`
+- **只测本次改动的画面**：`--scene` 接受多个画面编号，SKILL.md 步骤 5 用阶段二输出的 `hashes` 差集算出受影响画面
 
 ### 错误输出与处理
 
-脚本输出 JSON，`mode` 字段标明本次模式。`ok: false` 时退出码为 1，不写入文件，`errors` 中每条包含 `code`、`where`、`message`、`fix`，按 `fix` 修改后重新运行。重复运行脚本的输出完全一致，修改 `spec.md`、画面或样式表后直接重新运行即可。
+脚本输出 JSON，`mode` 字段标明本次模式。`ok: false` 时退出码为 1，`build-view-prototype.mjs` 不写入文件，`errors` 中每条包含 `code`、`where`、`message`、`fix`，按 `fix` 修改后重新运行。重复运行脚本的输出完全一致，修改 `spec.md`、画面或样式表后直接重新运行即可。
 
-脚本只检查结构：规则完整性由 SKILL.md 步骤 3～4 负责，画面高保真由步骤 6（`agents/prototype-reviewer.md`）负责。
+脚本只检查结构、语法与布局：规则完整性由 SKILL.md 步骤 3～4 负责，画面观感与还原度由步骤 4 的 `view-spec-reviewer` 负责。
 
 ### 批量修正规则引用前缀
 
@@ -194,8 +206,9 @@ node "$SCRIPTS/build-view-prototype.mjs" <实现单元目录> [--style <样式�
    2. 按「构建与检查」节运行 `check-view-format.mjs`，按输出的 `fix` 修改，直到 `ok: true`
    3. 按「视觉依据规范」节确定视觉依据并读完风格规范。从 `$SCHEMA_DIR/scripts/viewer/prototype.html` 复制一份为 `prototype.html`，按 `spec.md`「状态画面」表为每个状态画一个高保真画面，并按「界面元素」章为画面元素同步添加 `data-anno` 标注（每个画面至少包含一个标注）。画面布局优先以 `proposal.md` 5.5.3 关联的 `.pen` 画板为准；无画板时调用 `ux-architect` 得到 ASCII 草稿，不可用时参考 `references/design-principles.md`
    4. 绘制中发现 `spec.md` 漏写的元素、状态或事件时，直接补进 `spec.md` 对应章节
-   5. 运行 `build-view-prototype.mjs`，按输出的 `fix` 及「标注与画面双向对齐」节修改，直到 `ok: true`。脚本同时把同变更目录的 `proposal.md` 渲染为原型查看器的「业务方案」标签页，点击本变更的 `变更名:CAP-x/BR-xx` 会跳到该条规则
-   6. 继续 SKILL.md 步骤 3～6 完成自检、规范审核与原型审核
+   5. 运行 `build-view-prototype.mjs`，按输出的 `fix` 及「标注与画面双向对齐」节修改，直到 `ok: true`。脚本输出的 `lines` 字段记录各画面起止行号，供审核子代理按行分段读取，不必整份读入原型；`annoIndex` 与本轮前后的 `hashes` 差集给出受影响的画面。脚本同时把同变更目录的 `proposal.md` 渲染为原型查看器的「业务方案」标签页，点击本变更的 `变更名:CAP-x/BR-xx` 会跳到该条规则
+   6. 运行 `check-view-layout.mjs`，按输出的 `fix` 修正布局，直到 `ok: true`
+   7. 继续 SKILL.md 步骤 3～5 完成自检、规范与原型审核
 
 ### 修改已有页面规范
 
@@ -208,19 +221,19 @@ node "$SCRIPTS/build-view-prototype.mjs" <实现单元目录> [--style <样式�
    - **涉及** → 先修改 `prototype.html` 的画面，展示并等待用户确认，再修改 `spec.md`（布局变更会影响「组件结构与分工」与「界面元素」章）
    - **不涉及** → 直接修改 `spec.md`，保持风格一致
 4. 已有的事件编号与标注编号禁止重排，新增项接续现有最大编号——下游任务清单与测试用例按编号引用
-5. 修改涉及「状态画面」表或「界面元素」章时，同步修改 `prototype.html` 的画面与标注。修改后运行 `build-view-prototype.mjs` 直到 `ok: true`，继续 SKILL.md 步骤 3～6
+5. 修改涉及「状态画面」表或「界面元素」章时，同步修改 `prototype.html` 的画面与标注。修改后运行 `build-view-prototype.mjs` 直到 `ok: true`，再运行 `check-view-layout.mjs` 直到 `ok: true`，继续 SKILL.md 步骤 3～6
 
 ## 自检清单
 
 SKILL.md 步骤 3.2 逐项确认：
 
-- `build-view-prototype.mjs` 返回 `ok: true`。章节与表头、事件与标注引用闭环、`BR` 编号已由脚本检查，本步骤不再人工核对
+- `build-view-prototype.mjs` 与 `check-view-layout.mjs` 均返回 `ok: true`。章节与表头、事件与标注引用闭环、`BR` 编号、手写区标签闭合、画面横向溢出与同级重叠已由脚本检查，本步骤不再人工核对
 - 放置规则：`prototype.html` 中没有手写的规则或文案说明；`spec.md` 没有重复抄写 `proposal.md` 或服务规范的内容
 - 状态覆盖：每个影响界面的状态组合（空、加载中、失败、禁用、边界位置）都有「状态画面」表中的画面或「界面元素」章的显示规则
 - 事件与状态衔接：「用户操作」表的前置条件与「界面元素」章中触发元素的可用条件一致
 - 生命周期：「页面生命周期与系统事件」节覆盖进入与离开页面、订阅与取消订阅、重新进入页面时的状态恢复
 - 组件边界与设计稿对齐：组件状态归属与事件流完整；存在关联 `.pen` 画板时，「组件结构与分工」与「界面元素」章的区块划分、控件形态、按钮与提示文案与 `.pen` 画板一致
-- 可画性：设计者只读「状态画面」表与「界面元素」章就能画出每个画面（每个画面显示哪些元素、元素处于何种状态、示例文案），由作者对照已画出的 `prototype.html` 判定；画面高保真由 SKILL.md 步骤 6 原型审核子代理验证
+- 可画性：设计者只读「状态画面」表与「界面元素」章就能画出每个画面（每个画面显示哪些元素、元素处于何种状态、示例文案），由作者对照已画出的 `prototype.html` 判定；画面高保真由 SKILL.md 步骤 4 的规范审核子代理验证
 
 ## 完整示例
 

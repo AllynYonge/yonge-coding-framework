@@ -68,8 +68,7 @@ SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
 | `$SCHEMA_DIR/templates/impl.md`             | 新建单元时必读：`spec.md` 骨架，含 view、service 两个互斥块，填写方式见「产出文档规则」的「模板使用规则」                          |
 | `$SCHEMA_DIR/scripts/viewer/prototype.html` | 新建 `view` 单元的原型时读取：原型骨架，复制为 `prototype.html`                                              |
 | `references/{type}-spec-guide.md`           | 设计、修改或规范化该类型单元时必读。各类型指南使用同一套章节：「spec.md 填写规则」「增量规范映射」「构建与检查」「设计步骤」「自检清单」「完整示例」，另加该类型特有的章节 |
-| `agents/{type}-spec-reviewer.md`            | 步骤 4 派发该类型单元的审核子代理                                                                        |
-| `agents/prototype-reviewer.md`              | 步骤 6 派发一个子代理审核与修改全部 `view` 单元的原型                                                       |
+| `agents/{type}-spec-reviewer.md`            | 步骤 4 派发该类型单元的审核子代理；`view` 单元的 `view-spec-reviewer.md` 同时审核规范与原型                           |
 | `references/delta.md`                       | 实现单元已有主规范（核心约束 7）时必读（含章节标记、表格逐行合并、规则引用与增量原型）                                              |
 | `references/normalize.md`                   | 规范化任务必读：输入、格式判断、转换原则、原型处理与返回结果                                                            |
 | `references/sync-from-proposal.md`          | 同步任务必读：基准版本、对照项、差异清单与转入修改任务的方式                                                            |
@@ -97,6 +96,8 @@ SCRIPTS=$SCHEMA_DIR/scripts
 ```
 
 各参考文件中的 `$SCRIPTS` 均指此目录。
+
+`check-view-layout.mjs` 需要 Chromium 内核：优先用系统安装的 Google Chrome，其次用 `npx playwright install chromium` 装的内核。两者都没有时脚本返回 `BROWSER_MISSING`，此时告知用户安装 Chrome 后再运行，不要跳过布局测量。
 
 ---
 
@@ -141,7 +142,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 按 2.1 判定的路径，执行 `references/{type}-spec-guide.md`「设计步骤」节，完成后进入步骤 3。
 
-已有主规范的单元按【核心约束】的第 7 点写增量，编写时以主规范为完整上下文核对一致性。合并与校验由 `check-{type}-format.mjs`（`view` 单元另有 `build-view-prototype.mjs`）自动完成，增量写法与增量原型见 `references/delta.md`。
+已有主规范的单元按【核心约束】的第 7 点写增量，编写时以主规范为完整上下文核对一致性。合并与校验由 `check-{type}-format.mjs`（`view` 单元另有 `build-view-prototype.mjs` 与 `check-view-layout.mjs`）自动完成，增量写法与增量原型见 `references/delta.md`。
 
 ---
 
@@ -168,52 +169,60 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 ---
 
-## 步骤 4：委派子代理审核
+## 子代理通用调度协议（跨平台执行指令）
 
-自检完成后，必须委派独立子代理审核。本步骤只审核 `spec.md`，`view` 单元的原型在步骤 6 审核。规范作者容易出现思维盲区——自己写的东西总觉得清楚，换个人读却可能一头雾水。
+凡标有 `[委派子代理]` 的步骤，主代理**必须**按以下四步在独立子会话中执行，严禁在当前主会话直接代劳：
 
-**派发规则：**
+1. **按需读取子代理文件**：仅在执行到对应步骤时，读取该步骤指定的 `agents/<name>.md` 文件。
+2. **解析调度与输入参数**：按该文件开头元数据与「1. 调度配置」设置模型档位（`inherit`/`fast`/`strong`，宿主不支持指定模型时回退为 `inherit`）、思考等级（`inherit`/`low`/`medium`/`high`，缺省为 `inherit`）、上下文隔离（`inherit_context: false`）与文件读写权限。按「2. 上下文与任务输入」准备允许传递的具名槽位，严禁附带父会话历史或「禁止传递」列出的信息。子代理严禁向用户提问、严禁再次创建子代理。
+3. **提取并发送纯提示词**：仅提取该文件第 4 节 ```` ```prompt ```` 代码块内的文本，替换其中的 `[占位符]` 后创建独立任务。**严禁**将 ```` ```prompt ```` 代码块之外的主代理调度与闭环说明传给子代理。
+4. **状态验收、去重与降级**：只采用子代理的最终输出；等待超时或调度出错时保留原任务排查，不重复派发同一任务。按该文件「3. 结果验收与状态闭环」核验首行状态码并执行对应分支动作。若当前环境无法派发子代理，主代理仅使用「允许传递」的信息按同一份 `prompt` 自己执行，并向用户如实声明，严禁声称结果来自独立子代理。
 
-- 按实现单元类型派发 `agents/{type}-spec-reviewer.md`
-- 按该文件第 1～3 节准备输入与验收；提交给子代理的任务只包含第 4 节 `prompt` 代码块内的文本
-- 多个文档时并行派发，一个文档一个子代理
-- 替换占位符：`[SPEC_FILE_PATH]` → 真实文档路径，`[IMPLEMENTATION_UNIT_ID]` → 具体实现单元 ID，`[COMPARABLE_PATHS]` → 同一变更目录下 `proposal.md` 与同批其他单元 `spec.md` 的路径清单
-- **独立性要求**：禁止传递当前会话历史——子代理必须以全新视角介入
+---
+
+## 步骤 4：委派子代理审核 `[委派子代理]`
+
+单元通过格式检查（`view` 单元通过 `build-view-prototype.mjs` 与 `check-view-layout.mjs`，均返回 `ok: true`，构建输出含 `lines`、`annoIndex`、`hashes` 三个字段）后**立即**派发该单元的审核，不等待同批其他单元完成。宿主不支持后台派发时，退回为全部单元通过格式检查后并行派发。步骤 3.3 的跨文档检查仍在全部单元完成后执行，查出的问题并入步骤 5 修订。
+
+- **子代理文件**：`agents/{type}-spec-reviewer.md`（`{type}` 取该单元的 DevType）
+- **触发条件**：该实现单元通过格式检查；`view` 单元另需 `check-view-layout.mjs` 返回 `ok: true`，布局不成立时先在步骤 5 修好再派发，不把布局问题交给子代理去发现
+- **并发与权限**：一个单元一个子代理，各单元并行；子代理只读文件，`view` 单元的审核子代理另允许渲染截图与 `pencil` MCP 只读导出
+- **传入槽位映射**：
+  - `[SPEC_FILE_PATH]` ← 该单元 `spec.md` 真实路径
+  - `[IMPLEMENTATION_UNIT_ID]` ← 具体实现单元 ID
+  - `[PROPOSAL_PATH]` ← 本变更 `proposal.md` 真实路径
+  - `[COMPARABLE_PATHS]` ← 与本单元直接关联的单元 `spec.md` 路径清单（`view` 单元：引用的 `SVC-xxx` 所在服务规范；`service` 单元：引用它的页面规范）
+  - `[PROTOTYPE_PATH]` ← （仅 `view` 单元）该单元 `prototype.html` 真实路径
+  - `[SCENE_LINES]` ← （仅 `view` 单元）构建输出的 `lines` 字段原样
+  - `[STYLE_SPEC_PATH]` ← （仅 `view` 单元）风格规范入口文件路径
+  - `[PEN_BOARD]` ← （仅 `view` 单元）关联 `.pen` 文件路径与画板名称，无关联时写「无」
+  - `[REVIEW_SCENES]` ← （仅 `view` 单元）本轮需审核的画面编号清单，由上一轮与本次 `build-view-prototype.mjs` 输出的 `hashes` 差集与本轮修订涉及的组件（`annoIndex`）共同得出；首轮写「全部」，本轮修订未影响任何画面时写「无」
+  - `[LAYOUT_REPORT]` ← （仅 `view` 单元）`check-view-layout.mjs` 输出的 `scenes` 与 `clean`/`checked` 原样；已由此报告确认通过的布局事实（横向溢出、元素越界、同级重叠、控制台异常、图片与图标加载）不再要求审核子代理逐张截图判定
+- **状态闭环与主流程出口**：按 `agents/{type}-spec-reviewer.md` 第 3 节完成状态验收后，进入步骤 5 修订该单元。
 
 ---
 
 ## 步骤 5：迭代修订
 
-步骤 4～6 审核迭代中发现、需要用户做业务决策、本技能无权裁定的问题，记入**待澄清清单**；步骤 2.3 未获答复的冲突也记入此清单。清单只写进完成摘要，禁止写入任何规范文档——这些问题尚未裁定，写进规范会被下游当作已定结论实现。
+审核迭代中发现、需要用户做业务决策、本技能无权裁定的问题，记入**待澄清清单**；步骤 2.3 未获答复的冲突也记入此清单。清单只写进完成摘要，禁止写入任何规范文档。
 
 ### 单轮修订流程
 
 1. 处理 🔴 阻塞问题（全部必须修复）
 2. 处理 🟡 风险问题（能自行决策的直接修复；需业务决策的转入待澄清清单）
 3. 处理 🟢 建议（有明显质量提升的采纳）
-4. 修订后写回原文件，运行 `node "$SCRIPTS/check-{type}-format.mjs" <实现单元目录>` 直到 `ok: true`
+4. 写回原文件，运行 `node "$SCRIPTS/check-{type}-format.mjs" <实现单元目录>`（`view` 单元改为 `build-view-prototype.mjs`）直到 `ok: true`
+5. `view` 单元另将本次 `build-view-prototype.mjs` 输出的 `hashes` 与上一轮对比，hash 变化的画面与本轮修订涉及的组件（`annoIndex` 中该组件名对应的画面）共同构成下一轮的 `[REVIEW_SCENES]`；运行 `check-view-layout.mjs --scene <这些画面编号>` 直到 `ok: true`。上一轮没有 `hashes` 时（首次构建）写「全部」
 
-### 迭代终止条件
+### 迭代终止条件（逐单元独立判定）
 
-按顺序判定，满足一条即终止：
+每个单元独立判定，满足一条即终止该单元的迭代：
 
-1. 本轮 🔴 阻塞问题为 0 → 终止。存在 `view` 单元时进入步骤 6，否则进入「交付前验收」
-2. 已连续迭代 3 轮 → 终止，无论是否仍有阻塞问题。剩余阻塞问题全部转入待澄清清单，交付时向用户说明
-3. 本轮修复与上一轮高度重复（修改趋于稳定）→ 终止，剩余问题转入待澄清清单
+1. 本轮 🔴 阻塞问题为 0 → 终止，该单元进入「交付前验收」
+2. 已连续迭代 3 轮 → 终止，剩余阻塞问题转入待澄清清单，交付时向用户说明
+3. 本轮修复与上一轮高度重复 → 终止，剩余问题转入待澄清清单
 
-轮次上限为 3，禁止发起第 4 轮。3 轮后仍存在的阻塞问题通常取决于业务决策，继续迭代只会反复改动同一处，所以交给用户裁定。
-
----
-
-## 步骤 6：原型审核与修改（仅 `view` 单元）
-
-全部 `view` 单元完成步骤 4～5 的规范审核闭环后，派发一个 `agents/prototype-reviewer.md` 子代理。子代理对照定稿的 `spec.md` 与风格规范，逐个审核全部 `view` 单元的 `prototype.html`，并自行修改画面直到构建通过、高保真达标。
-
-**派发规则：**
-
-- 按该文件第 1～3 节准备输入与验收；提交给子代理的任务只包含第 4 节 `prompt` 代码块内的文本
-- 无论有几个 `view` 单元，只派发一个子代理；占位符按该文件第 2 节替换，全部 `view` 单元填入 `[UNIT_LIST]`
-- **独立性要求**：禁止传递当前会话历史
+轮次上限为 3，禁止发起第 4 轮。全部单元终止迭代后进入「交付前验收」。
 
 ---
 
@@ -258,9 +267,9 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 以下每项都必须在新建、修改与同步任务交付时成立，逐条判定。规范化任务不参与本表判定，只验收 `references/normalize.md`「2. 判断是否已是统一格式」与「6. 原型」节的脚本结果为 `ok: true`；同步任务的差异本身如何处理见「完成摘要」，本表逐条判定的是其转入新建或修改任务后的产出，即「规范化与同步以外」的产出结果：
 
-1. `view` 单元的 `prototype.html` 在规范审核闭环后经 `prototype-reviewer` 子代理审核与修改，主代理复跑构建返回 `ok: true`
+1. `view` 单元的 `prototype.html` 在步骤 4 与步骤 5 中由 `view-spec-reviewer` 审核，主代理复跑 `build-view-prototype.mjs` 返回 `ok: true`，且 `check-view-layout.mjs` 返回 `ok: true`
 2. 每个实现单元独立成文，未越界编写接口协议或数据库索引实现；已有主规范的单元只写增量且合并校验成功
-3. 每个实现单元运行 `node "$SCRIPTS/check-{type}-format.mjs" <实现单元目录>`，`view` 单元另运行 `node "$SCRIPTS/build-view-prototype.mjs" <实现单元目录> [--style <样式表路径或远程URL>]`，结果均为 `ok: true`；`prototype.html` 只用视觉依据类名与 `@7xl:/@8xl:/@9xl:` 容器查询，无行内 `style` 与占位假数据
+3. 每个实现单元运行 `node "$SCRIPTS/check-{type}-format.mjs" <实现单元目录>`，`view` 单元另运行 `node "$SCRIPTS/build-view-prototype.mjs" <实现单元目录> [--style <样式表路径或远程URL>]` 与 `node "$SCRIPTS/check-view-layout.mjs" <实现单元目录>`，结果均为 `ok: true`；`prototype.html` 只用视觉依据类名与 `@7xl:/@8xl:/@9xl:` 容器查询，无行内 `style` 与占位假数据，手写区标签闭合正确
 4. 全部实现单元均经不带历史上下文的子代理审核，且 🔴 阻塞问题全部清零或已转入待澄清清单
 5. 本次读取中发现的冲突均已解决或已记入待澄清清单
 
@@ -270,7 +279,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 - 共执行几轮迭代
 - 每轮修复的关键问题（按 🔴 阻塞 / 🟡 风险 分类）
-- `view` 单元的原型审核结果：修改轮数、已修复问题数、未解决问题
+- `view` 单元的规范与原型审核结果：修改轮数、已修复问题数、未解决问题
 - 最终质量评估
 - 待澄清清单（没有则写「无」）；其中因编号类问题转入的事项单独列出——实现规范引用了 `proposal.md` 中已不存在的 `变更名:CAP-x/BR-xx`，以及 5.1 删除了已有主规范的单元
 
