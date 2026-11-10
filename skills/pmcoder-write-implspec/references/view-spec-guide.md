@@ -90,7 +90,7 @@
 
 | 顺序 | 判定条件 | 样式表（供脚本注入） | 风格规范（供编写与审核） |
 |:---|:---|:---|:---|
-| 1 | 项目根目录存在 `design-styles/` | 风格目录下的 `build/tailwind-theme.css` | 风格目录下的 `style-spec.md`；控件形态与状态样张优先使用 `pencil` MCP 读取风格目录下的 `pencil/*.pen`（禁止用常规文件工具直接读取 `.pen`），没有该画板或 MCP 不可用时才访问 `web/ui-guidelines.html` |
+| 1 | 项目根目录存在 `design-styles/` | 风格目录下的 `build/tailwind-theme.css` | `manifest.json` 里该风格 `usage` 字段指向的入口文件，它写明组件规则、样张在哪里，要画哪个控件就只读那个控件的规则；控件形态与状态样张优先使用 `pencil` MCP 读取风格目录下的 `pencil/*.pen`（禁止用常规文件工具直接读取 `.pen`），没有该画板或 MCP 不可用时才看入口文件指明的网页样张 |
 | 2 | 项目已有生产样式：全局样式入口（如 `src/styles/globals.css`、`src/index.css`）含 Tailwind v4 主题或 CSS 变量 | 该全局样式入口文件；其中含不兼容指令时另建原型专用适配样式表 | 项目已有页面和组件源码目录（如 `src/components/`）：同类控件复用已有组件的 DOM 结构与类名 |
 | 3 | 以上均不满足 | **立即终止**，告知用户先用 `design-style-generator` 生成风格，严禁自造颜色和字号继续绘制 | — |
 
@@ -103,7 +103,8 @@
 
 - **只用视觉依据定义的类名**：主题类（如 `bg-surface`、`text-text-muted`、`rounded-md`、`shadow-sm`）、组件类和 Tailwind 布局类（`flex`、`grid`、`gap-*`、`p-*`、`w-*`）
 - **颜色、字号、圆角、阴影只用主题类**，不写 `style` 属性。唯一的任意值例外是固定布局尺寸（侧栏宽度、弹窗宽度），可写 `w-[240px]` 这类形式
-- **补充缺失的样式变量**：画面需要的颜色、字号、圆角或间距在样式表中不存在时，回源头补充 —— 风格目录下修改 `tokens.json`，运行 `tokens-convert.mjs` 重新生成 `tailwind-theme.css`；项目样式则在全局主题中补充变量。补充后重新运行构建脚本
+- **判断原型是否过期**：原型里的注释 `/* 视觉依据：… · version <版本> */` 记着构建时的风格版本。与风格目录 `build/index.json` 的 `version` 不同时，说明风格改过，重新运行构建脚本；相同则不用重建
+- **补充缺失的样式变量**：画面需要的颜色、字号、圆角或间距在样式表中不存在时，回源头补充 —— 风格目录下修改 `tokens.json`，运行 `design-style-generator` 的 `build.mjs` 重新生成 `tailwind-theme.css`；项目样式则在全局主题中补充变量。补充后重新运行构建脚本
 
 ### 初始化
 
@@ -161,6 +162,15 @@ node "$SCRIPTS/build-view-prototype.mjs" <实现单元目录> [--style <样式�
 脚本输出 JSON，`mode` 字段标明本次模式。`ok: false` 时退出码为 1，不写入文件，`errors` 中每条包含 `code`、`where`、`message`、`fix`，按 `fix` 修改后重新运行。重复运行脚本的输出完全一致，修改 `spec.md`、画面或样式表后直接重新运行即可。
 
 脚本只检查结构：规则完整性由 SKILL.md 步骤 3～4 负责，画面高保真由步骤 6（`agents/prototype-reviewer.md`）负责。
+
+### 批量修正规则引用前缀
+
+`check-view-format.mjs` 报 `REF_UNPREFIXED` 且涉及数量较多时，按每条引用当前所处的形态分别处理，禁止用一条全文正则统一加前缀：
+
+- 裸写的 `CAP-x/BR-xx`：指本单元所在变更，补上该变更目录名作前缀
+- 已经写成 `[`其他变更:CAP-x`](...)` 或 ``[`CAP-x`](.../proposal.md)`` 的链接，来源由链接地址决定，一个字符都不要改。改动链接标签里的文字会让增量补丁的原文对不上，报 `DELTA_PATCH_NOT_FOUND`，而报错位置与被改处往往相隔很远
+
+定位时按行判断「是否位于 `[...](...)` 之内」，不要按 `CAP-` 关键字扫全文。围栏代码块里的引用同样要补，格式化脚本的扫描范围与自己的正则不同，两处要用同一个定位结果，否则会来回反复。改写前确认工作区能 `git checkout` 回退；需要写临时脚本时放进 `$SCRIPTS` 目录——只有该位置能解析到脚本自带的 `node_modules`，用完删除。改写后逐单元重跑 `check-view-format.mjs`，直到全部 `ok: true`。
 
 ### 查看器
 
@@ -234,7 +244,7 @@ SKILL.md 步骤 3.2 逐项确认：
 | E-CI-03 | 删除片段 | `projectStatus != RENDERING` | 删除指定卡槽片段（`SVC-003`） | 从该卡槽中移除该片段并重算总时长 | 弹出删除失败 Toast 提示 |
 ```
 
-**`prototype.html`**（样式表为 `design-style-generator` 生成的 `tailwind-theme.css`，控件结构遵循风格规范 `style-spec.md`）
+**`prototype.html`**（样式表为 `design-style-generator` 生成的 `tailwind-theme.css`，控件结构遵循风格入口文件指明的组件规则）
 
 ```html
 <section class="scene" data-scene="PAGE-001@no-slot">

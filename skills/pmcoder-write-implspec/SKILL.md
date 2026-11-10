@@ -57,7 +57,7 @@ SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
 
 | 本单元涉及                | 必须读取                                                                                                                                                             |
 | :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 页面视觉与共用组件（`view` 单元） | `proposal.md` 5.5.3「设计稿对照」关联的 `.pen` 画板（通过 `pencil` MCP 读取节点树并导出截图查看）、`design-styles/manifest.json` 及激活风格的 `style-spec.md`（或项目全局样式与组件目录）、相关模块的 `ui-wireframe.md` |
+| 页面视觉与共用组件（`view` 单元） | `proposal.md` 5.5.3「设计稿对照」关联的 `.pen` 画板（通过 `pencil` MCP 读取节点树并导出截图查看）、`design-styles/manifest.json` 及激活风格 `usage` 字段指向的入口文件（或项目全局样式与组件目录）、相关模块的 `ui-wireframe.md` |
 
 
 **参考文件**（按类型与状态加载）。每种单元类型（`{type}` 取 `proposal.md` 5.1 中该单元的 DevType）由一份类型指南与一个审核子代理承载：
@@ -72,6 +72,7 @@ SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
 | `agents/prototype-reviewer.md`              | 步骤 6 派发一个子代理审核与修改全部 `view` 单元的原型                                                       |
 | `references/delta.md`                       | 实现单元已有主规范（核心约束 7）时必读（含章节标记、表格逐行合并、规则引用与增量原型）                                              |
 | `references/normalize.md`                   | 规范化任务必读：输入、格式判断、转换原则、原型处理与返回结果                                                            |
+| `references/sync-from-proposal.md`          | 同步任务必读：基准版本、对照项、差异清单与转入修改任务的方式                                                            |
 | `references/design-principles.md`           | 绘制页面画面且无 `.pen` 画板、`ux-architect` 不可用时的降级参考                                               |
 
 
@@ -83,6 +84,7 @@ SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
 | 新建   | 基于 `proposal.md` 生成规范文档                     | `proposal.md`                                      |
 | 修改   | 调整现有规范文档                                    | 现有规范文档 + 修改要求                                      |
 | 规范化  | 把"非标准格式的内容"转换为统一格式的单元规范；修改任务中遇到旧格式规范时也转入本任务 | 单元清单 + 变更目录（见 `references/normalize.md`「1. 必要参数」节） |
+| 同步   | `proposal.md` 修订后，找出已产出规范中失效的内容，确认后转入新建或修改任务 | 变更目录（见 `references/sync-from-proposal.md`「1. 输入」节） |
 
 
 ### 1.3 准备脚本运行环境
@@ -113,6 +115,8 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 
 规范化任务不走上表：按 `references/normalize.md` 执行，格式检查通过即按其「7. 返回结果」节返回结果，跳过步骤 2.2～6。
+
+同步任务不走上表：按 `references/sync-from-proposal.md` 执行，用户确认差异清单后，受影响的单元转入「新建」或「修改」任务。
 
 ### 2.2 共享契约锁定
 
@@ -252,7 +256,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 # 交付前验收
 
-以下每项都必须在新建与修改任务交付时成立，逐条判定。规范化任务只验收 `references/normalize.md`「2. 判断是否已是统一格式」与「6. 原型」节的脚本结果为 `ok: true`：
+以下每项都必须在新建、修改与同步任务交付时成立，逐条判定。规范化任务不参与本表判定，只验收 `references/normalize.md`「2. 判断是否已是统一格式」与「6. 原型」节的脚本结果为 `ok: true`；同步任务的差异本身如何处理见「完成摘要」，本表逐条判定的是其转入新建或修改任务后的产出，即「规范化与同步以外」的产出结果：
 
 1. `view` 单元的 `prototype.html` 在规范审核闭环后经 `prototype-reviewer` 子代理审核与修改，主代理复跑构建返回 `ok: true`
 2. 每个实现单元独立成文，未越界编写接口协议或数据库索引实现；已有主规范的单元只写增量且合并校验成功
@@ -262,10 +266,12 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 ## 完成摘要
 
-新建与修改任务验收通过后，向用户输出：
+新建、修改与同步任务验收通过后，向用户输出：
 
 - 共执行几轮迭代
 - 每轮修复的关键问题（按 🔴 阻塞 / 🟡 风险 分类）
 - `view` 单元的原型审核结果：修改轮数、已修复问题数、未解决问题
 - 最终质量评估
-- 待澄清清单（没有则写「无」）
+- 待澄清清单（没有则写「无」）；其中因编号类问题转入的事项单独列出——实现规范引用了 `proposal.md` 中已不存在的 `变更名:CAP-x/BR-xx`，以及 5.1 删除了已有主规范的单元
+
+同步任务另须输出差异处理结果：逐条列出 `references/sync-from-proposal.md`「4. 差异清单」中的每一项与用户的选择（同步 / 不同步 / 给出新内容 / 转待澄清）。
