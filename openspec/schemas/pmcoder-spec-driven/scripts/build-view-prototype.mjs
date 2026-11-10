@@ -1,11 +1,15 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { HtmlValidate } from 'html-validate';
 import postcss from 'postcss';
 import postcssImport from 'postcss-import';
 import postcssUrl from 'postcss-url';
+import selectorParser from 'postcss-selector-parser';
+import { __unstable__loadDesignSystem as loadDesignSystem } from 'tailwindcss';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -64,8 +68,25 @@ const fail = (code, where, message, fix) => report.errors.push({ code, where, me
 // —— 原型 HTML 结构与对齐核对 ——
 const html = await readFile(protoPath, 'utf8');
 const htmlTree = unified().use(rehypeParse).parse(html);
+
+// 手写区语法核对：rehype-parse 会自动补全标签，闭合错误在解析结果里看不出来，所以另用 html-validate 检查原文片段
+// 只保留结构性规则：语义与无障碍规则会产生大量与本规范无关的噪声，重复的 landmark 在多个画面中本来就是常态
+const STRUCTURAL_RULES = ['close-order', 'close-attr', 'no-dup-attr', 'no-dup-id', 'no-dup-class', 'element-permitted-content', 'element-permitted-occurrences', 'element-permitted-parent', 'void-content', 'no-implicit-close', 'no-missing-references'];
+const scenesNode = select('#scenes', htmlTree);
+if (scenesNode?.position) {
+  const fragment = html.slice(scenesNode.position.start.offset, scenesNode.position.end.offset);
+  const vh = new HtmlValidate({ extends: [], rules: Object.fromEntries(STRUCTURAL_RULES.map((r) => [r, 'error'])) });
+  const result = await vh.validateString(fragment);
+  for (const m of result.results[0]?.messages ?? []) {
+    const line = scenesNode.position.start.line + m.line - 1;
+    fail('PROTO_HTML_INVALID', `prototype.html 第 ${line} 行`, `${m.ruleId}：${m.message}`, '修正手写区的标签闭合、属性重复或元素嵌套；标签必须按顺序闭合');
+  }
+}
 if (select('#wireframe-style', htmlTree)) {
   fail('PROTOTYPE_OLD_FORMAT', 'prototype.html', '原型是旧版灰度线框（含 #wireframe-style）', '从 scripts/viewer/prototype.html 重新复制并按视觉依据重画画面');
+}
+if (!select('#scenes', htmlTree)) {
+  fail('PROTOTYPE_SLOT_MISSING', 'prototype.html', '缺少 id="scenes" 的手写区', '从 scripts/viewer/prototype.html 复制完整骨架，把画面写在 <main id="scenes"> 内');
 }
 for (const slot of SLOTS) {
   if (!select(`#${slot}`, htmlTree)) {
@@ -182,8 +203,94 @@ for (const ref of visualRefs.filter((r) => !REMOTE.test(r))) {
       if (!/^(?:data:|https?:|#)/i.test(u)) fail('VISUAL_ASSET_UNRESOLVED', `${where} ${d.prop}`, `无法内嵌 url(${u})`, '改为相对该样式文件的本地路径或 https 地址；站点根路径（以 / 开头）的资源无法定位');
     }
   });
-  visualCss.push(`/* 视觉依据：${ref} */\n${scopeRules(result.root)}`);
+  // design-style-generator 的样式表旁边有 index.json，记下风格版本，供判断原型是否过期
+  const indexFile = path.join(path.dirname(file), 'index.json');
+  const version = existsSync(indexFile) ? JSON.parse(await readFile(indexFile, 'utf8')).version : null;
+  visualCss.push(`/* 视觉依据：${ref}${version ? ` · version ${version}` : ''} */\n${scopeRules(result.root)}`);
 }
+
+// —— 画面类名与图标核对 ——
+// 用与画面相同的样式（scene.css + 画面内 preflight + 视觉依据）加载 Tailwind 设计系统，判定每个类名是否有样式定义、是否用任意值硬编码视觉属性
+const require = createRequire(import.meta.url);
+const twDir = path.dirname(require.resolve('tailwindcss/package.json'));
+const preflight = scopeRules(postcss.parse(await readFile(require.resolve('tailwindcss/preflight.css'), 'utf8')));
+const sceneStyle = [await readFile(path.join(viewerDir, 'scene.css'), 'utf8'), `@layer base {\n${preflight}\n}`, ...visualCss].join('\n\n');
+// 颜色、字号、圆角、阴影只允许用主题类；任意值落到这些属性上即为硬编码
+const VISUAL_PROP = /^(?:color|fill|stroke|font-size|box-shadow|text-shadow)$|-color$|radius$|^--tw-(?:shadow|inset-shadow|drop-shadow|text-shadow|gradient-(?:from|via|to))$/;
+// 只作标记、本身不产生样式的类
+const MARKER = /^(?:group|peer)(?:\/[\w-]+)?$/;
+if (!report.errors.some((e) => e.code.startsWith('VISUAL_'))) {
+  const ds = await loadDesignSystem(sceneStyle, {
+    base: here,
+    loadStylesheet: async (id) => {
+      const file = path.join(twDir, id === 'tailwindcss' ? 'index.css' : `${id.slice('tailwindcss/'.length)}.css`);
+      return { path: file, base: path.dirname(file), content: await readFile(file, 'utf8') };
+    },
+  });
+  const defined = new Set();
+  const collect = selectorParser((sel) => sel.walkClasses((c) => void defined.add(c.value)));
+  postcss.parse(sceneStyle).walkRules((rule) => void collect.processSync(rule.selector));
+  const verdicts = new Map();
+  const judge = (cls) => {
+    if (verdicts.has(cls)) return verdicts.get(cls);
+    let verdict = null;
+    const css = ds.candidatesToCss([cls])[0];
+    if (!css && !defined.has(cls) && !MARKER.test(cls)) verdict = 'unknown';
+    else if (css) {
+      const arbitrary = [...ds.parseCandidate(cls)].some((c) => {
+        const v = c.kind === 'arbitrary' ? c.value : c.kind === 'functional' && c.value?.kind === 'arbitrary' ? c.value.value : null;
+        return v !== null && !v.startsWith('var(');
+      });
+      let hit = false;
+      if (arbitrary) postcss.parse(css).walkDecls((d) => void (hit ||= VISUAL_PROP.test(d.prop)));
+      if (hit) verdict = 'arbitrary';
+    }
+    verdicts.set(cls, verdict);
+    return verdict;
+  };
+  for (const el of sceneEls) {
+    const sceneWhere = `prototype.html data-scene="${el.properties.dataScene}"`;
+    const reported = new Set();
+    visit(el, 'element', (n) => {
+      if (n === el) return;
+      for (const cls of (n.properties?.className ?? []).map(String)) {
+        const verdict = judge(cls);
+        if (!verdict || reported.has(cls)) continue;
+        reported.add(cls);
+        if (verdict === 'unknown') fail('SCENE_UNKNOWN_CLASS', `${sceneWhere} <${n.tagName}>「${cls}」`, '类名在视觉依据样式表与 Tailwind 中都没有定义，画面上不产生任何样式', '改用风格规范列出的组件类或主题类；确需新样式时回到视觉依据补充变量（见 view-spec-guide.md「视觉依据规范」节）');
+        else fail('SCENE_ARBITRARY_VALUE', `${sceneWhere} <${n.tagName}>「${cls}」`, '用任意值硬编码了颜色、字号、圆角或阴影', '改用视觉依据样式表中的主题类；所需数值不存在时回到视觉依据补充变量。固定布局尺寸（如 w-[240px]）不受此限');
+      }
+    });
+  }
+}
+const iconSets = new Map();
+for (const n of selectAll('#scenes iconify-icon', htmlTree)) {
+  const set = String(n.properties.icon ?? '').split(':')[0];
+  iconSets.set(set, (iconSets.get(set) ?? 0) + 1);
+}
+if (iconSets.size > 1) {
+  fail('SCENE_MIXED_ICONSET', 'prototype.html iconify-icon', `同一原型混用了 ${iconSets.size} 个图标集：${[...iconSets].map(([s, c]) => `${s}（${c} 处）`).join('、')}`, '按风格规范指定的图标集统一改写 icon 属性，只保留一个图标集');
+}
+
+// 手写区与各画面在 prototype.html 中的行号区间，供按画面分段读取，不必整份读入生成区
+const sceneLines = (text) => {
+  const main = select('#scenes', unified().use(rehypeParse).parse(text));
+  if (!main) return undefined;
+  const range = (n) => [n.position.start.line, n.position.end.line];
+  return { scenes: range(main), items: Object.fromEntries(selectAll('[data-scene]', main).map((n) => [n.properties.dataScene, range(n)])) };
+};
+report.lines = sceneLines(html);
+
+// 标注 → 画面索引与画面内容 hash：主代理靠它算出本轮受影响的画面，不必扫全文；审核子代理靠 hash 判断画面是否真的变过
+const annoIndex = {};
+for (const el of selectAll('#scenes [data-scene]', htmlTree)) {
+  for (const n of selectAll('[data-anno]', el)) {
+    const anno = String(n.properties.dataAnno);
+    for (const key of new Set([anno, anno.split('.')[0]])) annoIndex[key] ??= new Set(), annoIndex[key].add(el.properties.dataScene);
+  }
+}
+report.annoIndex = Object.fromEntries(Object.entries(annoIndex).map(([k, v]) => [k, [...v].sort()]));
+report.hashes = Object.fromEntries(selectAll('#scenes [data-scene]', htmlTree).map((el) => [el.properties.dataScene, createHash('sha1').update(toHtml(el)).digest('hex').slice(0, 12)]));
 
 const viewerScript = await readFile(path.join(viewerDir, 'viewer.js'), 'utf8');
 try {
@@ -258,13 +365,13 @@ const fill = (id, text) => {
 };
 fill('viewer-style', await readFile(path.join(viewerDir, 'viewer.css'), 'utf8'));
 // 画面样式：基础样式 + 限定在画面内的 preflight + 视觉依据；远程样式表（字体）单独放进 #scene-fonts，@import 必须位于样式表开头
-const require = createRequire(import.meta.url);
-const preflight = scopeRules(postcss.parse(await readFile(require.resolve('tailwindcss/preflight.css'), 'utf8')));
 fill('scene-fonts', [...new Set(remoteSheets)].map((u) => `@import url("${u}");`).join('\n'));
-fill('scene-style', [await readFile(path.join(viewerDir, 'scene.css'), 'utf8'), `@layer base {\n${preflight}\n}`, ...visualCss].join('\n\n'));
+fill('scene-style', sceneStyle);
 fill('viewer-script', viewerScript);
 fill('spec-data', JSON.stringify(payload).replace(/</g, '\\u003c'));
-await writeFile(protoPath, toHtml(htmlTree, { allowDangerousHtml: true }));
+const output = toHtml(htmlTree, { allowDangerousHtml: true });
+await writeFile(protoPath, output);
 
+report.lines = sceneLines(output);
 report.written = true;
 console.log(JSON.stringify(report, null, 2));

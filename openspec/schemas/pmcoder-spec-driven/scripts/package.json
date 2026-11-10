@@ -5,18 +5,22 @@
   "scripts": {
     "check:view": "node check-view-format.mjs",
     "check:service": "node check-service-format.mjs",
+    "check:layout": "node check-view-layout.mjs",
     "build": "node build-view-prototype.mjs",
-    "test": "node --test merge-spec.test.mjs"
+    "test": "node --test merge-spec.test.mjs rule-refs.test.mjs build-view-prototype.test.mjs check-view-layout.test.mjs"
   },
   "dependencies": {
     "github-slugger": "2.0.0",
     "hast-util-select": "6.0.4",
     "hast-util-to-html": "9.0.5",
     "hast-util-to-string": "3.0.1",
+    "html-validate": "11.21.0",
     "mdast-util-to-hast": "13.2.1",
     "mdast-util-to-string": "4.0.0",
+    "playwright-core": "1.65.0",
     "postcss": "8.5.29",
     "postcss-import": "17.0.0",
+    "postcss-selector-parser": "7.2.0",
     "postcss-url": "10.1.4",
     "rehype-parse": "9.0.1",
     "rehype-slug": "6.0.0",
