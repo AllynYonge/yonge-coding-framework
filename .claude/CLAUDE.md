@@ -1,1 +1,1 @@
-/Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/CLAUDE.md
+/Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/CLAUDE.md

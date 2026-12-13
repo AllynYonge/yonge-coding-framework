@@ -5,16 +5,16 @@ No project context or operation guidance configured.
 ### Archive Mode: outputs (schema: pmcoder-spec-driven)
 The built-in delta-spec merge does not run. Generate the outputs below.
 
-- Schema directory: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven
-- Specs root: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/specs
-- Change root: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/changes/local-video-mixer-mvp
+- Schema directory: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven
+- Specs root: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/specs
+- Change root: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/changes/local-video-mixer-mvp
 - Archive target: 2026-10-25-local-video-mixer-mvp
 
 ### Scripts
-- $MERGE: node /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/scripts/merge-unit-spec.mjs
-- $BUILD: node /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/scripts/build-view-prototype.mjs
-- $CHECK_VIEW: node /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/scripts/check-view-format.mjs
-- $CHECK_SVC: node /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/scripts/check-service-format.mjs
+- $MERGE: node /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/scripts/merge-unit-spec.mjs
+- $BUILD: node /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/scripts/build-view-prototype.mjs
+- $CHECK_VIEW: node /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/scripts/check-view-format.mjs
+- $CHECK_SVC: node /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/scripts/check-service-format.mjs
 
 ### Archive Instruction (from schema)
 **CRITICAL**: 调用 `pmcoder-archive-change` 技能执行归档。移动前的步骤与生成产出的通用规则由该技能定义，本段的 `scripts` 与 `outputs` 是该技能使用的脚本和产出声明。
@@ -26,7 +26,7 @@ The built-in delta-spec merge does not run. Generate the outputs below.
 - Expand: {module}, {domain}, {feature}
 - Requires: impl-spec (present)
 - When missing: skip
-- Check: node /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/scripts/check-view-format.mjs --spec {file}
+- Check: node /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/scripts/check-view-format.mjs --spec {file}
 先于其他模块文件生成。对每个页面单元运行：
 `$MERGE <changeRoot>/specs/{unit-id} --out <specsRoot>/features/{module}/units/{unit-id}/spec.md --qualify <changeRoot>/proposal.md`
 原型符合统一结构时在同一条命令后追加 `--proto-out <specsRoot>/features/{module}/units/{unit-id}/{unit-id}.html`，
@@ -47,7 +47,7 @@ The built-in delta-spec merge does not run. Generate the outputs below.
 - Expand: {module}, {domain}, {feature}
 - Requires: impl-spec (present)
 - When missing: skip
-- Check: node /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/scripts/check-service-format.mjs --spec {file}
+- Check: node /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/scripts/check-service-format.mjs --spec {file}
 先于其他模块文件生成。对每个服务单元运行：
 `$MERGE <changeRoot>/specs/{unit-id} --out <specsRoot>/features/{module}/units/{unit-id}/spec.md --qualify <changeRoot>/proposal.md`
 `ok: false` 时按 `fix` 修正后重跑；`staleDeltas` 的处理同页面单元。
@@ -55,7 +55,7 @@ The built-in delta-spec merge does not run. Generate the outputs below.
 #### requirement - 模块需求概要与功能清单
 - Generates: features/{module}/requirement.md
 - Expand: {module}
-- Template: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/requirement.md
+- Template: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/requirement.md
 - Requires: proposal (present), impl-spec (present)
 - When missing: skip
 需求概要 + 功能清单（概要 + 引用模式）。顶部为模块需求概要；每个单元一个 `## {unit-id}` 章节，
@@ -67,7 +67,7 @@ The built-in delta-spec merge does not run. Generate the outputs below.
 #### feature-arch - 模块架构全貌
 - Generates: features/{module}/feature-arch.md
 - Expand: {module}
-- Template: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/feature-arch.md
+- Template: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/feature-arch.md
 - Requires: proposal (present)
 - When missing: skip
 从 proposal.md 5.2~5.5 与变更工件完整提取该模块的数据流、进程通信、状态管理等架构信息，设计决策取自 5.7。
@@ -76,7 +76,7 @@ The built-in delta-spec merge does not run. Generate the outputs below.
 #### ipc - 模块 IPC 接口全貌
 - Generates: features/{module}/ipc.md
 - Expand: {module}
-- Template: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/ipc.md
+- Template: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/ipc.md
 - Requires: api-design (present)
 - When missing: skip
 仅当变更中存在 `ipc.md` 时生成：完整提取 channel、请求/响应载荷、事件定义。
@@ -84,7 +84,7 @@ The built-in delta-spec merge does not run. Generate the outputs below.
 #### api - 模块 REST API 全貌
 - Generates: features/{module}/api.md
 - Expand: {module}
-- Template: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/api.md
+- Template: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/api.md
 - Requires: api-design (present)
 - When missing: skip
 仅当变更中存在 `api-spec.md` 或 `api.md` 时生成：完整提取端点、请求/响应结构、错误码。
@@ -92,7 +92,7 @@ The built-in delta-spec merge does not run. Generate the outputs below.
 #### data-model - 模块数据全貌
 - Generates: features/{module}/data-model.md
 - Expand: {module}
-- Template: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/data-model.md
+- Template: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/data-model.md
 - Requires: data-model (present)
 - When missing: skip
 完整提取该模块使用的实体定义、关系、字段、枚举。
@@ -100,7 +100,7 @@ The built-in delta-spec merge does not run. Generate the outputs below.
 #### ui-wireframe - 模块原型索引
 - Generates: features/{module}/ui-wireframe.md
 - Expand: {module}
-- Template: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/ui-wireframe.md
+- Template: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/ui-wireframe.md
 - Requires: impl-spec (present)
 - When missing: skip
 该模块下没有页面单元时跳过。按模板列出页面和状态画面并链接到主规范原型；
@@ -110,7 +110,7 @@ The built-in delta-spec merge does not run. Generate the outputs below.
 
 #### feature-index - 全局功能索引
 - Generates: features/feature-index.md
-- Template: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/feature-index.md
+- Template: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/feature-index.md
 - Requires: impl-spec (present)
 - When missing: skip
 按功能模块分组，每个模块一个 `## {module}` 章节：模块简介 + 实现单元索引表
@@ -134,7 +134,7 @@ proposal 没有第五章、表格为空或无系统架构影响时跳过。
 
 #### changelog-entry - 变更记录
 - Generates: changelog/PR-change/2026-10-25-local-video-mixer-mvp.md
-- Template: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/changelog-entry.md
+- Template: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/changelog-entry.md
 - Requires: proposal (present)
 - When missing: generate
 按模板生成本次具体变动，链接用 `../../../changes/archive/<targetName>/` 前缀；
@@ -142,7 +142,7 @@ proposal 没有第五章、表格为空或无系统架构影响时跳过。
 
 #### changelog-index - 变更总索引
 - Generates: changelog/PR-change-index.md
-- Template: /Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/changelog-index.md
+- Template: /Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/openspec/schemas/pmcoder-spec-driven/templates/archive/changelog-index.md
 - Requires: proposal (present)
 - When missing: generate
 追加一条记录；已存在相同变更名称的记录时更新，不重复追加。
