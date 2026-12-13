@@ -1,6 +1,6 @@
 # OpenSpec 指令拼接规则：artifact 与 archive 的两种输出形状
 
-> 结论来自实测（`openspec` 1.15.0）与源码对照：`src/commands/workflow/instructions.ts`、`src/core/artifact-graph/instruction-loader.ts`、`src/core/references.ts`。
+> 适用于 OpenSpec 2.4.1 的 `yonge` 分支。工件指令返回顶层 `schemaDir`；产出模式的归档指令返回 `archive.schemaDir`、`archive.outputs`，以及项目配置的生命周期动作。
 > 示例变更：`project-rename-copy`，schema：`pmcoder-spec-driven`。
 
 OpenSpec 的 `instructions` 命令有三条分流路径，输出形状互相独立：
@@ -68,7 +68,7 @@ Completing this artifact enables: data-model, api-design, test-spec, tasks
 | `<artifact …>` 属性 | 产物 id / change 目录名 / `.openspec.yaml` 的 `schema` | 属性值对 `& < > "` 全转义 |
 | `<warning>` | 依赖未完成、`skip_specs` 跳过、元数据异常 | 插在信封开头；`skip_specs` 时整份指令只剩 warning，不输出 task 与 template |
 | `<task>` | 固定句式 + schema 的 `description` | `功能实现单元规范与交互原型` |
-| `<schemaDir>` | `getSchemaDir()` 解析的绝对路径 | schema 未找到时整块不出现；内容为纯路径，与 JSON 的同名字段一致。用于引用 schema 目录下的资源（参考材料、脚本等） |
+| `<schemaDir>` | `context.schemaDir` | 实际解析的 schema 目录绝对路径，包含预设中的 schema。与 JSON 的同名字段一致。 |
 | `<project_context>` | `openspec/config.yaml` 的 `context` | 本项目未配置 → 整块不出现 |
 | `<rules>` | `openspec/config.yaml` 的 `rules.<artifact-id>` | 本项目未配置 → 整块不出现 |
 | `<dependencies>` | schema 的 `requires: [proposal]` | 展开为绝对路径；未完成时 `status="missing"`；`skip_specs` 依赖标为 `status="skipped"` 并明示没有文件可读 |

@@ -31,7 +31,9 @@ ls design-styles/manifest.json 2>/dev/null
 
 下方「阶段对照表」中的「业务代码」指仓库里有产品本身的源码，判断依据是存在依赖清单（`package.json`、`pyproject.toml`、`go.mod` 等）以及它所在项目的源码目录。`skills/`、`.agents/`、`.claude/`、`openspec/`、`docs/`、`poc/` 这类工具、规范和实验目录不算业务代码。
 
-`openspec list --json` 返回 `"root": null` 时，项目还没有接入 OpenSpec：告诉用户需要先运行 `openspec init`，等用户决定，MUST NOT 自行初始化。
+选择 store 时，后续读写变更的命令都保留 `--store <id>`。即使退出码非零也读取 JSON。`recovery: agent` 时按 `fix` 在授权范围内修复，说明并重试；修复失败、权限不足、`recovery: user` 或 store 声明无法解析时，报告 `message` 和 `fix` 并停止。确认未配置根目录后，才提示用户选择初始化或已有 store。不得自动初始化。
+
+若用户要求恢复归档，先用指定名称读取 `openspec instructions archive --change "<name>" --json`。若 `archive.archived` 为 true，交给 `archive.instruction` 指定的技能继续，跳过新建判断。导航只转交指令，由负责技能执行生命周期动作。
 
 确定要推进的变更：用户指定了 `--change` 或在对话中提到了变更就用它；只有一个进行中的变更时自动选中；有多个时列出变更名和工作流配置名，让用户选。
 
@@ -120,10 +122,10 @@ openspec status --change "<name>" --json
 
 | 前提 | 完成信号 | 负责技能 | 位置 |
 |---|---|---|---|
-| 任务全部完成 | `openspec list --json` 中该变更 `completedTasks` 等于 `totalTasks` | 读 `openspec instructions apply --change "<name>" --json` 返回说明里写明的技能 | 主路径 |
+| 任务全部完成 | 配置任务跟踪时以 `openspec instructions apply --change "<name>" --json` 的 `state: all_done` 为准，`blocked` 时按 `instruction` 排障 | 由 `ready` 状态的 `instruction` 指定实施技能 | 主路径 |
 | 测试已执行 | 变更目录没有 `testcase.md`，或已有 `test-report.md` | `pmcoder-test-runner` | 主路径 |
 | 实现与规范一致 | 用户在本次会话中确认已验证 | `openspec-verify-change` | 主路径 |
-| 变更已归档 | 变更已移入 `openspec/changes/archive/` | 读 `openspec instructions archive --change "<name>" --json` 返回说明里写明的技能 | 主路径 |
+| 变更已归档 | 变更已移入归档目录，产出模式还须确认 `.openspec.yaml` 的 `archive_state: done` | 读取 `openspec instructions archive --change "<name>" --json`，向 `archive.instruction` 指定的技能转交完整结果；内置模式用 `openspec-archive-change` | 主路径 |
 
 ## 扩展
 

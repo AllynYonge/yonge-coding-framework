@@ -105,22 +105,23 @@ flowchart TB
 4. 运行 `openspec status` 和 `openspec instructions apply` 以获取任务和上下文
 5. 处理状态：
    - `blocked` → 参见下方"处理 Blocked/缺失状态"
-   - `all_done` → 祝贺，建议归档
-   - 其他 → 继续
+   - 首次读取即为 `all_done` → 报告完成，建议核验后归档，结束流程
+   - `ready` → 由主代理保留首次 apply 返回的 `lifecycle`。若有 `lifecycleError`，展示 `issues`、`fix` 并停止。按 `handling` 和动作的 `instructions` 在编辑或派发实施任务前执行一次 `before`。未配置则跳过，子代理不重复执行。
 
 **处理 Blocked/缺失状态：**
 
 **例外（必须停止）：** 如果 `openspec list` 或 `openspec status` 返回 `"root": null`，并且错误信息以 `Declared in` 或 `Invalid store declaration in` 开头、指向当前项目的 `openspec/config.yaml`（或 `config.yml`），说明项目声明了 store，但本机无法解析这个 store（store 未注册，或者 `store:` 这一行格式错误）。此时停止执行，把错误里的 `message` 和 `fix` 展示给用户，等待用户修复。这种情况不进入敏捷模式。
 
-除此以外，以下任何情况都表示 openspec 上下文不完整，但都不应阻断开发：
-- `blocked` 状态（部分工件缺失）
+已有变更返回 `blocked` 时，列出 `missingArtifacts`，按 `instruction` 提示恢复，暂停实施和派发，不执行生命周期动作。
+
+以下情况可进入敏捷模式：
 - `"root": null`（项目没有配置 OpenSpec）
 - `openspec list` 报错 "No OpenSpec changes directory found"
 - `openspec status` 报告 "No active changes"
 
 **以上所有情况，均直接以敏捷模式继续** — 使用当前可用的上下文（proposal、部分 specs、Tasks、或用户的口头描述）执行任务。这是验证性/原型项目的正确默认行为，此时快速跑通项目比规范完整性更重要。
 
-以敏捷模式继续时，宣布："以敏捷模式继续完成开发任务！"。如果 `missingArtifacts` 不为空，同时列出缺失的工件。
+以敏捷模式继续时，宣布："以敏捷模式继续完成开发任务！"。此模式不执行 OpenSpec 生命周期动作。
 
 **不要附带创建根目录：** 除非用户明确要求，否则不要运行 `openspec init`，不要手动创建 `openspec/` 文件，也不要让命令自动创建它。
 
@@ -162,6 +163,8 @@ flowchart TB
 4. **处理审查问题（Handle review issues）** — 没有 Critical 和 Important 问题即为通过，不以审查员的合并结论为准。Minor 问题记入待办清单，留给 Step 4 的最终审查，不触发修复。存在 Critical 或 Important 问题时，派发实施者子代理按问题清单修复。复审只提供上一轮的问题清单和修复提交的 diff，由审查员逐条确认。修复 2 轮后仍未通过，暂停并按 `./references/openspec-workflow.md` 第 7 节向用户报告剩余问题
 
 ## Step 4: Post-Completion
+
+本次从 `ready` 开始时，先刷新 apply 进度。配置跟踪时必须达到 `all_done`；无跟踪时需确认实施结束。由主代理按步骤 1 保存的指令执行一次 `lifecycle.completed`（若有）。暂停或阻塞时跳过完成动作及收尾。
 
 所有任务完成后：
 1. 为整个实施过程派发最终的代码审查员，同时提供各任务组积累的 Minor 问题清单

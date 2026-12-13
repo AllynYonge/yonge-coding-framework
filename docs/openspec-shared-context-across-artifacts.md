@@ -1,6 +1,6 @@
 # OpenSpec 共用上下文：一份内容注入所有工件的写法定
 
-> 结论来自阅读源码（`openspec` 1.15.0）：`src/core/artifact-graph/types.ts`、`src/core/artifact-graph/instruction-loader.ts`、`src/core/project-config.ts`、`src/commands/workflow/instructions.ts`；YAML 锚点行为在本地实跑验证。
+> 适用于 OpenSpec 2.4.1 的 `yonge` 分支。工件上下文由 `src/core/artifact-graph/instruction-loader.ts` 解析。
 
 想在 proposal / specs / design / tasks 每个工件上都带同一段上下文时，**不要**在每个 artifact 里各抄一遍。OpenSpec 已经有一处专门负责"对所有工件生效"的位置。
 
@@ -93,7 +93,7 @@ rules:
 
 ### 方案三：共享内容放进 schema 目录，用 `<schemaDir>` 指路（推荐）
 
-OpenSpec 1.15.0 起，每个 artifact 的指令信封里都会带一个 `<schemaDir>` 块，内容是当前生效 schema 目录的绝对路径：
+在 `yonge` 分支，每个工件的指令信封都带有 `<schemaDir>` 块，内容是当前生效 schema 目录的绝对路径：
 
 ```xml
 <schemaDir>

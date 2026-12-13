@@ -7,14 +7,15 @@ compatibility: 需要 openspec CLI。
 metadata:
   author: openspec
   version: "1.0"
-  generatedBy: "1.13.2"
 ---
 
 引导用户完成首个完整的 OpenSpec 工作流周期。这是一次教学体验——你将在用户的代码库中完成真实的工作，同时解释每个步骤。
 
 **Store 选择：** 如果用户指定了一个 store（store 是注册在本机上的独立 OpenSpec 仓库）或者工作内容位于某个 store 中，请运行 `openspec store list --json` 来发现已注册的 store id，然后在读取或写入规范（specs）和变更（changes）的命令（`new change`、`status`、`instructions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`、`schemas`、`view`）后附加 `--store <id>`。一旦选定，在后续工作流程中应将 `--store <id>` 作为固定参数持续使用。下面列出的所有未指定范围的命令示例均为简写：在运行之前，请务必追加该选项。例如，应运行 `openspec status --change "<name>" --json --store "<id>"`，而不是下面展示的未指定范围的形式。其他命令不接受此选项。命令输出的提示信息中已包含该选项；在后续操作中请保持携带。如果未指定 store，命令将作用于最近的本地 `openspec/` 根目录。
 
-**项目检查：** 这些步骤要求项目已经在使用 OpenSpec。在执行任何写入操作（`new change`、`archive`、`sync specs` 或编写工件文件）的第一步之前，请先确认项目是否具有根目录：运行 `openspec list --json`（在选择了 store 时附加 `--store <id>`，因为此时 store 即为根目录）并读取 `root` 字段。存在 root 对象表示项目已配置完毕。`"root": null` 表示未配置——当前不存在 `openspec/` 目录，执行写入操作（例如 `openspec new change`）会附带创建一个目录。该命令还会以非零状态码退出，这正是表示未初始化的结果，而非 CLI 故障，因此请直接解析 JSON，而不要重试或绕过处理。
+**项目检查：** 写入前运行 `openspec list --json`，保留已选 `--store <id>`。即使退出码非零也要读 JSON。先处理错误，再判断 `root`。仅当 `root` 为对象时继续。
+
+**错误恢复：** 对任一 OpenSpec 命令，`recovery: agent` 时按 `fix` 在授权范围内修复，说明操作并重试原命令。修复失败、权限不足或 `recovery: user` 时停止，展示 `message` 与 `fix`。
 
 有一种 `"root": null` 的情况与未初始化无关：当 `status` 错误信息以 `Declared in` 或 `Invalid store declaration in` 开头并指明了当前项目的 `openspec/config.yaml`（或 `config.yml`）时，说明项目通过其声明的 store 使用 OpenSpec，但本机无法解析该 store（store 未注册，或者 `store:` 行格式错误）。此时切勿将其视为未初始化并跳过以下分支：请在写入之前停止操作，并向用户展示该错误的 `message` 与 `fix`。
 
@@ -186,26 +187,9 @@ OpenSpec 中的“变更”是一个容器，装着围绕一项工作的全部�
 我来为这个任务创建一个变更。
 ```
 
-**执行操作（DO）：** 使用推导出的 kebab-case 名称创建变更：
-```bash
-openspec new change "<derived-name>"
-```
+**执行操作（DO）：** 使用推导出的名称和已选 store，调用 `openspec-new-change` 完成创建及生命周期动作。已有变更直接查询状态。失败或暂停时停在当前步骤。
 
-**展示成果（SHOW）：**
-```
-已创建：<changeRoot from status JSON>
-
-目录结构：
-```
-<changeRoot>/
-├── proposal.md    ← 为什么做这件事（空，稍后填写）
-├── design.md      ← 打算怎么实现（空）
-├── specs/         ← 详细需求（空）
-└── tasks.md       ← 实现清单（空）
-```
-
-现在来填写第一个工件——提案。
-```
+**展示成果（SHOW）：** 运行 `openspec status --change "<name>" --json`，展示实际的 `changeRoot`、`.openspec.yaml` 和工件清单。阶段 5～8 是默认 schema 的教学示例；其他工作流按依赖顺序使用 `openspec-continue-change`，仅生成当前 schema 要求的工件。
 
 ---
 
@@ -422,15 +406,7 @@ WHEN/THEN/AND 这种格式让需求可以被测试。你可以直接把它们当
 现在我们逐个实现任务，完成一个勾选一个。每个任务开始时我会说明，并不时指出规范或设计是如何影响实现思路的。
 ```
 
-**执行操作（DO）：** 针对每个任务：
-
-1. 声明："正在处理任务 N：[描述]"
-2. 在代码库中实现该变更
-3. 自然地引用规范/设计："规范要求 X，所以我这样做 Y"
-4. 在 tasks.md 中标记完成：`- [ ]` → `- [x]`
-5. 简要状态："✓ 任务 N 已完成"
-
-保持解说适度克制——不要过度解释每一行代码。
+**执行操作（DO）：** 通过 `openspec-apply-change` 实施，按任务说明规范如何影响实现。受阻或暂停时展示原因并等待，完成后进入归档。
 
 所有任务完成后：
 
@@ -458,10 +434,7 @@ WHEN/THEN/AND 这种格式让需求可以被测试。你可以直接把它们当
 归档的变更会成为项目的决策历史——以后随时可以找到它们，了解某个功能当初为什么这样做。
 ```
 
-**执行操作（DO）：** 归档该变更（`--yes` 会自动确认提示，工具调用中无法手动确认）：
-```bash
-openspec archive "<name>" --yes
-```
+**执行操作（DO）：** 按 `openspec instructions archive --change "<name>" --json` 的 `archive.instruction` 调用指定技能。PMCoder 使用 `pmcoder-archive-change`，内置模式使用 `openspec-archive-change`。交接已选 store 和本次归档输入。技能不可用或归档未完成时说明原因并停止。
 
 **展示成果（SHOW）：**
 ```
@@ -492,20 +465,9 @@ openspec archive "<name>" --yes
 
 ---
 
-## 命令速查
+## 技能速查
 
-**已安装的命令：**
-
- | 命令             | 作用                                       |
- |------------------|--------------------------------------------|
- | `$openspec-propose (Codex) or /openspec-propose (other agents)` | 创建变更并生成所有工件 |
- | `$openspec-explore (Codex) or /openspec-explore (other agents)` | 在工作前或工作中把问题想清楚 |
- | `$openspec-apply-change (Codex) or /openspec-apply-change (other agents)`   | 实现变更中的任务 |
- | `$pmcoder-archive-change (Codex) or /pmcoder-archive-change (other agents)` | 归档已完成的变更 |
- | `$openspec-new-change (Codex) or /openspec-new-change (other agents)`     | 新建变更，逐个创建工件 |
- | `$openspec-continue-change (Codex) or /openspec-continue-change (other agents)` | 继续推进已有变更 |
- | `$openspec-ff-change (Codex) or /openspec-ff-change (other agents)`      | 快速推进：一次创建所有工件 |
- | `$openspec-verify-change (Codex) or /openspec-verify-change (other agents)`  | 验证实现是否与工件一致 |
+列出本次会话实际可用的工作流技能及各自用途，每项一行。
 
 ---
 
@@ -534,30 +496,9 @@ openspec archive "<name>" --yes
 
 得体退出，不施加压力。
 
-### 用户只想查看命令速查
+### 用户只想查看技能速查
 
-如果用户表示只想查看命令或跳过教程：
-
-```
-## OpenSpec 命令速查
-
-**已安装的命令：**
-
- | 命令                     | 作用                                       |
- |--------------------------|--------------------------------------------|
- | `$openspec-propose (Codex) or /openspec-propose (other agents) <name>`  | 创建变更并生成所有工件 |
- | `$openspec-explore (Codex) or /openspec-explore (other agents)`         | 把问题想清楚（不修改代码） |
- | `$openspec-apply-change (Codex) or /openspec-apply-change (other agents) <name>`    | 实现任务 |
- | `$pmcoder-archive-change (Codex) or /pmcoder-archive-change (other agents) <name>`  | 完成后归档 |
- | `$openspec-new-change (Codex) or /openspec-new-change (other agents) <name>`      | 新建变更，逐步推进 |
- | `$openspec-continue-change (Codex) or /openspec-continue-change (other agents) <name>` | 继续推进已有变更 |
- | `$openspec-ff-change (Codex) or /openspec-ff-change (other agents) <name>`       | 快速推进：一次创建所有工件 |
- | `$openspec-verify-change (Codex) or /openspec-verify-change (other agents) <name>`   | 验证实现 |
-
-试试用 `$openspec-propose (Codex) or /openspec-propose (other agents)` 开始你的第一个变更。
-```
-
-得体退出。
+仅展示当前会话可用的技能及用途，推荐一个适合用户目标的下一步。
 
 ---
 

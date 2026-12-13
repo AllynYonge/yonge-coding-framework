@@ -1,21 +1,14 @@
 # 在 artifact 里引用 schema 目录路径
 
-> 结论来自阅读源码（`openspec` 1.15.0）：`src/core/artifact-graph/instruction-loader.ts`、`src/core/artifact-graph/types.ts`、`src/core/archive-outputs/variables.ts`、`src/commands/workflow/instructions.ts`、`src/commands/schema.ts`；`schema which --json` 实跑确认。
+> OpenSpec 2.4.1 的 `yonge` 分支支持工件指令的 `schemaDir` 字段。以实际指令输出为准。详见「方式四」。
 
-**结论（已过时，保留作历史参考）**：早期版本里 artifact 确实没有内置方式引用 schema 目录路径。`{schemaDir}` 这个占位符只在 `archive` 段生效，artifact 的 `instruction` 和 `template` 走另一条处理路径，那里根本不调用变量替换。
-
-**现状（1.15.0+）**：已原生支持，见下方「方式四」。
-
-## 为什么没有
+## 路径解析规则
 
 看 `ArtifactSchema` 的边界就清楚：
 
 - `instruction` 是纯文本透传。`substituteVariables()` 在整个 artifact 链路上一次都没被调用（它只存在于 `src/core/archive-outputs/`）。
-- `template` 受 `relativePathSchema` 约束，只能指向 schema 自己 `templates/` 目录内的相对路径——`loadTemplate()` 里 `path.join(schemaDir, 'templates')` 拼好之后还要过 `assertPathWithin()`。
-
-OpenSpec 的设计前提是 **schema 自包含**：模板内容在 `schema fork` 时一起搬走，所以模板不需要知道自己在哪个绝对路径。只有 archive 阶段要执行外部脚本，才必须知道自身位置，于是有了 `{schemaDir}`。
-
-顺带一提，`loadTemplate()` 内部已经算出了 `schemaDir` 却没有向外暴露，`ArtifactInstructions` 里曾经也没有这个字段——这一点已在 1.15.0 的改动里补上（见方式四）。
+- `template` 相对于当前 schema 的 `templates/` 解析，`loadTemplateFromDir()` 检查路径边界。
+- 工件指令通过 `schemaDir` 给出目录；归档脚本中的 `{schemaDir}` 由 CLI 展开。
 
 ## 四种可行方式
 
@@ -69,7 +62,7 @@ context: |
 
 这里不会有任何机制把它解析成绝对路径，纯属提示。要么配合方式一使用，要么前提是 agent 已知 schema 目录。
 
-### 方式四：原生 `schemaDir`（✅ 1.15.0+ 已实现，推荐）
+### 方式四：使用工件指令的 `schemaDir`（推荐）
 
 每个 artifact 的指令信封现在都会带一个 `<schemaDir>` 块，内容是当前生效 schema 目录的绝对路径：
 
@@ -79,7 +72,7 @@ context: |
 </schemaDir>
 ```
 
-`--json` 模式下对应顶层字段 `schemaDir`（schema 解析失败时不出现，向后兼容）：
+`--json` 模式下对应顶层字段 `schemaDir`：
 
 ```json
 {
@@ -100,14 +93,14 @@ artifacts:
       从 <schemaDir> 块读取目录，再按需读 reference/*.md。
 ```
 
-三级解析都覆盖：项目级 `openspec/schemas/<name>/`、用户级 `~/.local/share/openspec/schemas/<name>/`、包内置。schema 被 fork 到别处路径自动跟着变。
+目录来自变更实际使用的预设或 schema，支持项目、用户和内置目录。
 
 实现要点（供改造或排查参考）：
 
 | 位置 | 改动 |
 |:---|:---|
-| `ArtifactInstructions` | 增加可选 `schemaDir?: string` |
-| `generateInstructions()` | 复用已有的 `getSchemaDir()`，判空后填入 |
+| `ArtifactInstructions` | `schemaDir: string` |
+| `generateInstructions()` | 直接返回加载模板所用的 `context.schemaDir` |
 | `printInstructionsText()` | 在 `<task>` 之后、`<project_context>` 之前渲染块 |
 | `ENVELOPE_TAGS`（`references.ts`） | 必须加入 `'schemaDir'`，否则内容里的 `</schemaDir>` 不会中和 |
 
@@ -119,9 +112,9 @@ artifacts:
 
 | 场景 | 选哪个 |
 |:---|:---|
-| OpenSpec 1.15.0+ | **方式四（原生 `<schemaDir>` / `schemaDir`）** |
-| 需要兼容 1.14.x 及更早 | 方式一（`schema which --json` 动态查） |
+| 工件指令提供目录 | 方式四（`<schemaDir>` / `schemaDir`） |
+| 按名称查询独立 schema | 方式一（`schema which --json`） |
 | 路径固定、希望内容直接进提示词 | 方式二（`config.yaml` 的 `context`） |
 | 只想给作者留个线索 | 方式三（模板注释） |
 
-新旧版本可以叠加：`instruction` 里先读 `<schemaDir>`，读不到就退回 `openspec schema which <name> --json` 取 `path`。两种写法共存不会冲突——旧版本不会渲染 `<schemaDir>` 块，那段文字只是被忽略。
+预设可包含同名 schema，应以本次变更返回的目录为准。

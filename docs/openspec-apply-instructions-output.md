@@ -1,8 +1,8 @@
 # OpenSpec apply 指令拼接规则
 
-> 结论来自实测（`openspec` 1.15.0）与源码对照：`src/commands/workflow/instructions.ts` 的 `generateApplyInstructions` / `printApplyInstructionsText`、`src/core/project-config.ts` 的 `loadOperationInputs`。
-> 示例变更：`project-rename-copy`，schema：`pmcoder-spec-driven`。
-> 实跑方式：仓库里 `tasks.md` 尚未生成，因此在 `/tmp` 复制一份 openspec 目录，分别造出 blocked / ready / all_done 三种状态实测。
+> 适用于 OpenSpec 2.4.1 的 `yonge` 分支。下文以 `project-rename-copy` 示意三种状态。
+
+开始或恢复实施时读取一次 `openspec instructions apply --change "<name>" --json`。仅在 `ready` 时处理生命周期动作：遇到 `lifecycleError` 先停止，按 `lifecycle.handling` 处理 `before` 和实施完成后的 `completed`。任务用 `sourcePath`、`line` 定位，刷新进度时不重复执行动作。验证流程只读状态。
 
 ## 一、输出形状
 
@@ -20,16 +20,16 @@ Schema: pmcoder-spec-driven
 ### ⚠️ Blocked
 
 Missing artifacts: tasks
-Not created yet, in build order: data-model, api-design, test-spec, tasks
+Not created yet, in build order: data-model, api-design, testcase, tasks
 
 ### Context Files
 - proposal: /…/openspec/changes/project-rename-copy/proposal.md
-- impl-spec: /…/openspec/changes/project-rename-copy/specs/mixer-service-project/spec.md
-- impl-spec: /…/openspec/changes/project-rename-copy/specs/mixer-view-project-list/spec.md
+- spec: /…/openspec/changes/project-rename-copy/specs/mixer-service-project/spec.md
+- spec: /…/openspec/changes/project-rename-copy/specs/mixer-view-project-list/spec.md
 
 ### Instruction
 Cannot apply this change yet. Missing artifacts: tasks.
-Not created yet, in build order: data-model, api-design, test-spec, tasks. Build the ones this change needs before applying - the schema says which are conditional.
+Not created yet, in build order: data-model, api-design, testcase, tasks. Build the ones this change needs before applying - the schema says which are conditional.
 Create each with `openspec instructions <artifact> --change project-rename-copy` (`openspec status --change project-rename-copy` shows what is left).
 
 No project context or operation guidance configured.
@@ -43,10 +43,10 @@ Schema: pmcoder-spec-driven
 
 ### Context Files
 - proposal: /…/proposal.md
-- impl-spec: /…/specs/x/spec.md
+- spec: /…/specs/x/spec.md
 - data-model: /…/data-model.md
 - api-design: /…/api-spec.md
-- test-spec: /…/test-spec.md
+- testcase: /…/testcase.md
 - tasks: /…/tasks.md
 
 ### Progress
@@ -57,7 +57,7 @@ Schema: pmcoder-spec-driven
 - [ ] 1.2 待办
 
 ### Instruction
-调用 `pmcoder-subagent-apply-change`）按 `tasks.md` 推进实现。
+调用 `pmcoder-subagent-apply-change`技能并按 `tasks.md` 推进实现。
 
 ### Project Context (required instruction input)
 技术栈：TypeScript + Electron
@@ -109,7 +109,7 @@ Review or verify the change as appropriate before archiving.
 
 ### `requires` 只做准入门槛
 
-`apply.requires: [tasks]` 只检查 `tasks.md` 是否存在。`data-model`、`api-design`、`test-spec` 缺失不会阻断 apply，只出现在 `missingPrerequisites` 字段和 Blocked 块的「Not created in build order」提示里。设计意图：schema 里这些产物可能是条件性的，CLI 不替 agent 判断。
+`apply.requires: [tasks]` 检查任务清单。缺少其他前置工件时，查看 `missingPrerequisites` 和 CLI 的生成顺序提示。
 
 ## 五、两个附带机制
 
@@ -120,7 +120,7 @@ Review or verify the change as appropriate before archiving.
 ```text
 ### ⚠️ Warnings
 
-- This change has no delta specs and does not declare `skip_specs: true`, so `openspec validate <change>` fails on it. Write the delta specs before implementing (`openspec instructions impl-spec --change <change>`), or add `skip_specs: true` to …/.openspec.yaml if this change really changes no specified behavior.
+- This change has no delta specs and does not declare `skip_specs: true`.
 ```
 
 只有当 apply 已过自身准入门槛时才检查；变更还没走到 tasks 时缺失的 specs 属于下一步而非警告。
@@ -140,10 +140,10 @@ Review or verify the change as appropriate before archiving.
   "schemaName": "pmcoder-spec-driven",
   "contextFiles": {
     "proposal": ["…/proposal.md"],
-    "impl-spec": ["…/specs/x/spec.md"],
+    "spec": ["…/specs/x/spec.md"],
     "data-model": ["…/data-model.md"],
     "api-design": ["…/api-spec.md"],
-    "test-spec": ["…/test-spec.md"],
+    "testcase": ["…/testcase.md"],
     "tasks": ["…/tasks.md"]
   },
   "progress": { "total": 2, "complete": 1, "remaining": 1 },
@@ -153,8 +153,8 @@ Review or verify the change as appropriate before archiving.
   ],
   "taskTrackingConfigured": true,
   "state": "ready",
-  "missingPrerequisites": ["impl-spec", "data-model", "api-design", "test-spec"],
-  "instruction": "调用 `pmcoder-subagent-apply-change`）按 `tasks.md` 推进实现。",
+  "missingPrerequisites": ["spec", "data-model", "api-design", "testcase"],
+  "instruction": "调用 `pmcoder-subagent-apply-change`技能并按 `tasks.md` 推进实现。",
   "root": { "path": "…", "source": "nearest" }
 }
 ```
@@ -162,16 +162,6 @@ Review or verify the change as appropriate before archiving.
 `missingArtifacts`、`warnings`、`context`、`operationGuidance`、`unavailableTrackingFiles` 无内容时字段整体不出现，不做空数组占位。
 
 `skills/openspec-apply-change`、`skills/openspec-verify-change`、`skills/pmcoder-subagent-apply-change` 都只读 JSON。
-
-## 七、当前 schema 的一处文案残留
-
-`openspec/schemas/pmcoder-spec-driven/schema.yaml` 第 68 行：
-
-```yaml
-    调用 `pmcoder-subagent-apply-change`）按 `tasks.md` 推进实现。
-```
-
-句首的原文已被删改，右括号 `）` 留在原地。这句话会原样进入 agent 看到的 `### Instruction`。
 
 ## 重新生成
 

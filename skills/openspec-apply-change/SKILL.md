@@ -7,14 +7,15 @@ compatibility: 需要 openspec CLI。
 metadata:
   author: openspec
   version: "1.0"
-  generatedBy: "1.13.2"
 ---
 
 实现来自 OpenSpec 变更的任务。
 
 **Store 选择：** 如果用户指定了一个 store（store 是注册在本机上的独立 OpenSpec 仓库）或者工作内容位于某个 store 中，请运行 `openspec store list --json` 来发现已注册的 store id，然后在读取或写入规范（specs）和变更（changes）的命令（`new change`、`status`、`instructions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`、`schemas`、`view`）后附加 `--store <id>`。一旦选定，在后续工作流程中应将 `--store <id>` 作为固定参数持续使用。下面列出的所有未指定范围的命令示例均为简写：在运行之前，请务必追加该选项。例如，应运行 `openspec status --change "<name>" --json --store "<id>"`，而不是下面展示的未指定范围的形式。其他命令不接受此选项。命令输出的提示信息中已包含该选项；在后续操作中请保持携带。如果未指定 store，命令将作用于最近的本地 `openspec/` 根目录。
 
-**项目检查：** 这些步骤要求项目已经在使用 OpenSpec。在执行任何写入操作（`new change`、`archive`、`sync specs` 或编写工件文件）的第一步之前，请先确认项目是否具有根目录：运行 `openspec list --json`（在选择了 store 时附加 `--store <id>`，因为此时 store 即为根目录）并读取 `root` 字段。存在 root 对象表示项目已配置完毕。`"root": null` 表示未配置——当前不存在 `openspec/` 目录，执行写入操作（例如 `openspec new change`）会附带创建一个目录。该命令还会以非零状态码退出，这正是表示未初始化的结果，而非 CLI 故障，因此请直接解析 JSON，而不要重试或绕过处理。
+**项目检查：** 写入前运行 `openspec list --json`，保留已选 `--store <id>`。即使退出码非零也要读 JSON。先处理错误，再判断 `root`。仅当 `root` 为对象时继续。
+
+**错误恢复：** 对任一 OpenSpec 命令，`recovery: agent` 时按 `fix` 在授权范围内修复，说明操作并重试原命令。修复失败、权限不足或 `recovery: user` 时停止，展示 `message` 与 `fix`。
 
 有一种 `"root": null` 的情况与未初始化无关：当 `status` 错误信息以 `Declared in` 或 `Invalid store declaration in` 开头并指明了当前项目的 `openspec/config.yaml`（或 `config.yml`）时，说明项目通过其声明的 store 使用 OpenSpec，但本机无法解析该 store（store 未注册，或者 `store:` 行格式错误）。此时切勿将其视为未初始化并跳过以下分支：请在写入之前停止操作，并向用户展示该错误的 `message` 与 `fix`。
 
@@ -64,10 +65,10 @@ metadata:
 
    **状态处理：**
    - 若 `state: "blocked"`：显示消息并暂停实现。
-     - 若 `missingArtifacts` 非空：建议使用 `$openspec-continue-change (Codex) or /openspec-continue-change (other agents)` 来创建它们。
+     - 若 `missingArtifacts` 非空：列出缺失项和 `instruction` 中的恢复步骤，保留所选 store。
      - 否则，遵循 CLI 说明，根据现有规划工件创建或修复由 schema 配置的跟踪文件。在阻塞状态下，切勿假设另一个工件已就绪或擅自开始实现。
-   - 若 `state: "all_done"`：表示祝贺，并建议归档（archive）
-   - 其他情况：继续推进实现
+   - 若首次读取即为 `all_done`：报告已完成，建议核验后归档，结束本次实施。
+   - 只有 `ready` 才执行实施动作。每次开始或恢复时，仅采用本步骤首次读取的 `lifecycle`。有 `lifecycleError` 时展示 `issues`、`fix` 并在编辑前停止。按 `lifecycle.handling` 和各动作的 `instructions` 在编辑前执行一次 `before`。未配置的动作跳过。
 
    将 `context` 视为必须在 prompt 层面关注的输入。阅读并考量它，在实现过程中应用相关的项目事实、规范与约束。
    将 `operationGuidance` 视为可选的附加建议。阅读并评估每一项，并在适用且与内置工作流程兼容时采纳。
@@ -97,7 +98,7 @@ metadata:
    - 显示正在处理哪个任务
    - 进行所需的代码变更
    - 保持变更最小化且聚焦
-   - 在 tasks 文件中将任务标记为完成：`- [ ]` → `- [x]`
+   - 按任务的 `sourcePath` 和 `line` 核对原文并勾选。重新运行步骤 3 的命令，只刷新任务、状态和进度，忽略新返回的生命周期动作。遇到阻塞立即暂停。
    - 若本任务中的问题经过反复尝试才解决，或发现了与文档、预期不符的事实，把问题与解法交给 `project-context` 技能沉淀到知识库
    - 继续处理下一个任务
 
@@ -113,7 +114,7 @@ metadata:
    显示：
    - 本次会话完成的任务
    - 总体进度："N/M tasks complete"
-   - 若全部完成：建议归档
+   - 本次实施达到 `all_done`，或未配置任务跟踪且实施完成时，按步骤 3 的规则执行一次 `lifecycle.completed`（若有），建议核验后归档。暂停时不执行完成动作。
    - 若暂停：说明原因并等待指示
 
 **实现过程中的输出格式**

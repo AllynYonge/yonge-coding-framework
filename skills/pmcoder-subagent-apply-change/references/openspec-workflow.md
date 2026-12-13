@@ -5,7 +5,7 @@
 ## 0. 选择 Store 与检查项目
 
 - 用户指定了 store 或工作内容位于某个 store 中 → `openspec store list --json` 获取 store id，之后所有读写规范和变更的命令都带上 `--store <id>`
-- 运行 `openspec list --json`，读取 `root` 字段，按 SKILL.md"处理 Blocked/缺失状态"处理
+- 运行 `openspec list --json`，即使非零退出也读取 JSON。对各命令的 `recovery: agent` 在授权范围内按 `fix` 修复，说明并重试；失败、权限不足或 `recovery: user` 则展示 `message` 和 `fix` 并停止。再按 SKILL.md 的状态规则处理 `root`。
 
 ## 1. 选择 Change
 
@@ -36,7 +36,7 @@ openspec instructions apply --change "<name>" --json
 ## 3. 状态处理
 
 - store 声明无法解析 → 停止，展示 `message` 和 `fix`
-- `blocked` / openspec 未初始化 / 无活跃 change → 直接以敏捷模式继续，使用可用上下文（规则见 SKILL.md"处理 Blocked/缺失状态"）
+- `blocked` → 按 `instruction` 提示恢复后暂停；未初始化或无活跃变更时按 SKILL.md 判断敏捷模式
 - `all_done` → 恭喜，建议 archive
 - 其他 → 继续执行
 
@@ -46,7 +46,7 @@ openspec instructions apply --change "<name>" --json
 
 ## 5. 完成标记
 
-每完成一个任务，在 tasks 文件中将 `- [ ]` 改为 `- [x]`。
+每个任务完成后按 `sourcePath` 和 `line` 核对并勾选，刷新 apply 进度。生命周期动作只使用首次响应，执行时机见 SKILL.md 的 Step 1 和 Step 4。
 
 ## 6. 完成后
 

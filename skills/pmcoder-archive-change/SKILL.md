@@ -49,16 +49,18 @@ description: |
 
 ## 2. 加载归档配置
 
-  运行（保留已选根目录标志）：
+  若上游已交接本次操作中同一根目录、同一变更的完整归档输入，直接使用。否则运行一次（保留已选根目录标志）：
   ```bash
   openspec instructions archive --change "<name>" --json
   ```
 
-  本命令是归档配置的唯一来源，**以非零状态退出或返回无效 JSON 时报告错误并停止**，不移动、不写入任何文件。
+  本命令是归档配置的唯一来源。无效 JSON 或无法恢复的错误必须在写入前停止。仅校验已完成归档时，按下方专用流程读取配置。
+
+  先处理错误：`recovery: agent` 时在授权范围内按 `fix` 修复，说明并重试；修复失败、权限不足或 `recovery: user` 时报告并停止。实际归档若有 `lifecycleError`，展示 `issues`、`fix` 并在写入前停止。仅使用本次输入的 `lifecycle`，按 `handling` 和各动作的 `instructions` 执行。未配置动作或仅做 `--validation-only` 时不执行动作。
 
   按返回内容分流：
 
-  - **`archive.mode` 为 `"outputs"`**：继续步骤 3。
+  - **`archive.mode` 为 `"outputs"` 且尚未移动**：继续步骤 3。
   - **`archive.mode` 为 `"builtin"` 或没有 `archive` 字段**：该变更的 schema 没有声明 `archive` 段，本技能无法生成模块化主规范。停止，并告诉用户两种做法：在变更的 `.openspec.yaml` 中把 `schema` 改为声明了 `archive` 的 schema（如 `pmcoder-spec-driven`）后重新运行。
   - **`archive.archived` 为 `true`**：这是一次中断的归档（变更已移动，`archive_state: in_progress`）。跳过步骤 3～7，从步骤 8 继续，`changeRoot` 使用 `archive.changeRoot`。
   - **`--validation-only` 且变更已完成归档**：此时命令会报告「没有中断的归档」，跳过该命令，按以下步骤解析所需参数：
@@ -94,6 +96,8 @@ description: |
   - `totalTasks` 为零：直接继续
 
 ## 5. 归档移动目录的前置任务
+
+  正式归档先检查 `<planningHome.changesDir>/archive/<archive.targetName>` 是否已存在，冲突则停止。执行一次 `lifecycle.before`（若有），暂停后重新检查目标。中断恢复从步骤 8 继续，不重复前置动作。
 
   以下步骤都在移动变更目录之前按顺序完成。`$NAME` 指 `archive.scripts.NAME`，`<changeRoot>`、`<specsRoot>` 指 `archive.changeRoot`、`archive.specsRoot`。
 
@@ -158,7 +162,7 @@ description: |
 
   然后在移动后的 `.openspec.yaml` 中新增顶层键 `archive_state: in_progress`，其他键保持不变。此后 `changeRoot` 指归档后的目录。
 
-  **若传入 `--no-sync` 参数**：在此停止，展示变更名称、工作流（schema）、归档位置（`archive_state: in_progress`），并提示用户归档产出尚未生成，运行 `/opsx-archive <name>` 继续。
+  **若传入 `--no-sync` 参数**：在此停止，报告归档位置与 `archive_state: in_progress`。提示运行 `pmcoder-archive-change <name>` 继续。此时不执行完成动作。
 
 ## 8. 逐个生成归档产出
 
@@ -183,7 +187,7 @@ description: |
 
 ## 10. 标记归档完成
 
-  只有当所有产出都已生成（或按 `whenMissing: "skip"` 跳过）且校验全部通过时，才把 `.openspec.yaml` 中的 `archive_state` 改为 `done`。任何一步失败都停在 `in_progress`，告诉用户：变更已归档但产出未完成，重新运行 `/opsx-archive <name>` 即可继续。
+  所有适用产出生成并校验通过后，将 `.openspec.yaml` 的 `archive_state` 改为 `done`，再执行一次 `lifecycle.completed`（若有）。生成或校验失败时保留 `in_progress`，报告未完成项并提示运行 `pmcoder-archive-change <name>` 继续。完成动作失败时单独报告，保留已完成的归档。
 
 ## 11. 显示摘要
 

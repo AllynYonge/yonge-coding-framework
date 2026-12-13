@@ -45,7 +45,7 @@ cat openspec/config.yaml  # 读取 schema 字段
 openspec schema which "<schema-name>" --json  # 获取 schema 目录
 ```
 
-从返回的 `path` 字段（schema 目录）下读取 `schema.yaml`，提取 `archive.outputs` 中各产出的 `template` 字段。模板路径相对于 schema 目录解析，例如 `templates/archive/requirement.md` → `<schemaDir>/templates/archive/requirement.md`。
+运行 `openspec schema validate "<schema-name>" --json`，校验失败时报告 `issues` 并停止。从 `schema which` 返回的 `path` 下读取 `schema.yaml`，提取 `archive.outputs` 中声明的 `template`。模板路径相对于该目录的 `templates/` 解析，例如 `archive/requirement.md` → `<schemaDir>/templates/archive/requirement.md`。
 
 将解析出的模板路径映射存入变量，后续步骤按此映射读取模板：
 - `TEMPLATE_REQUIREMENT` → requirement.md 模板绝对路径
