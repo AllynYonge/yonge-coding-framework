@@ -1,4 +1,4 @@
-# Yonge VibeCoding Framework
+# Yonge Coding Framework
 
 基于 OpenSpec 规范驱动（Spec-Driven）的 AI 研发工作流框架。通过 `pmcoder` 系列技能将产品研发全生命周期拆解为职责独立、单点交接的阶段，覆盖从项目基线建立、需求追问收敛、技术可行性验证、架构与视觉设计、技术规约编写，到任务拆解、子代理并行编码、自动化测试与主规范归档的完整闭环。
 

@@ -3,7 +3,7 @@
 # Coding 行为准则自动完善机制
 
 > **执行时机**:在回复末尾判断是否需补充编码准则。
-> **更新方式**:用 Edit 工具修改 `/Users/mine/Documents/GitHub/vibe-coding/yonge-vibecoding-framework/CLAUDE.md`,提炼为 `## Rule X — [标题]` 格式,直接补充到 `# Coding 行为准则` 章节的最末尾。
+> **更新方式**:用 Edit 工具修改 `/Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/CLAUDE.md`,提炼为 `## Rule X — [标题]` 格式,直接补充到 `# Coding 行为准则` 章节的最末尾。
 > **去重**:该事实已被现有条目覆盖则不重复写入。
 
 **触发与写入**:
