@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>输入框 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state field w-field"><label for="i1">文件名</label><input id="i1" value="城市夜跑 Vlog · 第 3 期_20260424-1942"><small>普通</small></div>
+      <div class="state field w-field"><span class="label">格式</span><span class="readonly">MP4 · H.264</span><small>只读值</small></div>
+      <div class="state w-row"><input class="name-input" aria-label="卡槽名称" value="河岸段"><small>行内编辑</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">普通 · 其余状态</h2>
+    <div class="states">
+      <div class="state field w-field"><label for="i2">文件名</label><input id="i2" value="城市夜跑 Vlog · 第 3 期" data-state="hover"><small>悬停</small></div>
+      <div class="state field w-field"><label for="i3">文件名</label><input id="i3" value="城市夜跑 Vlog · 第 3 期" data-state="focus"><small>聚焦</small></div>
+      <div class="state field w-field"><label for="i4">文件名</label><input id="i4" value="城市夜跑 Vlog · 第 3 期" disabled><small>禁用</small></div>
+      <div class="state field w-field"><label for="i5">工程名称</label><input id="i5" value="城市夜跑 Vlog · 第 2 期" aria-invalid="true" aria-describedby="i5e"><span class="err" id="i5e"><i data-icon="bad"></i>已有同名工程，请换一个名称</span><small>出错</small></div>
+    </div>
+  </div>
+
+  <div class="pv-group">
+    <h2 class="caps pv-title">只读值</h2>
+    <div class="states">
+      <div class="state field w-field"><span class="label">格式</span><span class="readonly">MP4 · H.264</span><small>静态</small></div>
+      <div class="state field w-field"><span class="label">保存位置</span><span class="readonly truncate" title="/Users/linzhou/Desktop/导出">~/Desktop/导出</span><small>静态</small></div>
+    </div>
+  </div>
+
+  <div class="pv-group">
+    <h2 class="caps pv-title">行内编辑</h2>
+    <div class="states">
+      <div class="state w-row"><input class="name-input" aria-label="卡槽名称" value="河岸段"><small>默认（无描边）</small></div>
+      <div class="state w-row"><input class="name-input" aria-label="卡槽名称" value="河岸段" data-state="hover"><small>悬停（出现描边）</small></div>
+      <div class="state w-row"><input class="name-input" aria-label="卡槽名称" value="河岸段" data-state="focus"><small>聚焦</small></div>
+      <div class="state w-row"><input class="name-input" aria-label="卡槽名称" value="河岸段" disabled><small>禁用</small></div>
+    </div>
+  </div>
+
+  <div class="live"><small>可操作：</small>
+    <div class="field w-field"><label for="live1">工程名称</label><input id="live1" value="城市夜跑 Vlog · 第 3 期"></div>
+    <div class="w-row"><input class="name-input" aria-label="卡槽名称" value="出发"></div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

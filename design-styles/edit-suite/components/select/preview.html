@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>下拉选择 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state field w-field"><label for="s1">分辨率</label><select id="s1"><option>1920×1080</option><option>1280×720</option><option>3840×2160</option></select><small>系统原生</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">系统原生 · 其余状态</h2>
+    <div class="states">
+      <div class="state field w-field"><label for="s2">分辨率</label><select id="s2" data-state="hover"><option>1920×1080</option></select><small>悬停</small></div>
+      <div class="state field w-field"><label for="s3">分辨率</label><select id="s3" data-state="focus"><option>1920×1080</option></select><small>聚焦</small></div>
+      <div class="state field w-field"><label for="s4">分辨率</label><select id="s4" disabled><option>1920×1080</option></select><small>禁用</small></div>
+    </div>
+  </div>
+
+  <div class="live"><small>可操作：</small>
+    <div class="field w-field"><label for="live1">码率</label><select id="live1"><option>8000k</option><option>12000k</option><option>4000k</option></select></div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

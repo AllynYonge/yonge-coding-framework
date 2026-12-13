@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>时长标尺 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state w-row"><div class="track w-full"><button class="seg" type="button" data-state="FILLED" style="flex:1 1 0"><span class="seg-name truncate">02 出发</span><span class="seg-dur">00:14.1</span></button></div><small>已填充</small></div>
+      <div class="state w-row"><div class="track w-full"><button class="seg" type="button" data-state="PARTIAL_INVALID" style="flex:1 1 0"><span class="seg-name truncate">03 河岸段</span><span class="seg-dur">00:30.4 · 有失效</span></button></div><small>部分失效</small></div>
+      <div class="state w-row"><div class="track w-full"><button class="seg" type="button" data-state="ALL_INVALID" style="flex:1 1 0"><span class="seg-name truncate">07 备用镜头</span><span class="seg-dur">00:11.2 · 有失效</span></button></div><small>全部失效</small></div>
+      <div class="state w-row"><div class="track w-full"><button class="seg" type="button" data-state="EMPTY" style="flex:1 1 0"><span class="seg-name truncate">05</span><span class="seg-dur">空</span></button></div><small>空</small></div>
+    </div>
+  </div>
+  <div class="pv-group" style="width:100%">
+    <h2 class="caps pv-title">整条标尺：已填充 / 当前 + 部分失效 / 空</h2>
+    <div class="frame-scroll" style="width:100%">
+      <div class="ruler">
+        <div class="ruler-head"><span class="caps">结构</span><span class="muted">按时长比例排列，空卡槽以虚框占位</span><span class="total">00:01:35</span></div>
+        <div class="ticks" aria-hidden="true"><span class="tick major" style="left:0%"><span>0:00</span></span><span class="tick" style="left:16%"></span><span class="tick major" style="left:32%"><span>0:30</span></span><span class="tick" style="left:48%"></span><span class="tick major" style="left:63%"><span>1:00</span></span><span class="tick" style="left:79%"></span><span class="tick major" style="left:95%"><span>1:30</span></span></div>
+        <div class="track">
+          <button class="seg" type="button" data-state="FILLED" style="flex:20 1 0"><span class="seg-name truncate">01 开场 · 城市天际线</span><span class="seg-dur">00:20.4</span></button>
+          <button class="seg" type="button" data-state="FILLED" style="flex:14 1 0"><span class="seg-name truncate">02 出发</span><span class="seg-dur">00:14.1</span></button>
+          <button class="seg" type="button" data-state="PARTIAL_INVALID" aria-current="true" style="flex:30 1 0"><span class="seg-name truncate">03 河岸段</span><span class="seg-dur">00:30.4 · 有失效</span></button>
+          <button class="seg" type="button" data-state="FILLED" style="flex:13 1 0"><span class="seg-name truncate">04 坡道冲刺</span><span class="seg-dur">00:13.2</span></button>
+          <button class="seg" type="button" data-state="EMPTY" style="flex:1 1 0"><span class="seg-name truncate">05</span><span class="seg-dur">空</span></button>
+          <button class="seg" type="button" data-state="FILLED" style="flex:16 1 0"><span class="seg-name truncate">06 结尾 · 配速回顾</span><span class="seg-dur">00:16.4</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">色块类型</h2>
+    <div class="states">
+      <div class="state w-row"><div class="track"><button class="seg" type="button" data-state="FILLED" style="flex:1 1 0"><span class="seg-name truncate">02 出发</span><span class="seg-dur">00:14.1</span></button></div><small>已填充</small></div>
+      <div class="state w-row"><div class="track"><button class="seg" type="button" data-state="PARTIAL_INVALID" style="flex:1 1 0"><span class="seg-name truncate">03 河岸段</span><span class="seg-dur">00:30.4 · 有失效</span></button></div><small>部分失效</small></div>
+      <div class="state w-row"><div class="track"><button class="seg" type="button" data-state="ALL_INVALID" style="flex:1 1 0"><span class="seg-name truncate">07 备用镜头</span><span class="seg-dur">00:11.2 · 有失效</span></button></div><small>全部失效</small></div>
+      <div class="state w-row"><div class="track"><button class="seg" type="button" data-state="EMPTY" style="flex:1 1 0"><span class="seg-name truncate">05</span><span class="seg-dur">空</span></button></div><small>空</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">色块状态</h2>
+    <div class="states">
+      <div class="state w-row"><div class="track"><button class="seg" type="button" data-state="FILLED" style="flex:1 1 0"><span class="seg-name truncate">02 出发</span><span class="seg-dur">00:14.1</span></button></div><small>默认</small></div>
+      <div class="state w-row"><div class="track"><button class="seg is-hover" type="button" data-state="FILLED" style="flex:1 1 0"><span class="seg-name truncate">02 出发</span><span class="seg-dur">00:14.1</span></button></div><small>悬停</small></div>
+      <div class="state w-row"><div class="track"><button class="seg is-active" type="button" data-state="FILLED" style="flex:1 1 0"><span class="seg-name truncate">02 出发</span><span class="seg-dur">00:14.1</span></button></div><small>按下</small></div>
+      <div class="state w-row"><div class="track"><button class="seg" type="button" data-state="FILLED" aria-current="true" style="flex:1 1 0"><span class="seg-name truncate">02 出发</span><span class="seg-dur">00:14.1</span></button></div><small>当前</small></div>
+      <div class="state w-row"><div class="track"><button class="seg is-focus" type="button" data-state="FILLED" style="flex:1 1 0"><span class="seg-name truncate">02 出发</span><span class="seg-dur">00:14.1</span></button></div><small>聚焦</small></div>
+      <div class="state w-row"><div class="track"><button class="seg" type="button" data-state="FILLED" style="flex:1 1 0" disabled><span class="seg-name truncate">02 出发</span><span class="seg-dur">00:14.1</span></button></div><small>禁用：渲染中锁定</small></div>
+    </div>
+  </div>
+  <div class="live" style="width:100%"><small>可操作：点任一色块切换当前对象</small>
+    <div class="frame-scroll" style="width:100%">
+      <div class="ruler">
+        <div class="ruler-head"><span class="caps">结构</span><span class="muted">按时长比例排列，空卡槽以虚框占位</span><span class="total">00:01:35</span></div>
+        <div class="ticks" aria-hidden="true"><span class="tick major" style="left:0%"><span>0:00</span></span><span class="tick" style="left:16%"></span><span class="tick major" style="left:32%"><span>0:30</span></span><span class="tick" style="left:48%"></span><span class="tick major" style="left:63%"><span>1:00</span></span><span class="tick" style="left:79%"></span><span class="tick major" style="left:95%"><span>1:30</span></span></div>
+        <div class="track" data-select-group=".seg">
+          <button class="seg" type="button" data-state="FILLED" aria-current="false" style="flex:20 1 0"><span class="seg-name truncate">01 开场 · 城市天际线</span><span class="seg-dur">00:20.4</span></button>
+          <button class="seg" type="button" data-state="FILLED" aria-current="false" style="flex:14 1 0"><span class="seg-name truncate">02 出发</span><span class="seg-dur">00:14.1</span></button>
+          <button class="seg" type="button" data-state="PARTIAL_INVALID" aria-current="true" style="flex:30 1 0"><span class="seg-name truncate">03 河岸段</span><span class="seg-dur">00:30.4 · 有失效</span></button>
+          <button class="seg" type="button" data-state="FILLED" aria-current="false" style="flex:13 1 0"><span class="seg-name truncate">04 坡道冲刺</span><span class="seg-dur">00:13.2</span></button>
+          <button class="seg" type="button" data-state="EMPTY" aria-current="false" style="flex:1 1 0"><span class="seg-name truncate">05</span><span class="seg-dur">空</span></button>
+          <button class="seg" type="button" data-state="FILLED" aria-current="false" style="flex:16 1 0"><span class="seg-name truncate">06 结尾 · 配速回顾</span><span class="seg-dur">00:16.4</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

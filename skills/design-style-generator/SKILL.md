@@ -1,6 +1,6 @@
 ---
 name: design-style-generator
-description: 根据用户对"想要的感觉"的描述推导一套完整设计风格（布局骨架、组件形态、交互惯例、色彩方式、表层 tokens 五层），先做代表页与用户调整定稿，再输出风格规范加 tokens，并转换成 pencil 画布组件库，或网页 CSS/Tailwind 主题与展示页。用户说"生成设计风格""换一种风格""设计语言""style direction""给我几个风格方案""把 X 风格做成设计系统"，或描述想要的视觉感觉并希望得到可复用风格时使用；也用于修改或衍生 design-styles/ 下已有风格。支持 --sync 标志，把 Pencil 画布或网页的改动同步回规范与全部产物。只产出风格本身，用户要具体业务页面时不要使用本技能。
+description: 根据用户对"想要的感觉"的描述推导一套完整设计风格（布局骨架、组件形态、交互惯例、色彩方式、表层 tokens 五层），先做代表页与用户调整定稿，再输出 DESIGN.md、单元规则与 tokens，并转换成 pencil 画布组件库，或网页 CSS/Tailwind 主题、单元预览与查看页。用户说"生成设计风格""换一种风格""设计语言""style direction""给我几个风格方案""把 X 风格做成设计系统"，或描述想要的视觉感觉并希望得到可复用风格时使用；也用于修改或衍生 design-styles/ 下已有风格。支持 --sync 标志，把 Pencil 画布或网页的改动同步回规范与全部产物。只产出风格本身，用户要具体业务页面时不要使用本技能。
 ---
 
 # 设计风格生成器
@@ -11,38 +11,53 @@ description: 根据用户对"想要的感觉"的描述推导一套完整设计�
 
 硬性约束（与其他任何说法冲突时以这里为准）：
 
-- **MUST** 以每个风格自己的 `style-spec.md` + `tokens.json` 为唯一依据。所有转换产物从它们生成；任何修改先改规范再重新生成，**MUST NOT** 只改产物。例外：第 3 步做代表页时规范还没写；修改已存档风格时，改动可以先在 `Screens`（页面级）或 `Components`（组件级）中调整，或由用户在画布上手动调整后通过 `--sync` 机制同步回流规范，最终产物以回写确认后的规范为准。
+- **MUST** 以每个风格自己的 `DESIGN.md`、单元 README（`components/`、`frameworks/` 下）和 `tokens.json` 为唯一依据。所有转换产物从它们生成；任何修改先改规范再重新生成，**MUST NOT** 只改产物。例外：第 3 步做代表页时规范还没写；修改已存档风格时，改动可以先在 `Screens`（页面级）或 `Components`（组件级）中调整，或由用户在画布上手动调整后通过 `--sync` 机制同步回流规范，最终产物以回写确认后的规范为准。
 - **MUST** 在两个确认点停下等用户回复：选定理解之后才做代表页；用户对代表页明确表示满意之后，才写规范和生成完整设计系统。
 - **MUST NOT** 从 impeccable、或 pencil 的 `get_style` 原型里套用风格。设计依据只来自用户描述、本技能的 [style-grammar.md](references/style-grammar.md)（有哪些做法可选）、[design-principles.md](references/design-principles.md) 和 `extensions/references/`（选得好不好、怎么调整；后者在 `extensions/` 存在时生效）、以及用户点名时的联网参考。
 
 ## 产出目录
 
-一个项目可以有多个风格，都存档在项目根目录的 `design-styles/` 下，每个风格一个文件夹（下文称「风格目录」），互不影响。`design-styles/` 根目录下存放 `manifest.json`，记录当前生效风格（`active`）与全量风格清单。风格的英文名（小写连字符，如 `blueprint-console`）写在 `tokens.json` 的 `meta.slug`，风格目录名用它。pencil 与网页产物用固定文件名 `ui-guidelines.pen`、`ui-guidelines.html`，目录里同时有别的 `.pen` 或 `.html` 时（比如用户自己放的参考稿），一律以这两个文件为准。新建风格时，slug 和已有的风格目录重名就先问用户。
+一个项目可以有多个风格，都存档在项目根目录的 `design-styles/` 下，每个风格一个文件夹（下文称「风格目录」），互不影响。`design-styles/` 根目录下存放 `manifest.json`，记录当前生效风格（`active`）与全量风格清单。风格的英文名（小写连字符，如 `blueprint-console`）写在 `tokens.json` 的 `meta.slug`，风格目录名用它。pencil 产物用固定文件名 `ui-guidelines.pen`，目录里同时有别的 `.pen` 时（比如用户自己放的参考稿），一律以它为准。新建风格时，slug 和已有的风格目录重名就先问用户。
 
-下游 AGENTS 使用风格时，读取 `design-styles/manifest.json` 中的 `active` 字段获取当前生效风格，并直接读取对应风格目录下的 `USAGE.md`。
+**单元**是组件、页面框架两类可以单独查阅的规则，每个单元一个文件夹，文件夹名是它的英文名，登记在 DESIGN.md 的清单表里（格式见 [design-template.md](references/design-template.md)）。同一个英文名也是它的 pencil 节点名；选了网页时，单元的网页预览 `preview.html` 和 README 放在同一个文件夹里。示例屏幕登记在框架清单的「屏幕」列，只有产物，网页预览放在所属框架文件夹的 `screens/` 下。
 
-下文出现的 `style-spec.md`、`tokens.json`、`build/`、`pencil/`、`web/` 等路径，都是相对当前风格目录的路径。
+下游 AGENTS 使用风格时，读取 `design-styles/manifest.json` 中的 `active` 字段获取当前生效风格，再读该风格 `usage` 字段指向的入口文件（`DESIGN.md`），按需打开单元 README。
+
+下文出现的 `DESIGN.md`、`tokens.json`、`build/`、`pencil/`、`web/` 等路径，都是相对当前风格目录的路径。
 
 ```
 design-styles/
 ├── manifest.json            风格清单与当前生效风格（脚本自动维护）
 ├── <slug-a>/                风格目录（一个风格）
-│   ├── style-spec.md        核心规范（唯一依据）
+│   ├── DESIGN.md            入口：五层通用规则、禁止项、单元清单表、使用方法（唯一依据）
 │   ├── tokens.json          tokens（唯一依据）
-│   ├── USAGE.md             下游怎么用这个风格
+│   ├── components/<英文名>/README.md   组件规则（唯一依据）
+│   │                           + preview.html 网页预览（选了网页时）
+│   ├── frameworks/<英文名>/README.md   页面框架规则（唯一依据）
+│   │                           + preview.html 框架图、screens/<屏幕英文名>.html 示例屏幕（选了网页时）
+│   ├── assets/icons/        规范用到的图标 SVG（从 scripts/node_modules/lucide-static/icons/ 复制）+ README.md
+│   ├── assets/fonts/        tokens 用到的网页字体（serve.mjs 按需生成并在后台补全，或 fonts.mjs 一次下载完；禁止手改；选了网页时）：fonts.css + <字体>/*.woff2 与 LICENSE
 │   ├── build/               脚本生成，禁止手改
-│   │   ├── tokens.css           纯 CSS 变量（非 Tailwind 项目）
+│   │   ├── tokens.css           纯 CSS 变量（非 Tailwind 项目），变量后带用途注释
 │   │   ├── tailwind-theme.css   Tailwind v4 主题（Tailwind 项目）
 │   │   ├── pencil-variables.json
+│   │   ├── index.json           单元清单、解析后的 token、文件清单、version 与各单元 hash
+│   │   ├── pencil-overview.js   pencil Overview 绘制脚本（选了 pencil 时）
 │   │   ├── report.md            校验与对比度报告
 │   │   └── qa/                  web-qa.mjs 的截图与报告（选了网页时）
 │   ├── pencil/              pencil 产物（选了 pencil 时）
 │   │   └── ui-guidelines.pen
-│   └── web/                 网页产物（选了网页时）
-│       ├── ui-guidelines.html    展示页（开头就是代表页；衍生方向也写在这里，用页面底部的悬浮切换条切换）
-│       └── qa-flows.mjs         本风格的流程检查（可选）
+│   └── web/                 网页共用部分（选了网页时），结构见 adapters/web.md
+│       ├── index.html + _viewer/    查看页（build.mjs 复制，禁止手改）
+│       ├── shared.css · shared.js    全部预览共用的样式与行为
+│       ├── directions/<方向名>.css   衍生方向覆盖（做衍生时）
+│       └── qa-interactions.mjs  本风格示例屏幕的交互检查（可选）
 └── <slug-b>/                另一个风格，结构相同
 ```
+
+**脚本依赖**：`scripts/` 下的脚本依赖 `marked`、`turndown`、`turndown-plugin-gfm`、`esbuild`、`sirv`、`lucide-static`、`@fontsource/geist`、`@fontsource/geist-mono`，`web-qa.mjs` 还需要 `playwright-core`。第一次使用前在技能的 `scripts/` 目录运行 `npm ci`；脚本报找不到模块时也是这个原因。只有字体会联网：`serve.mjs` 在本地缺字体时从 Fontsource 取回，`fonts.mjs` 一次下载全部；其余脚本都不联网。
+
+**网页内编辑**：用 `serve.mjs` 打开查看页时，Overview 的 DESIGN.md 章节面板和 Components、Frameworks 详情页的单元 README 面板可直接点击编辑，停止输入 1 秒或离开面板后自动保存回文件（`Ctrl/⌘ + E` 把选中文字包成行内代码）。保存只替换被改动的那一块，随后重跑 `build.mjs`；清单表等校验不通过时恢复原文，右上角显示「保存失败，点击重试」。用其他静态服务器打开时页面保持只读。双击 `web/index.html`（`file://`）也能看，但只读，数据取自最近一次 build 生成的 `offline-data.js`。
 
 ## 工作流程
 
@@ -52,6 +67,8 @@ design-styles/
 - 用户要修改或衍生 `design-styles/` 下已有的风格 → 跳到「修改已存档的风格」。
 - 用户输入 `--sync` 或要求把画布/网页改动同步回规范 → 跳到「画布修改后的同步回流（`--sync`）」。
 - `design-styles/` 根目录下直接放着 `tokens.json`（旧版只有一个风格的结构）→ 先问用户这个风格的目录名，把根目录下的文件移进去（`.pen` 改名为 `ui-guidelines.pen` 后放进 `pencil/`），更新 `USAGE.md` 里的路径并重跑脚本，再按上面几条继续。`.pen` 移动后请用户在 pencil 里按新路径重新打开。
+- 风格目录的 `web/` 下有 `components/`、`frameworks/`、`screens/`，或有 `components.css`、`components.js`（旧版预览位置与共用文件名，`build.mjs` 会报错）→ 先按 [web.md](references/adapters/web.md) 第 1 节把预览移到单元文件夹里、把共用文件改名为 `shared.css`、`shared.js`，改好预览里的相对引用和 `web/qa-interactions.mjs` 里 `open()` 的路径，删掉空的旧目录并重跑脚本，再按上面几条继续。
+- 预览的 `<head>` 里还在从外网加载字体（如 Google Fonts 链接，`web-qa.mjs` 会报不通过）→ 把这些链接换成对 `assets/fonts/fonts.css` 的引用（写法见 web.md 第 1 节），字体在用 `serve.mjs` 打开预览时自动准备。
 - 用户描述里点名了具体作品、品牌或流派 → 第 2 步前先联网查它的真实样子（有 smart-search-cli 就用它），把查到的特征记为推导依据；没点名就不搜。
 
 ### 1. 澄清：只问会改变设计方向的问题
@@ -110,45 +127,46 @@ design-styles/
 
 ### 3. 做代表页，和用户一起调整（确认点 2）
 
-本步只做最终产物里的 **Screens** 和 **Flows** 两部分（pencil 和网页都一样），其余部分在第 5 步补齐。**Screens 是页面框架的实例**：屏幕的分区、顺序和宽度关系必须与它所属的那种框架一致，风格里没有的框架不要出现在屏幕上。
+本步只做最终产物里的 **Screens**（pencil 和网页都一样），其余部分在第 5 步补齐。**Screens 是页面框架的实例**：屏幕的分区、顺序和宽度关系必须与它所属的那种框架一致，风格里没有的框架不要出现在屏幕上。
 
 **本步只做出真实高保真屏幕：清单里的第一个，也就是最核心的那种框架。** 先告诉用户你选的是哪一种、为什么它是核心，再动手。其余框架在第 5 步按画法补成页面框架图，并各补一张该框架的屏幕（见第 5 步），本步不碰它们——它们的骨架此时还只是草图，画屏幕会返工。
 
-只做这两部分是为了让用户不满意时改动少，不是为了降低质量：**它们就是最终产物，不是草稿**，用户在这一步确认的就是这个风格最终的样子，后面的规范和全部产物都照着它们写。所以要按正式上线的标准一次做到位：内容的数量和长度接近真实使用，不出现"示例文字"这类占位内容；页面上的每个控件都按风格做好各种状态；按原尺寸查看时，对齐、间距、字体、对比度都没有问题；所有数值都引用变量。**禁止先搭个粗糙的框架等第 5 步再完善**，第 5 步只换控件实例、补其他区域，不会重做这两部分。
+只做 Screens 是为了让用户不满意时改动少，不是为了降低质量：**它就是最终产物，不是草稿**，用户在这一步确认的就是这个风格最终的样子，后面的规范和全部产物都照着它写。所以要按正式上线的标准一次做到位：内容的数量和长度接近真实使用，不出现"示例文字"这类占位内容；页面上的每个控件都按风格做好各种状态；按原尺寸查看时，对齐、间距、字体、对比度都没有问题；所有数值都引用变量。**禁止先搭个粗糙的框架等第 5 步再完善**，第 5 步只换控件实例、补其他区域，不会重做它。
 
 代表页要同时达到两条标准：
 
-- **能代表这个风格**：选定理解的前四层在页面上都看得到，标志性组件出现在页面里，每条风格原则（草稿）都能在页面上指出对应的地方。交互惯例也要做出来，不能只有静态画面。只看这一页，就能说出这个风格和通用模板的区别。
+- **能代表这个风格**：选定理解的前四层在页面上都看得到，标志性组件出现在页面里，每条风格原则（草稿）都能在页面上指出对应的地方。交互惯例也要做出来：示例屏幕里的控件真实可操作（网页）或带齐状态（pencil）。只看这一页，就能说出这个风格和通用模板的区别。
 - **达到正式上线的质量**：把它当成马上要上线的页面来做。内容的数量和长度接近真实使用，不出现"示例文字"这类占位内容；页面上的每个控件都按风格做好各种状态；按原尺寸查看时，对齐、间距、字体、对比度都没有问题；所有数值都引用变量。
 
 设计页面、组件及边界状态时，必须遵循 design-principles.md 前五节；出现原则冲突时按第四节取舍。底线原则必须满足，有意打破质量原则的决定同步记录，第 4 步写入规范的「已知取舍」。
 
 选了多个风格时，每个风格在自己的风格目录里各做一个代表页，全部做完后一起给用户看，方便对比。用户可以对每个风格分别提意见，按反馈分别修改；确认时逐个问是否满意。全部满意后才进入第 4 步。用户决定不要某个风格时，问用户是否删除它的风格目录。
 
-1. 按 [tokens-schema.md](references/tokens-schema.md) 写草稿 `tokens.json`，运行 `node <skill-dir>/scripts/tokens-convert.mjs design-styles/<slug>`。代表页从一开始就引用变量，不写死数值，定稿时不用返工。
+1. 按 [tokens-schema.md](references/tokens-schema.md) 写草稿 `tokens.json`（每个 semantic token 和分组都带 `$description`），再按 [design-template.md](references/design-template.md) 写一份草稿 `DESIGN.md`：此时只需要标题和两张清单表，登记确认点 1 定下的框架与屏幕、代表页要用到的组件，并为它们各建一个只有标题的 README。然后运行 `node <skill-dir>/scripts/build.mjs design-styles/<slug>`。选了网页时，字体不用单独下载：用 `serve.mjs` 打开预览（`web-qa.mjs`、`style-detect.mjs` 也经过它）时，按 tokens 用到的字体生成 `assets/fonts/`，本地没有的分片从在线取回并存到本地，同时在后台补全；字体的 token 改了也会自动重新准备。代表页从一开始就引用变量，不写死数值，定稿时不用返工；选了网页时，查看页的 tokens 分区此时已经能看。
 2. 界面类型取第 1 步里最主要的一种，内容用用户给的真实内容；没有真实内容时，根据界面类型和目标场景动态生成一份自洽的示例内容，覆盖主要流程、正常数据和边界状态，并标注为示例数据。按 [design-principles.md](references/design-principles.md) 第五节放入边界内容。按使用方做代表页：
-   - **pencil**：每个风格一个 `ui-guidelines.pen` 文件。先按 [pencil.md](references/adapters/pencil.md) 第 1 节做安全检查并写入变量，再在文件里画 Screens，并在 Flows 区按 [pencil.md](references/adapters/pencil.md) 第 6 节画这个界面类型最关键的 1 个交互关键帧，让交互惯例也看得到。控件此时可以直接画，但样子和状态要和最终组件一致，第 5 步做完 Components 后换成组件实例。
-   - **网页代码**：在 `web/ui-guidelines.html` 里只做 Screens 和 Flows 两部分（见 [web.md](references/adapters/web.md) 第 2 节）。Flows 选这个界面类型最关键的 1～2 个流程。页面上的控件按 web.md 第 3、4 节做好真实的交互状态和键盘操作，并实现 `?gray` 灰度模式，第 5 步再补齐页面其他部分。
+   - **pencil**：每个风格一个 `ui-guidelines.pen` 文件。先按 [pencil.md](references/adapters/pencil.md) 第 1 节做安全检查并写入变量，再在文件里画 Screens。控件此时可以直接画，但样子和状态要和最终组件一致，第 5 步做完 Components 后换成组件实例。
+   - **网页代码**：只做 `frameworks/<框架>/screens/<英文名>.html`（最核心那种框架的屏幕），见 [web.md](references/adapters/web.md) 第 1、2 节。页面上用到的组件样式直接写进 `web/shared.css`，控件按 web.md 第 3、4 节做好真实的交互状态和键盘操作，第 5 步再补齐其余预览。
 3. 给用户看之前，对照本步开头的两条标准做两项检查：
    - **能否代表风格**：做第 6 步的灰度区分度测试，再逐条对照风格原则（草稿），指出页面上体现它的地方。认不出这个风格，或者找不到对应的地方，就改前四层的做法。
    - **产物检查**：pencil 按 [pencil.md](references/adapters/pencil.md) 第 7 节，用 `Export` 按原尺寸导出查看，并扫描写死的数值；网页运行 web-qa.mjs（见 [web.md](references/adapters/web.md) 第 5 节）。
 
-   然后把代表页给用户看，pencil 请用户在 pencil 里查看；网页给出文件路径。问用户是否满意。用户说出了要改哪里、往哪个方向改，就直接修改代表页和草稿 tokens，反复调整；用户想并排对比另一个方向，或者说不清要怎么改，按第 4 条做衍生。
+   然后把代表页给用户看，pencil 请用户在 pencil 里查看；网页运行 `node <skill-dir>/scripts/serve.mjs design-styles --slug <slug>`，给出它打印的查看页地址（定位到 `#/screens/<英文名>`）。问用户是否满意。用户说出了要改哪里、往哪个方向改，就直接修改代表页和草稿 tokens，反复调整；用户想并排对比另一个方向，或者说不清要怎么改，按第 4 条做衍生。
 4. 用户想对比另一个方向时，按 [derive.md](references/derive.md) 做候选设计风格（最多 3 个，不覆盖当前代表页）。候选设计风格同样受第 1 步的风格自由度约束（中、低自由度不能改动任务流程的步骤），同样要达到本步开头的两条标准，给用户看之前做第 3 条同样的两项检查。
 
 停下，等用户明确表示满意再继续。
 
-### 4. 写核心规范和 tokens
+### 4. 写 DESIGN.md、单元规则和 tokens
 
 根据定稿的代表页和草稿 tokens 写规范。规范规则必须和代表页一致，代表页没体现到的部分（如完整的组件状态）按选定的理解补全。选了多个风格时，每个风格分别做第 4～6 步。
 
-1. 按 [spec-template.md](references/spec-template.md) 写 `style-spec.md`。规范完整覆盖五层，每层写明禁止的做法；第 1 节的页面框架取第 2 步确认点 1 定下的那份清单，名称与数量都不变，并逐个注明它对应产物里哪个示例屏幕；「设计原则」一节的风格原则符合 design-principles.md 第三节的合格标准；代表页中已确定的取舍写入「已知取舍」，说明在哪里打破质量原则、换来了什么，并落实选定自由度的要求。
-2. 按 [tokens-schema.md](references/tokens-schema.md) 写 `tokens.json`。填写时同步核对规范中的数值原则，确保 tokens 的具体值与规范一致，并落实选定自由度的要求。
-3. 运行转换与校验脚本：
+1. 按 [design-template.md](references/design-template.md) 写完整的 `DESIGN.md`。规范完整覆盖五层，每层写明禁止的做法；框架清单取第 2 步确认点 1 定下的那份清单，名称与数量都不变，「屏幕」列登记每个框架对应的示例屏幕；组件清单一张表登记必做组件、标志性组件（分类写「其他」）和本次用到的按需组件；「设计原则」一节的风格原则符合 design-principles.md 第三节的合格标准；代表页中已确定的取舍写入「已知取舍」，说明在哪里打破质量原则、换来了什么，并落实选定自由度的要求；末尾「使用」一节只写实际生成了的部分。
+2. 为清单表里的每个单元写 README（模板同上）：组件按固定章节写：描述、什么时候用、组件形态结构（末尾一张「形态」表合写默认、变体与状态，第一行是默认态）、使用说明、做什么、不做什么；框架写线框、分区职能和屏幕。同一条规则只写一处，通用的留在 DESIGN.md。
+3. 按 [tokens-schema.md](references/tokens-schema.md) 写 `tokens.json`。填写时同步核对规范中的数值原则，确保 tokens 的具体值与规范一致，每个 `$description` 写清用在哪里，并落实选定自由度的要求。
+4. 运行转换与校验脚本：
    ```bash
-   node <skill-dir>/scripts/tokens-convert.mjs design-styles/<slug>
+   node <skill-dir>/scripts/build.mjs design-styles/<slug>
    ```
-   脚本生成 `build/` 下全部文件，自动更新根目录 `design-styles/manifest.json`，并在 `build/report.md` 里写结构校验和对比度结果。报错（退出码 1）必须修；对比度不达标时，低自由度必须修，高、中自由度可以保留，但要在规范的「已知取舍」里写明原因。需要显式切换当前生效风格时，可在脚本后追加 `--activate` 参数。
+   脚本生成 `build/` 下全部文件（选了网页时还复制查看页），自动更新根目录 `design-styles/manifest.json`，并在 `build/report.md` 里写结构校验、单元清单校验和对比度结果。报错（退出码 1）必须修，包括清单表与单元文件夹对不上、框架没有登记屏幕、英文名重复、缺少 `$description`；对比度不达标时，低自由度必须修，高、中自由度可以保留，但要在规范的「已知取舍」里写明原因。需要显式切换当前生效风格时，可在脚本后追加 `--activate` 参数。
 
 ### 5. 生成转换产物
 
@@ -156,17 +174,19 @@ design-styles/
 
 | 产物 | 第 3 步已做 | 本步补做 |
 |---|---|---|
-| pencil `ui-guidelines.pen` | Screens、Flows（含变量），只覆盖最核心那种框架 | Overview、Components、Frameworks；其余每种框架各补一张屏幕；把全部 Screens 与 Flows 里的控件换成组件实例 |
-| 网页 `ui-guidelines.html` | Screens、Flows，只覆盖最核心那种框架 | 页头、Overview、Components、Frameworks；其余每种框架各补一张屏幕 |
-| 两个使用方共同 | 草稿 `tokens.json` | 定稿规范 `style-spec.md` 与 `tokens.json`、`build/` 产物、`USAGE.md` |
+| pencil `ui-guidelines.pen` | Screens（含变量），只覆盖最核心那种框架 | Overview（执行 `build/pencil-overview.js`）、Components、Frameworks、Icons；其余屏幕；把全部 Screens 里的控件换成组件实例；节点名对齐英文名 |
+| 网页预览与 `web/` | 核心框架的屏幕、`shared.css` 里用到的组件 | 全部组件、框架与其余屏幕的预览；查看页由 `build.mjs` 复制，不用写 |
+| 两个使用方共同 | 草稿 `tokens.json`、草稿 `DESIGN.md`（清单表） | 第 4 步定稿的 `DESIGN.md`、单元 README、`tokens.json`，`build/` 产物，`assets/icons/` |
 
-**次要框架补屏幕**：第 3 步只做出了最核心那种框架的真实高保真屏幕。本步按第 3 步同样的质量标准，为规范第 1 节里的**其余每种框架各补一张屏幕**——用同一份示例内容填充，通常取该框架最主要的一个使用场景。补完后 Screens 区里每种框架至少有一个屏幕实例（核心那种可以有多个），框架清单里没有任何一种是没有屏幕验证的。
+**次要框架补屏幕**：第 3 步只做出了最核心那种框架的真实高保真屏幕。本步按第 3 步同样的质量标准，为框架清单「屏幕」列里登记的**其余每个屏幕各做一张**——用同一份示例内容填充，通常取该框架最主要的一个使用场景。`build.mjs` 已保证每种框架至少登记一个屏幕。
 
 框架图的张数与屏幕的张数不必相等：框架图每种框架一张，屏幕按使用场景来（同一种框架可以有多个屏幕）。
 
+**图标**：规范用到的图标，从 `<skill-dir>/scripts/node_modules/lucide-static/icons/` 复制 SVG 到 `assets/icons/`，并写 `assets/icons/README.md`（文件 / 用途表）。查看页的 Assets 分区显示它们。
+
 这些屏幕是**新增**，不是重做：第 3 步做的那张屏幕保持原样，本步只做换组件实例。新补的屏幕同样要过第 6 步的「框架与屏幕对应」检查。
 
-代表页做好的部分不重做：pencil 的 Screens 就是代表页，只把里面的控件换成组件实例；网页 ui-guidelines.html 里的 Screens 和 Flows 就是代表页。本步只新增区域和换组件实例，不回头改代表页的布局和内容；发现代表页本身有问题时，按第 3 步那套标准修好再继续，并把改动同步回规范。
+代表页做好的部分不重做：pencil 的 Screens 就是代表页，只把里面的控件换成组件实例；网页第 3 步做的屏幕就是代表页。本步只新增区域和换组件实例，不回头改代表页的布局和内容；发现代表页本身有问题时，按第 3 步那套标准修好再继续，并把改动同步回规范。
 
 设计页面、组件及边界状态时，持续遵循 design-principles.md 前五节；出现原则冲突时按第四节取舍。底线原则必须满足，有意打破质量原则的决定同步写入规范的「已知取舍」，再按更新后的规范生成产物。
 
@@ -179,17 +199,17 @@ design-styles/
 
 示例屏幕和对比用的内容：用户给了真实内容就用用户的；没有真实内容时，根据界面类型和目标场景动态生成一份自洽的示例内容，覆盖主要流程、正常数据和边界状态，并标注为示例数据。同一轮生成多个风格时，所有风格用同一份内容。
 
-最后按 spec-template.md 末尾的 USAGE 模板写 `USAGE.md`。
+最后核对 DESIGN.md「使用」一节与实际生成的产物一致，重跑 `build.mjs` 更新 `index.json` 的 version。选了网页时，`build.mjs` 警告 `assets/fonts/` 还没有全部下载，就运行 `node <skill-dir>/scripts/fonts.mjs design-styles/<slug>` 补全后再重跑 `build.mjs`，保证风格复制到其他项目后字体不访问外网。
 
 ### 6. 自检（最多修两轮）
 
-- **规范**：核对第 4 步的规范编写要求是否落实，确认规范、tokens 和脚本报告一致。
+- **规范**：核对第 4 步的编写要求是否落实，确认 DESIGN.md、单元 README、tokens 和脚本报告一致。
 - **设计质量**：复核代表页与示例屏幕（含边界内容）是否落实设计原则，遗漏的问题必须修，修完再进入下一步。
-- **流程一致性**（中、低自由度）：逐个对照规范「关键流程」与产物中的流程演示（pencil 交互关键帧、展示页可操作演示），步骤数量、顺序和用户需要做的操作都与常规做法一致；风格只改变每一步的表现形式（样式、动效、提示方式），不增删步骤、不改变操作方式。高自由度跳过此项。
+- **流程一致性**（中、低自由度）：对照 DESIGN.md「风格自由度 · 流程保持方式」，在示例屏幕里逐个走一遍登记的任务：步骤数量、顺序和用户需要做的操作都与常规做法一致；风格只改变每一步的表现形式（样式、动效、提示方式），不增删步骤、不改变操作方式。高自由度跳过此项。
 - **转换产物**：按各转换规则文件末尾的自检清单检查。
 - **页面框架图必须为宏观大区块架构图**：逐张看框架图，确认其最小绘制单元为宏观功能大区块容器（Zone Containers），**严禁出现模拟正文文字条、逐行表格数据条、图标小圆点或单个卡片内部字段**；确认内容块内部带有纯粹的结构语义标签（`[ 区域职能 ]`），且**严禁在内容块标签中出现像素单位（px）**，严禁包含具体业务假数据或占位文字；删完再看一次：只凭宏观大区块的位置、大小和结构标签，仍能一眼看清这是哪种页面框架拓扑、重心落在哪个区、各区承担什么空间职能。
-- **框架与屏幕对应**：双向各查一遍。逐个示例屏幕，指出它属于清单里的哪一种页面框架，并对着那张框架图核一遍分区数量、左右顺序和宽度关系；找不出归属的屏幕，说明它的骨架是风格外的，按那份框架改掉，或者回去把这种框架补进清单（同时改规范第 1 节）。再逐个框架，确认它至少有一个屏幕实例；没有屏幕的框架要么补一张屏幕，要么从清单里去掉（同时改第 2 步的清单和规范第 1 节）。
-- **灰度区分度测试**：看示例屏幕的灰度版本（pencil 截图时忽略颜色判断，网页用展示页的 `?gray` 模式）。只凭骨架、组件形态和层级，仍要能认出这个风格，并且和"通用后台模板/通用落地页"明显不同；同一轮多个风格时，去掉颜色后彼此也要能区分。不通过时，改前四层，不要靠加颜色补救。
+- **框架与屏幕对应**：清单是否对得上由 `build.mjs` 检查（每个框架至少一个屏幕、英文名唯一、清单与文件夹一致），`web-qa.mjs` 检查每个屏幕都有预览。这里只看骨架：逐个示例屏幕，对着它所属框架的框架图核一遍分区数量、左右顺序和宽度关系；对不上的屏幕，说明它的骨架是风格外的，按那份框架改掉，或者回去把这种框架补进清单（同时改 `frameworks/` 下的 README）。
+- **灰度区分度测试**：看示例屏幕的灰度版本（pencil 截图时忽略颜色判断，网页看 `web-qa.mjs` 截的 `build/qa/screens-*-gray.png`，或在查看页打开「灰度」）。只凭骨架、组件形态和层级，仍要能认出这个风格，并且和"通用后台模板/通用落地页"明显不同；同一轮多个风格时，去掉颜色后彼此也要能区分。不通过时，改前四层，不要靠加颜色补救。
 
 两轮修完仍未解决的问题，列给用户决定。
 
@@ -197,35 +217,35 @@ design-styles/
 
 ## 修改已存档的风格
 
-项目里有多个风格时，先确认要改哪一个（只有一个时不问），再读它风格目录下的 `style-spec.md` 和 `tokens.json`。下文的规范、tokens 和产物都指这个风格目录里的。
+项目里有多个风格时，先确认要改哪一个（只有一个时不问），再读它风格目录下的 `DESIGN.md` 和 `tokens.json`，以及要改的单元的 README。下文的规范、tokens 和产物都指这个风格目录里的。
 
 支持三种修改工作流与衍生：
 
 - **场景 A：全局 / 页面级视觉调整（Screens 先行）**：
   当用户提出宏观视觉调整要求（如"背景太深"、"线框太多"、"选中样式换掉"、"过于扁平"、"顶部增加 Logo"），或对现有视觉表现整体不满时：
-  1. **第一步（在 Screens 中调整）**：改动仅在具体屏幕实例（Pencil 的 `Screens` frame 或网页展示页的代表屏）中进行，保持业务内容与流程步骤不变，聚焦调整布局骨架、组件形态、质感、色彩方式与 tokens。
+  1. **第一步（在 Screens 中调整）**：改动仅在具体屏幕实例（Pencil 的 `Screens/<英文名>` frame 或网页的 `frameworks/<框架>/screens/<英文名>.html`）中进行，保持业务内容与流程步骤不变，聚焦调整布局骨架、组件形态、质感、色彩方式与 tokens。
   2. **第二步（停下等待确认）**：导出 Screens 的原尺寸高清截图给用户检视，对照用户的修改要求逐项说明改动点。**必须在此停下，等待用户明确表示满意后再继续下一步**。用户有微调意见时，继续在 Screens 中调整并再次导出确认。
-  3. **第三步（反哺并全量同步）**：用户满意后，以定稿的 Screens 为唯一视觉依据，提取新规则与数值写回 `style-spec.md` 和 `tokens.json`，在规范末尾「修改记录」追加记录，运行转换脚本 `node <skill-dir>/scripts/tokens-convert.mjs design-styles/<slug>`，全量同步更新 `Components`、`Flows`、`Frameworks`、`Overview` 及网页展示页等全部下游产物。
+  3. **第三步（反哺并全量同步）**：用户满意后，以定稿的 Screens 为唯一视觉依据，提取新规则与数值写回 `DESIGN.md`、受影响单元的 README 和 `tokens.json`，在 DESIGN.md「修改记录」追加记录，运行 `node <skill-dir>/scripts/build.mjs design-styles/<slug>`，全量同步更新 `Components`、`Frameworks`、`Overview`（重新执行 `build/pencil-overview.js`）及网页预览等全部下游产物。
 
 - **场景 B：具体组件专项调整（Components 先行）**：
   当用户针对具体组件提出形态调整（尤其是 **Screens 中未出现或未展示的组件**，如弹窗 Dialog、抽屉 Drawer、气泡 Popover、下拉展开态、复杂选择器等），或用户明确指示“直接改 Components / 组件库”时：
   1. **第一步（在 Components 中调整）**：直接定位到 Pencil `Components` 画布对应的分类大卡片（如 `01 / 表单与输入`、`05 / 浮层`），直接针对该组件的全部状态变体进行形态、圆角、边框、颜色调整；
   2. **第二步（停下等待确认）**：导出该组件所在卡片区域的高清截图给用户检视，说明改动点，**停下等待用户明确表示满意**；
-  3. **第三步（反哺与级联更新）**：用户满意后，提取该组件确定的规则与数值写回 `style-spec.md` 和 `tokens.json`，在规范末尾追加「修改记录」并重跑转换脚本。如果该组件在 `Screens` 或 `Flows` 中有使用实例，同步更新对应实例。
+  3. **第三步（反哺与级联更新）**：用户满意后，提取该组件确定的规则与数值写回 `components/<英文名>/README.md` 和 `tokens.json`（通用规则变了才改 DESIGN.md），在 DESIGN.md「修改记录」追加记录并重跑 `build.mjs`。如果该组件在 `Screens` 中有使用实例，同步更新对应实例。
 
 - **场景 C：纯参数定点直接修改**（无需视觉探索、改动极其明确的小修）：
   仅适用于用户明确指示修改单一具体配置且无需先看效果（例如仅将某个具体的 token 色值或间距修改为指定数值）。流程为：改规范和 tokens → 在规范末尾「修改记录」加一行 → 重跑脚本 → 在原有产物上直接修改受影响的部分。
 
-- **衍生**：按 [derive.md](references/derive.md) 做候选设计风格和选定后的处理，原有的 frame 和 `ui-guidelines.html` 里的原有内容保持不动。选定方向后，规范这样处理：
+- **衍生**：按 [derive.md](references/derive.md) 做候选设计风格和选定后的处理，原有的 frame 和原有的网页预览保持不动。选定方向后，规范这样处理：
   - **替换**：改写规范（tokens 已经按 derive.md 写回），在「推导依据」里写明来源风格和差异，在「修改记录」加一行，再按第 4～6 步更新完整设计系统。
   - **另存**：新风格按第 4～6 步生成完整设计系统，在新规范的「推导依据」里写明来源风格和差异。原风格的规范和 tokens 不变。
 
 ## 画布修改后的同步回流（`--sync`）
 
-1. **读取差异**：自动读取画布目标区域或指定 Node ID 的当前定义（涵盖颜色、字体、字号、圆角、边框、描边宽度、间距、阴影等设计变量，图标，组件变体与状态，`Frameworks` 页面框架），与当前风格目录下的 `tokens.json` 和 `style-spec.md` 进行比对，提取出新增或变动项；
+1. **读取差异**：自动读取画布目标区域或指定 Node ID 的当前定义（涵盖颜色、字体、字号、圆角、边框、描边宽度、间距、阴影等设计变量，图标，组件变体与状态，`Frameworks` 页面框架），与当前风格目录下的 `tokens.json`、`DESIGN.md` 和单元 README 进行比对，提取出新增或变动项。画布节点按节点名（英文名）对应到单元：卡槽 `<英文名>` → `components/<英文名>/README.md`，框架图 → `frameworks/`；`Icons` 内的图标节点 → `assets/icons/<文件名>.svg`；
 2. **确认差异清单**：向用户列出检测到的差异点（所属维度、涉及的组件/模块/屏幕、对应的新旧定义或数值），说明拟写入规范的内容并征询用户确认；
-3. **写回规范与重跑转换**：用户确认后，将新增或变更的 token 数值与五层规范规则更新写入 `tokens.json` 和 `style-spec.md`，并在规范末尾追加「修改记录」；
-4. **全量闭环同步**：运行转换脚本 `node <skill-dir>/scripts/tokens-convert.mjs design-styles/<slug>`，重新写入 Pencil 变量（SetVariables）并同步刷新 `build/`、`web/ui-guidelines.html` 及画布内关联区域等全部其他产物，使整套设计系统闭环对齐。
+3. **写回规范与重跑转换**：用户确认后，将新增或变更的 token 数值写入 `tokens.json`，单元的规则只写入对应单元的 README，通用规则写入 `DESIGN.md`，并在 DESIGN.md「修改记录」追加记录；
+4. **全量闭环同步**：运行 `node <skill-dir>/scripts/build.mjs design-styles/<slug>`，重新写入 Pencil 变量（SetVariables）、重新执行 `build/pencil-overview.js`，并同步刷新受影响的网页预览及画布内关联区域等全部其他产物，使整套设计系统闭环对齐。
 
 ---
 
@@ -233,7 +253,7 @@ design-styles/
 
 ## Extensions（`extensions/` 存在时生效）
 
-`extensions/` 收录了一些检查规则、调整手段和反模式检测，清单见 [EXTENSIONS.md](extensions/EXTENSIONS.md)。上面的流程、规则和风格规范仍然是主要依据。**冲突时：本技能现有规则和风格的 `style-spec.md` 优先于扩展。** 扩展不提供风格原型，做法只从 style-grammar.md 里选。
+`extensions/` 收录了一些检查规则、调整手段和反模式检测，清单见 [EXTENSIONS.md](extensions/EXTENSIONS.md)。上面的流程、规则和风格规范仍然是主要依据。**冲突时：本技能现有规则和风格的 `DESIGN.md`、单元 README 优先于扩展。** 扩展不提供风格原型，做法只从 style-grammar.md 里选。
 
 扩展文件里的规则中标了「底线」的，任何风格都不能打破；没标的，设计的风格可以有意打破。
 

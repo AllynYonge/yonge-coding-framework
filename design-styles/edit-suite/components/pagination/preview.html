@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分页 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state"><div class="pager"><button class="icon-btn" type="button" aria-label="上一页"><i data-icon="back"></i></button><span>2 / 3</span><button class="icon-btn" type="button" aria-label="下一页"><i data-icon="back" data-flip></i></button></div><small>紧凑</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">紧凑</h2>
+    <div class="states">
+      <div class="state"><div class="pager"><button class="icon-btn" type="button" aria-label="上一页"><i data-icon="back"></i></button><span>2 / 3</span><button class="icon-btn" type="button" aria-label="下一页"><i data-icon="back" data-flip></i></button></div><small>默认</small></div>
+      <div class="state"><div class="pager"><button class="icon-btn" type="button" aria-label="上一页" data-state="hover"><i data-icon="back"></i></button><span>2 / 3</span><button class="icon-btn" type="button" aria-label="下一页"><i data-icon="back" data-flip></i></button></div><small>悬停</small></div>
+      <div class="state"><div class="pager"><button class="icon-btn" type="button" aria-label="上一页" data-state="active"><i data-icon="back"></i></button><span>2 / 3</span><button class="icon-btn" type="button" aria-label="下一页"><i data-icon="back" data-flip></i></button></div><small>按下</small></div>
+      <div class="state"><div class="pager"><button class="icon-btn" type="button" aria-label="上一页" data-state="focus"><i data-icon="back"></i></button><span>2 / 3</span><button class="icon-btn" type="button" aria-label="下一页"><i data-icon="back" data-flip></i></button></div><small>聚焦</small></div>
+      <div class="state"><div class="pager"><button class="icon-btn" type="button" aria-label="上一页" disabled><i data-icon="back"></i></button><span>1 / 3</span><button class="icon-btn" type="button" aria-label="下一页"><i data-icon="back" data-flip></i></button></div><small>禁用：首页的上一页</small></div>
+      <div class="state"><div class="pager"><button class="icon-btn" type="button" aria-label="上一页"><i data-icon="back"></i></button><span>3 / 3</span><button class="icon-btn" type="button" aria-label="下一页" disabled><i data-icon="back" data-flip></i></button></div><small>禁用：末页的下一页</small></div>
+    </div>
+  </div>
+  <div class="live"><small>可操作：</small>
+    <div class="pager" data-pager><button class="icon-btn" type="button" aria-label="上一页"><i data-icon="back"></i></button><span>2 / 3</span><button class="icon-btn" type="button" aria-label="下一页"><i data-icon="back" data-flip></i></button></div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

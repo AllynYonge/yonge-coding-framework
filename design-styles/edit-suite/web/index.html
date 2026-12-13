@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设计系统</title>
+<!-- 由 build.mjs 从技能目录复制，请勿手改。用 serve.mjs 打开：node <skill-dir>/scripts/serve.mjs design-styles -->
+<link rel="stylesheet" href="_viewer/vendor/geist/400.css">
+<link rel="stylesheet" href="_viewer/vendor/geist/500.css">
+<link rel="stylesheet" href="_viewer/vendor/geist/600.css">
+<link rel="stylesheet" href="_viewer/vendor/geist-mono/400.css">
+<link rel="stylesheet" href="_viewer/vendor/geist-mono/500.css">
+<link rel="stylesheet" href="../build/tokens.css">
+<link rel="stylesheet" href="_viewer/viewer.css">
+</head>
+<body>
+<header class="v-bar">
+  <div class="v-brand"><strong id="v-title"></strong><code id="v-slug"></code></div>
+  <div class="v-tools">
+    <button type="button" class="v-sync" id="v-sync" aria-live="polite" hidden></button>
+    <div class="v-seg" id="v-theme-ctl" role="group" aria-label="模式" hidden></div>
+    <div class="v-seg" id="v-dir-ctl" role="group" aria-label="方向" hidden></div>
+    <button type="button" class="v-toggle" id="v-gray" aria-pressed="false">灰度</button>
+  </div>
+</header>
+<div class="v-body">
+  <aside class="v-side">
+    <label class="v-search"><i class="v-ic"></i><input id="v-search" type="search" placeholder="搜索单元" autocomplete="off" aria-label="搜索单元"></label>
+    <nav id="v-nav" class="v-nav" aria-label="分区"></nav>
+  </aside>
+  <main id="v-main" class="v-main" tabindex="-1"></main>
+</div>
+<script src="_viewer/offline-data.js"></script>
+<script src="_viewer/viewer.bundle.js"></script>
+</body>
+</html>

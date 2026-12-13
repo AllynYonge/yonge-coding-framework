@@ -284,7 +284,7 @@ flowchart TD
 
 | 类别 | 技能名称 | 职责与协同点 |
 | :--- | :--- | :--- |
-| **设计系统** | `design-style-generator` | 从用户对视觉感觉的描述推导出「布局骨架、组件形态、交互惯例、色彩方式、表层 Tokens」五层风格与三档自由度（`high / medium / low`），先做代表页确认，再产出唯一依据 `style-spec.md` + `tokens.json`，自动编译生成 `tailwind-theme.css`、`ui-guidelines.pen` 与 `ui-guidelines.html`；支持 `--sync` 将画布或网页改动反向回流至规范 |
+| **设计系统** | `design-style-generator` | 从用户对视觉感觉的描述推导出「布局骨架、组件形态、交互惯例、色彩方式、表层 Tokens」五层风格与三档自由度（`high / medium / low`），先做代表页确认，再产出唯一依据 `DESIGN.md` + 单元 README + `tokens.json`，由 `build.mjs` 编译生成 `tailwind-theme.css`、带版本与单元 hash 的 `index.json`，并产出 `ui-guidelines.pen` 或网页单元预览与查看页；支持 `--sync` 将画布或网页改动反向回流至规范 |
 | **知识库管理** | `project-context` | 检索与沉淀 `openspec/specs/knowledge/` 下的结构化工程知识与业务知识（`domain` 区分知识类型，支持 `pitfall / best-practice / pattern / library / technique / term / constraint / rationale` 标签过滤、自动查重、可运行脚本要求与 `supersede` 版本演进）；测试、实现、POC、需求追问与方案设计流程中产生的知识由 `project-context` 自动写入，写完告知用户 |
 | **浏览器 QA** | `qa` | 通过真实 Chrome/CDP 浏览器环境对 Web 应用执行多子代理并行交互走查、原子提交修复、测试框架引导与回归测试编写；支持 `--report-only` 纯报告模式，所有产物存于 `.qa/` |
 | **OpenSpec 基础** | `openspec-*` 系列 | 包含 `openspec-new-change`、`openspec-continue-change`、`openspec-ff-change`、`openspec-propose`、`openspec-apply-change`、`openspec-verify-change`、`openspec-bulk-archive-change`（批量归档与冲突解决）、`openspec-onboard`（交互式新手实战引导） |
@@ -299,11 +299,12 @@ flowchart TD
 ├── design-styles/                        # 项目视觉设计风格库（由 design-style-generator 维护）
 │   ├── manifest.json                     # 风格清单与当前激活风格配置 (active)
 │   └── <style-slug>/                     # 单套风格目录
-│       ├── style-spec.md / tokens.json   # 风格核心规范与 Tokens（唯一依据）
-│       ├── USAGE.md                      # 下游代理使用指南
-│       ├── build/                        # 自动编译产物 (tokens.css, tailwind-theme.css, pencil-variables.json, report.md)
-│       ├── pencil/ui-guidelines.pen      # Pencil 画布组件库与代表页
-│       └── web/ui-guidelines.html        # 网页主题展示页与代表页
+│       ├── DESIGN.md / tokens.json       # 风格入口（五层规则、单元清单、使用方法）与 Tokens（唯一依据）
+│       ├── components/ frameworks/       # 单元规则：每个组件、页面框架一个 <英文名>/README.md
+│       ├── assets/icons/                 # 规范用到的图标 SVG
+│       ├── build/                        # 自动编译产物 (tokens.css, tailwind-theme.css, pencil-variables.json, index.json, report.md)
+│       ├── pencil/ui-guidelines.pen      # Pencil 画布组件库与代表页（节点名 = 单元英文名）
+│       └── web/                          # 单元预览 <英文名>.html + 查看页 index.html（serve.mjs 打开）
 ├── poc/                                  # 技术可行性验证实验区（与正式代码完全隔离，由 pmcoder-poc 维护）
 │   ├── runner.py / index.html            # 实验执行器与本地可视化实验台
 │   └── <topic>/                          # 按主题组织的实验目录

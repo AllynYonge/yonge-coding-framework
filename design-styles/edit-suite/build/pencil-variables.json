@@ -1,5 +1,5 @@
 {
-  "_comment": "由 tokens-convert.mjs 生成。variables 直接传给 SetVariables(variables)；shadows 是 effect 数组，用于节点的 effect 属性。动效 token 不输出。",
+  "_comment": "由 build.mjs 生成。variables 直接传给 SetVariables(variables)；shadows 是 effect 数组，用于节点的 effect 属性。动效 token 不输出。",
   "themeAxis": "mode",
   "modes": [
     "dark"
@@ -233,6 +233,30 @@
     "size-icon": {
       "type": "number",
       "value": 16
+    },
+    "size-icon-sm": {
+      "type": "number",
+      "value": 12
+    },
+    "size-check": {
+      "type": "number",
+      "value": 14
+    },
+    "size-switch-width": {
+      "type": "number",
+      "value": 28
+    },
+    "size-switch-height": {
+      "type": "number",
+      "value": 16
+    },
+    "size-switch-thumb": {
+      "type": "number",
+      "value": 10
+    },
+    "size-dialog": {
+      "type": "number",
+      "value": 440
     },
     "border-width-thin": {
       "type": "number",

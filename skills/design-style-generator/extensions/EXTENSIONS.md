@@ -2,7 +2,7 @@
 
 本目录收录从 impeccable（技能版本 4.5.2，检测程序 0.1.14）迁移来的检查规则、调整手段和反模式检测。目录存在时，SKILL.md 末尾「Extensions」一节生效。
 
-冲突时以本技能现有的规则为准：SKILL.md、design-principles.md、style-grammar.md、各个风格的 `style-spec.md` 优先于本目录。本目录不提供任何风格原型，不作为挑选做法的来源；做法只从 style-grammar.md 里选。
+冲突时以本技能现有的规则为准：SKILL.md、design-principles.md、style-grammar.md、各个风格的 `DESIGN.md` 优先于本目录。本目录不提供任何风格原型，不作为挑选做法的来源；做法只从 style-grammar.md 里选。
 
 ## 能力清单
 
@@ -21,7 +21,7 @@
 | `references/surfaces/persuade.md` | 落地页/营销、作品集/展示 | 同上 |
 | `references/surfaces/read.md` | 文档与帮助中心 | 同上 |
 | `references/surfaces/mobile.md` | 移动端（按三类分级） | 同上 |
-| `scripts/style-detect.mjs` | 反模式检测、色觉模拟截图、眯眼测试截图 | 网页代表页和展示页的产物检查 |
+| `scripts/style-detect.mjs` | 反模式检测、色觉模拟截图、眯眼测试截图 | 网页 Screens 预览的产物检查 |
 | `vendor/impeccable/scripts/` | 检测程序（启动器 + darwin-arm64 程序） | 只被 style-detect.mjs 调用 |
 
 幻灯片没有对应的界面类型文件。

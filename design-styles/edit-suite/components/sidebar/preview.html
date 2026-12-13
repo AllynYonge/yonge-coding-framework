@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>侧边栏 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state w-row"><div class="stack on-surface">
+        <button class="slot-row" type="button"><span class="grip"><i data-icon="grip"></i></span><span class="idx">01</span><span class="text"><span class="name truncate">开场 · 城市天际线</span><span class="meta"><span>2 个片段</span></span></span><span class="dur">00:20.4</span></button>
+        <button class="slot-row" type="button"><span class="grip"><i data-icon="grip"></i></span><span class="idx">02</span><span class="text"><span class="name truncate">出发</span><span class="meta"><span>3 个片段</span></span></span><span class="dur">00:14.1</span></button>
+      </div><small>常驻</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">常驻：行的状态</h2>
+    <div class="states on-surface">
+      <div class="state w-row"><button class="slot-row" type="button"><span class="grip"><i data-icon="grip"></i></span><span class="idx">01</span><span class="text"><span class="name truncate">开场 · 城市天际线</span><span class="meta"><span>2 个片段</span></span></span><span class="dur">00:20.4</span></button><small>默认</small></div>
+      <div class="state w-row"><button class="slot-row" type="button" data-state="hover"><span class="grip"><i data-icon="grip"></i></span><span class="idx">02</span><span class="text"><span class="name truncate">出发</span><span class="meta"><span>3 个片段</span></span></span><span class="dur">00:14.1</span></button><small>悬停</small></div>
+      <div class="state w-row"><button class="slot-row" type="button" data-state="active"><span class="grip"><i data-icon="grip"></i></span><span class="idx">04</span><span class="text"><span class="name truncate">坡道冲刺</span><span class="meta"><span>2 个片段</span></span></span><span class="dur">00:13.2</span></button><small>按下</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">常驻：行的状态 · 其余状态</h2>
+    <div class="states on-surface">
+      <div class="state w-row"><button class="slot-row" type="button" aria-current="true"><span class="grip"><i data-icon="grip"></i></span><span class="idx">03</span><span class="text"><span class="name truncate">河岸段</span><span class="meta"><span>4 个片段</span><span class="bad"><i data-icon="bad"></i>1 个失效</span></span></span><span class="dur">00:30.4</span></button><small>选中（带失效标记）</small></div>
+      <div class="state w-row"><button class="slot-row" type="button" data-state="focus"><span class="grip"><i data-icon="grip"></i></span><span class="idx">05</span><span class="text"><span class="name truncate">转场备用</span><span class="meta"><span>空 · 还没有片段</span></span></span><span class="dur">00:00.0</span></button><small>聚焦</small></div>
+      <div class="state w-row"><div class="slot-item drop-before"><button class="slot-row" type="button"><span class="grip"><i data-icon="grip"></i></span><span class="idx">06</span><span class="text"><span class="name truncate">结尾 · 配速回顾</span><span class="meta"><span>2 个片段</span></span></span><span class="dur">00:16.4</span></button></div><small>拖拽中：目标行上方的插入线</small></div>
+      <div class="state w-row"><button class="slot-row" type="button" disabled><span class="grip"><i data-icon="grip"></i></span><span class="idx">06</span><span class="text"><span class="name truncate">结尾 · 配速回顾</span><span class="meta"><span>2 个片段</span></span></span><span class="dur">00:16.4</span></button><small>禁用：渲染中锁定</small></div>
+      <div class="state w-row"><button class="slot-row" type="button"><span class="grip"><i data-icon="grip"></i></span><span class="idx">07</span><span class="text"><span class="name truncate">备用镜头</span><span class="meta"><span>1 个片段</span><span class="bad"><i data-icon="bad"></i>全部失效</span></span></span><span class="dur">00:11.2</span></button><small>全部失效</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">常驻：行操作（悬停或聚焦时出现）</h2>
+    <div class="states on-surface">
+      <div class="state w-row"><div class="slot-item" data-state="hover"><button class="slot-row" type="button"><span class="grip"><i data-icon="grip"></i></span><span class="idx">02</span><span class="text"><span class="name truncate">出发</span><span class="meta"><span>3 个片段</span></span></span><span class="dur">00:14.1</span></button><span class="slot-actions"><button class="icon-btn" type="button" aria-label="上移卡槽「出发」"><i data-icon="up"></i></button><button class="icon-btn" type="button" aria-label="下移卡槽「出发」"><i data-icon="down"></i></button><button class="icon-btn" type="button" aria-label="删除卡槽「出发」"><i data-icon="trash"></i></button></span></div><small>行操作</small></div>
+    </div>
+  </div>
+  <div class="live"><small>可操作：点选一行，悬停出现行操作，按 Alt + ↑ / ↓ 调整顺序</small>
+    <nav class="pane w-row" aria-label="卡槽">
+      <div class="pane-head"><span class="caps">卡槽</span><span class="mono muted">3</span></div>
+      <div class="pane-body">
+        <ol class="slot-list" data-select-group=".slot-row">
+          <li class="slot-item"><button class="slot-row" type="button" aria-current="false"><span class="grip" aria-hidden="true"><i data-icon="grip"></i></span><span class="idx">01</span><span class="text"><span class="name truncate">开场 · 城市天际线</span><span class="meta"><span>2 个片段</span></span></span><span class="dur">00:20.4</span></button><span class="slot-actions"><button class="icon-btn" type="button" aria-label="上移卡槽「开场 · 城市天际线」" disabled><i data-icon="up"></i></button><button class="icon-btn" type="button" aria-label="下移卡槽「开场 · 城市天际线」"><i data-icon="down"></i></button><button class="icon-btn" type="button" aria-label="删除卡槽「开场 · 城市天际线」"><i data-icon="trash"></i></button></span></li>
+          <li class="slot-item"><button class="slot-row" type="button" aria-current="true"><span class="grip" aria-hidden="true"><i data-icon="grip"></i></span><span class="idx">02</span><span class="text"><span class="name truncate">河岸段</span><span class="meta"><span>4 个片段</span><span class="bad"><i data-icon="bad"></i>1 个失效</span></span></span><span class="dur">00:30.4</span></button><span class="slot-actions"><button class="icon-btn" type="button" aria-label="上移卡槽「河岸段」"><i data-icon="up"></i></button><button class="icon-btn" type="button" aria-label="下移卡槽「河岸段」"><i data-icon="down"></i></button><button class="icon-btn" type="button" aria-label="删除卡槽「河岸段」"><i data-icon="trash"></i></button></span></li>
+          <li class="slot-item"><button class="slot-row" type="button" aria-current="false"><span class="grip" aria-hidden="true"><i data-icon="grip"></i></span><span class="idx">03</span><span class="text"><span class="name truncate">转场备用</span><span class="meta"><span>空 · 还没有片段</span></span></span><span class="dur">00:00.0</span></button><span class="slot-actions"><button class="icon-btn" type="button" aria-label="上移卡槽「转场备用」"><i data-icon="up"></i></button><button class="icon-btn" type="button" aria-label="下移卡槽「转场备用」" disabled><i data-icon="down"></i></button><button class="icon-btn" type="button" aria-label="删除卡槽「转场备用」"><i data-icon="trash"></i></button></span></li>
+        </ol>
+        <div class="slot-sum"><span>总时长</span><span class="mono">00:00:51</span></div>
+      </div>
+      <div class="pane-foot"><button class="btn btn-secondary btn-block" type="button"><i data-icon="plus"></i>添加卡槽</button></div>
+    </nav>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

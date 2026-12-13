@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>单选组 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state"><div class="seg-ctl" role="radiogroup" aria-label="码率（默认与选中）"><button type="button" role="radio" aria-checked="false">4000k</button><button type="button" role="radio" aria-checked="true">8000k</button><button type="button" role="radio" aria-checked="false">12000k</button></div><small>分段式</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">分段式 · 其余状态</h2>
+    <div class="states">
+      <div class="state"><div class="seg-ctl" role="radiogroup" aria-label="码率（悬停）"><button type="button" role="radio" aria-checked="false" data-state="hover">4000k</button><button type="button" role="radio" aria-checked="true">8000k</button><button type="button" role="radio" aria-checked="false">12000k</button></div><small>悬停（左段）</small></div>
+      <div class="state"><div class="seg-ctl" role="radiogroup" aria-label="码率（按下）"><button type="button" role="radio" aria-checked="false" data-state="active">4000k</button><button type="button" role="radio" aria-checked="true">8000k</button><button type="button" role="radio" aria-checked="false">12000k</button></div><small>按下（左段）</small></div>
+      <div class="state"><div class="seg-ctl" role="radiogroup" aria-label="码率（聚焦）"><button type="button" role="radio" aria-checked="false">4000k</button><button type="button" role="radio" aria-checked="true" data-state="focus">8000k</button><button type="button" role="radio" aria-checked="false">12000k</button></div><small>聚焦（中间段）</small></div>
+      <div class="state"><div class="seg-ctl" role="radiogroup" aria-label="码率（禁用）"><button type="button" role="radio" aria-checked="false" disabled>4000k</button><button type="button" role="radio" aria-checked="true" disabled>8000k</button><button type="button" role="radio" aria-checked="false" disabled>12000k</button></div><small>禁用</small></div>
+    </div>
+  </div>
+
+  <div class="live"><small>可操作：点任一段</small>
+    <div class="seg-ctl" role="radiogroup" aria-label="码率"><button type="button" role="radio" aria-checked="false">4000k</button><button type="button" role="radio" aria-checked="true">8000k</button><button type="button" role="radio" aria-checked="false">12000k</button></div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

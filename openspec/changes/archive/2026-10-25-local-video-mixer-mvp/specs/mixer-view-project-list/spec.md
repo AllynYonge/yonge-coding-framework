@@ -9,7 +9,7 @@
 | PAGE-001 | 工程列表页 | 页面 | 应用启动后默认进入，路由 `/`；用户在工程编辑页点击「全部工程」返回 | 用户打开工程（E-CARD-01）或新建工程成功（E-NPD-02）后跳转到工程编辑页 |
 | PAGE-001-001 | 删除工程确认弹窗 | 弹窗 | 用户点击工程块的删除按钮（E-CARD-02） | 用户取消（E-DCM-01），或确认删除结束（E-DCM-02） |
 
-**上游依据：** `proposal.md` CAP-1「管理卡槽工程」；服务规范 `mixer-service-project` 的 SVC-001「工程管理」、`mixer-service-export` 的 SVC-006「状态变化通知」；风格规范 `design-styles/edit-suite/style-spec.md` 第 1 章「网格货架」页面框架。
+**上游依据：** `proposal.md` CAP-1「管理卡槽工程」；服务规范 `mixer-service-project` 的 SVC-001「工程管理」、`mixer-service-export` 的 SVC-006「状态变化通知」；风格规范 `design-styles/edit-suite/DESIGN.md` 第 1 章「网格货架」页面框架。
 
 ## 2. 页面数据需求
 

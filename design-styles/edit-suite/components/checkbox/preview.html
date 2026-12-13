@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复选框 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state"><label class="check"><input type="checkbox"><span class="box"><i data-icon="ok"></i></span>导出后打开所在文件夹</label><small>单个</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">单个</h2>
+    <div class="states">
+      <div class="state"><label class="check"><input type="checkbox"><span class="box"><i data-icon="ok"></i></span>导出后打开所在文件夹</label><small>默认</small></div>
+      <div class="state"><label class="check" data-state="hover"><input type="checkbox"><span class="box"><i data-icon="ok"></i></span>导出后打开所在文件夹</label><small>悬停</small></div>
+      <div class="state"><label class="check"><input type="checkbox" checked><span class="box"><i data-icon="ok"></i></span>导出后打开所在文件夹</label><small>选中</small></div>
+      <div class="state"><label class="check" data-state="focus"><input type="checkbox"><span class="box"><i data-icon="ok"></i></span>导出后打开所在文件夹</label><small>聚焦</small></div>
+      <div class="state"><label class="check"><input type="checkbox" disabled><span class="box"><i data-icon="ok"></i></span>导出后打开所在文件夹</label><small>禁用</small></div>
+    </div>
+  </div>
+
+  <div class="live"><small>可操作：</small>
+    <label class="check"><input type="checkbox"><span class="box"><i data-icon="ok"></i></span>导出后打开所在文件夹</label>
+    <label class="check"><input type="checkbox" checked><span class="box"><i data-icon="ok"></i></span>导出完成后提示</label>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # 动效
 
-来源：impeccable 的 animate、delight、quieter（动效部分）。动效的时长和缓动写在 tokens 的 `motion` 里，用法写在规范第 3 节「动效语言」。
+来源：impeccable 的 animate、delight、quieter（动效部分）。动效的时长和缓动写在 tokens 的 `motion` 里，用法写在规范「交互惯例」的「动效语言」。
 
 ## 设计规范
 

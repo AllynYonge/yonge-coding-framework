@@ -1,11 +1,11 @@
 # tokens 校验报告：剪辑台
 
-- 风格目录：`design-styles/edit-suite`
+- 风格目录：`.`
 - 模式：dark（默认 dark）
 - 风格自由度：低
 - primitive token 数：18
-- semantic token 数：61
-- CSS 变量数（每种模式）：79
+- semantic token 数：67
+- CSS 变量数（每种模式）：85
 
 ## 导出覆盖
 
@@ -83,6 +83,12 @@
 | semantic.size.inspector | --ds-size-inspector | --spacing-size-inspector |
 | semantic.size.ruler | --ds-size-ruler | --spacing-size-ruler |
 | semantic.size.icon | --ds-size-icon | --spacing-size-icon |
+| semantic.size.icon-sm | --ds-size-icon-sm | --spacing-size-icon-sm |
+| semantic.size.check | --ds-size-check | --spacing-size-check |
+| semantic.size.switch-width | --ds-size-switch-width | --spacing-size-switch-width |
+| semantic.size.switch-height | --ds-size-switch-height | --spacing-size-switch-height |
+| semantic.size.switch-thumb | --ds-size-switch-thumb | --spacing-size-switch-thumb |
+| semantic.size.dialog | --ds-size-dialog | --spacing-size-dialog |
 | semantic.border-width.thin | --ds-border-width-thin | border-thin |
 | semantic.border-width.thick | --ds-border-width-thick | border-thick |
 | semantic.shadow.sm | --ds-shadow-sm | --shadow-sm |
@@ -90,6 +96,10 @@
 | semantic.motion.duration.fast | --ds-motion-duration-fast | duration-fast |
 | semantic.motion.duration.normal | --ds-motion-duration-normal | duration-normal |
 | semantic.motion.ease.standard | --ds-motion-ease-standard | --ease-standard |
+
+## 单元
+
+- 组件 23 · 框架 2（屏幕 2）
 
 ## 错误（0）
 
@@ -134,6 +144,10 @@
 - `build/tokens.css`
 - `build/tailwind-theme.css`
 - `build/pencil-variables.json`
+- `web/index.html`
+- `web/_viewer/`
+- `build/pencil-overview.js`
+- `build/index.json`
 
 ## pencil 使用提示
 
@@ -147,3 +161,9 @@
 - `size-inspector` = 328
 - `size-ruler` = 40
 - `size-icon` = 16
+- `size-icon-sm` = 12
+- `size-check` = 14
+- `size-switch-width` = 28
+- `size-switch-height` = 16
+- `size-switch-thumb` = 10
+- `size-dialog` = 440

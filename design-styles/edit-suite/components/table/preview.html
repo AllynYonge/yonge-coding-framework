@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>表格 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group w-full" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="state w-full">
+      <table class="clips">
+        <colgroup><col style="width:56px"><col><col style="width:112px"><col style="width:88px"></colgroup>
+        <thead><tr><th class="caps">#</th><th class="caps">文件</th><th class="caps">分辨率</th><th class="caps">时长</th></tr></thead>
+        <tbody>
+          <tr><td class="num">01</td><td><span class="file"><i data-icon="film"></i><span class="fname truncate">GX010235.MP4</span></span></td><td class="res">2704×1520</td><td class="dur">00:09.6</td></tr>
+          <tr><td class="num">02</td><td><span class="file"><i data-icon="film"></i><span class="fname truncate">IMG_4480.MOV</span></span></td><td class="res">1920×1080</td><td class="dur">00:04.2</td></tr>
+        </tbody>
+      </table>
+      <small>静态表格</small>
+    </div>
+  </div>
+  <div class="pv-group w-full">
+    <h2 class="caps pv-title">静态表格</h2>
+    <table class="clips">
+      <colgroup><col style="width:56px"><col><col style="width:30%"><col style="width:112px"><col style="width:88px"><col style="width:300px"></colgroup>
+      <thead><tr><th class="caps">#</th><th class="caps">文件</th><th class="caps">位置</th><th class="caps">分辨率</th><th class="caps">时长</th><th class="caps">操作</th></tr></thead>
+      <tbody>
+        <tr><td class="num">01</td><td><span class="file"><i data-icon="film"></i><span class="fname truncate">GX010235.MP4</span></span></td><td class="muted truncate">/Users/linzhou/Movies/夜跑素材/运动相机</td><td class="res">2704×1520</td><td class="dur">00:09.6</td><td><div class="ops"><span class="row-tools"><button class="icon-btn" type="button" aria-label="上移" disabled><i data-icon="up"></i></button><button class="icon-btn" type="button" aria-label="下移"><i data-icon="down"></i></button><button class="icon-btn" type="button" aria-label="移除"><i data-icon="trash"></i></button></span></div></td></tr>
+        <tr><td class="num">02</td><td><span class="file"><i data-icon="film"></i><span class="fname truncate">城市延时_外滩_日落转夜景_最终调色版本_v3_导出给剪辑用.mov</span></span></td><td class="muted truncate">/Users/linzhou/Movies/夜跑素材/延时/调色完成/2026-04-12 外滩机位 B</td><td class="res">3840×2160</td><td class="dur">00:12.0</td><td><div class="ops"><span class="row-tools"><button class="icon-btn" type="button" aria-label="上移"><i data-icon="up"></i></button><button class="icon-btn" type="button" aria-label="下移"><i data-icon="down"></i></button><button class="icon-btn" type="button" aria-label="移除"><i data-icon="trash"></i></button></span></div></td></tr>
+        <tr data-bad="true"><td class="num">03</td><td><span class="file"><i data-icon="bad"></i><span class="fname truncate">DJI_20260412_200410_0057.MP4</span></span></td><td class="muted truncate">/Users/linzhou/Movies/夜跑素材/航拍</td><td class="res">—</td><td class="dur">00:11.2</td><td><div class="ops"><span class="problem"><i data-icon="bad"></i>文件已移动或删除</span><button class="link" type="button">重新定位…</button><span class="row-tools"><button class="icon-btn" type="button" aria-label="上移"><i data-icon="up"></i></button><button class="icon-btn" type="button" aria-label="下移"><i data-icon="down"></i></button><button class="icon-btn" type="button" aria-label="移除"><i data-icon="trash"></i></button></span></div></td></tr>
+      </tbody>
+    </table>
+    <small class="muted">第 1 行为默认，第 2 行悬停或聚焦可见行操作，第 3 行为出错行。</small>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

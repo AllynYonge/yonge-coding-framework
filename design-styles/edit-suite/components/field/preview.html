@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字段校核提示 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state field w-field"><label for="fc1">工程名称</label><input id="fc1" value="城市夜跑 Vlog · 第 3 期"><small>标签</small></div>
+      <div class="state field w-field"><label for="fc2">工程名称</label><input id="fc2" value="" placeholder="输入工程名称" aria-invalid="true" aria-describedby="fc2e"><span class="err" id="fc2e"><i data-icon="bad"></i>工程名称不能为空</span><small>出错文字</small></div>
+      <div class="state w-card"><div class="field-row w-full"><div class="field"><label for="fc3">分辨率</label><select id="fc3"><option>1920×1080</option><option>1280×720</option></select></div><div class="field"><label for="fc4">码率</label><select id="fc4"><option>8000k</option><option>12000k</option></select></div></div><small>并排两列</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">标签</h2>
+    <div class="states">
+      <div class="state field w-field"><label for="f1">工程名称</label><input id="f1" value="城市夜跑 Vlog · 第 3 期"><small>默认</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">出错文字</h2>
+    <div class="states">
+      <div class="state field w-field"><label for="f2">工程名称</label><input id="f2" value="" placeholder="输入工程名称" aria-invalid="true" aria-describedby="f2e"><span class="err" id="f2e"><i data-icon="bad"></i>工程名称不能为空</span><small>出错：为空</small></div>
+      <div class="state field w-field"><label for="f3">工程名称</label><input id="f3" value="城市夜跑 Vlog · 第 2 期" aria-invalid="true" aria-describedby="f3e"><span class="err" id="f3e"><i data-icon="bad"></i>已有同名工程，请换一个名称</span><small>出错：重名</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">并排两列</h2>
+    <div class="field-row w-card">
+      <div class="field"><label for="f4">分辨率</label><select id="f4"><option>1920×1080</option><option>1280×720</option></select></div>
+      <div class="field"><label for="f5">码率</label><select id="f5"><option>8000k</option><option>12000k</option></select></div>
+    </div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

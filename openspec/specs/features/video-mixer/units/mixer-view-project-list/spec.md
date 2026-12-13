@@ -10,7 +10,7 @@
 | PAGE-001-001 | 删除工程确认弹窗 | 弹窗 | 用户点击工程块的删除按钮（E-CARD-02） | 用户取消（E-DCM-01），或确认删除结束（E-DCM-02） |
 | PAGE-001-002 | 重命名工程弹窗 | 弹窗 | 用户点击工程块的重命名按钮（E-CARD-03） | 用户取消（E-RPM-02），或确认重命名结束（E-RPM-03） |
 
-**上游依据：** `proposal.md` 的 [`local-video-mixer-mvp:CAP-1`](../../../../../changes/archive/2026-10-25-local-video-mixer-mvp/proposal.md#cap-1管理卡槽工程)「管理卡槽工程」、[`project-rename-copy:CAP-1`](../../../../../changes/archive/2026-10-25-project-rename-copy/proposal.md#cap-1重命名工程)「重命名工程」、[`project-rename-copy:CAP-2`](../../../../../changes/archive/2026-10-25-project-rename-copy/proposal.md#cap-2复制工程)「复制工程」；服务规范 `mixer-service-project` 的 SVC-001「工程管理」、SVC-008「重命名工程」、SVC-009「复制工程」，`mixer-service-export` 的 SVC-006「状态变化通知」；风格规范 `design-styles/edit-suite/style-spec.md` 第 1 章「网格货架」页面框架。
+**上游依据：** `proposal.md` 的 [`local-video-mixer-mvp:CAP-1`](../../../../../changes/archive/2026-10-25-local-video-mixer-mvp/proposal.md#cap-1管理卡槽工程)「管理卡槽工程」、[`project-rename-copy:CAP-1`](../../../../../changes/archive/2026-10-25-project-rename-copy/proposal.md#cap-1重命名工程)「重命名工程」、[`project-rename-copy:CAP-2`](../../../../../changes/archive/2026-10-25-project-rename-copy/proposal.md#cap-2复制工程)「复制工程」；服务规范 `mixer-service-project` 的 SVC-001「工程管理」、SVC-008「重命名工程」、SVC-009「复制工程」，`mixer-service-export` 的 SVC-006「状态变化通知」；风格规范 `design-styles/edit-suite/DESIGN.md` 第 1 章「网格货架」页面框架。
 
 ## 2. 页面数据需求
 

@@ -4,7 +4,12 @@
     {
       "slug": "edit-suite",
       "name": "剪辑台",
-      "usage": "design-styles/edit-suite/USAGE.md"
+      "usage": "design-styles/edit-suite/DESIGN.md"
+    },
+    {
+      "slug": "deepseek-harness",
+      "name": "DeepSeek Harness",
+      "usage": "design-styles/deepseek-harness/DESIGN.md"
     }
   ]
 }

@@ -1,4 +1,4 @@
-/* 由 tokens-convert.mjs 根据 tokens.json 生成，请勿手改。修改请改 tokens.json 后重新运行。 */
+/* 由 build.mjs 根据 tokens.json 生成，请勿手改。修改请改 tokens.json 后重新运行。变量后的注释是它的用途。 */
 
 :root, [data-theme="dark"] {
   color-scheme: dark;
@@ -20,65 +20,71 @@
   --ds-primitive-color-red-400: #E7766B;
   --ds-primitive-color-red-900: #3A1F1D;
   --ds-primitive-color-steel-400: #86A8D2;
-  --ds-color-bg: #141518;
-  --ds-color-surface: #1A1C20;
-  --ds-color-surface-alt: #212328;
-  --ds-color-surface-hover: #292C32;
-  --ds-color-surface-sunken: #0F1012;
-  --ds-color-segment: #292C32;
-  --ds-color-segment-alt: #31353C;
-  --ds-color-text: #E6E8EB;
-  --ds-color-text-muted: #A3A9B2;
-  --ds-color-text-on-accent: #1C1306;
-  --ds-color-border: #292C32;
-  --ds-color-border-strong: #6E757F;
-  --ds-color-accent: #E2A03F;
-  --ds-color-accent-hover: #EDB55F;
-  --ds-color-focus-ring: #EDB55F;
-  --ds-color-success: #6DBE8A;
-  --ds-color-warning: #CFC16A;
-  --ds-color-danger: #E7766B;
-  --ds-color-danger-soft: #3A1F1D;
-  --ds-color-info: #86A8D2;
-  --ds-color-scrim: #0F1012B3;
-  --ds-font-heading: "IBM Plex Sans", "Noto Sans SC", sans-serif;
-  --ds-font-body: "IBM Plex Sans", "Noto Sans SC", sans-serif;
-  --ds-font-mono: "JetBrains Mono", "Noto Sans SC", monospace;
-  --ds-font-size-xs: 11px;
-  --ds-font-size-sm: 12px;
-  --ds-font-size-md: 13px;
-  --ds-font-size-lg: 15px;
-  --ds-font-size-xl: 17px;
-  --ds-font-size-2xl: 20px;
-  --ds-font-weight-regular: 400;
-  --ds-font-weight-medium: 500;
-  --ds-font-weight-bold: 600;
-  --ds-line-height-tight: 1.25;
-  --ds-line-height-body: 1.5;
-  --ds-letter-spacing-caps: 0.6px;
-  --ds-radius-sm: 2px;
-  --ds-radius-md: 4px;
-  --ds-radius-lg: 6px;
-  --ds-space-1: 4px;
-  --ds-space-2: 8px;
-  --ds-space-3: 12px;
-  --ds-space-4: 16px;
-  --ds-space-5: 20px;
-  --ds-space-6: 24px;
-  --ds-space-8: 32px;
-  --ds-size-row: 32px;
-  --ds-size-control: 28px;
-  --ds-size-topbar: 44px;
-  --ds-size-statusbar: 26px;
-  --ds-size-sidebar: 288px;
-  --ds-size-inspector: 328px;
-  --ds-size-ruler: 40px;
-  --ds-size-icon: 16px;
-  --ds-border-width-thin: 1px;
-  --ds-border-width-thick: 2px;
-  --ds-shadow-sm: none;
-  --ds-shadow-md: 0px 8px 24px 0px #00000099;
-  --ds-motion-duration-fast: 90ms;
-  --ds-motion-duration-normal: 120ms;
-  --ds-motion-ease-standard: cubic-bezier(0, 0, 1, 1);
+  --ds-color-bg: #141518; /* 应用窗口底色、主工作区底色 */
+  --ds-color-surface: #1A1C20; /* 顶栏、侧边栏、检查器、状态栏等窗格面，卡片底色 */
+  --ds-color-surface-alt: #212328; /* 选中行、次要按钮、只读值、弹窗、提示条底色 */
+  --ds-color-surface-hover: #292C32; /* 所有可交互元素的悬停底色 */
+  --ds-color-surface-sunken: #0F1012; /* 窗格之间的缝、输入框底色、进度条轨道、键帽底色 */
+  --ds-color-segment: #292C32; /* 时长标尺与片段比例条的色块（奇数位），也是按下态底色 */
+  --ds-color-segment-alt: #31353C; /* 时长标尺与片段比例条的交替色块（偶数位） */
+  --ds-color-text: #E6E8EB; /* 正文、名称、数值；配 font-weight-regular 与 line-height-body */
+  --ds-color-text-muted: #A3A9B2; /* 元信息、标签、表头、路径等次要文字 */
+  --ds-color-text-on-accent: #1C1306; /* 放在强调色或危险色实心底上的文字与图标 */
+  --ds-color-border: #292C32; /* 窗格内分组细线、输入框与次要按钮描边 */
+  --ds-color-border-strong: #6E757F; /* 虚线占位框、刻度线、复选框与开关边框、禁用文字 */
+  --ds-color-accent: #E2A03F; /* 唯一主操作底色、当前选中标记、文字链接、进度填充 */
+  --ds-color-accent-hover: #EDB55F; /* 主操作与文字链接的悬停色 */
+  --ds-color-focus-ring: #EDB55F; /* 键盘聚焦描边 */
+  --ds-color-success: #6DBE8A; /* 成功状态的图标与文字，必须配图标或文字 */
+  --ds-color-warning: #CFC16A; /* 警告状态，本风格约定用于空卡槽，必须配图标或文字 */
+  --ds-color-danger: #E7766B; /* 失败与失效状态、危险操作实心底色，必须配图标或文字 */
+  --ds-color-danger-soft: #3A1F1D; /* 需要整块标出的失败区域底色 */
+  --ds-color-info: #86A8D2; /* 信息级提示条的竖线与图标 */
+  --ds-color-scrim: #0F1012B3; /* 弹窗背后的遮罩 */
+  --ds-font-heading: "IBM Plex Sans", "Noto Sans SC", sans-serif; /* 工程名、卡槽名、窗格内标题；配 font-weight-bold 与 line-height-tight */
+  --ds-font-body: "IBM Plex Sans", "Noto Sans SC", sans-serif; /* 正文与控件文字 */
+  --ds-font-mono: "JetBrains Mono", "Noto Sans SC", monospace; /* 时长、时码、分辨率、码率、序号、路径值、键帽，开启等宽数字 */
+  --ds-font-size-xs: 11px; /* 标签、表头、键帽、元信息中的小字 */
+  --ds-font-size-sm: 12px; /* 元信息、状态栏、文字链接、状态标记 */
+  --ds-font-size-md: 13px; /* 正文与控件文字；配 line-height-body */
+  --ds-font-size-lg: 15px; /* 工程名、窗格内标题、总时长；配 font-weight-bold */
+  --ds-font-size-xl: 17px; /* 当前卡槽名称、进度百分比；配 line-height-tight */
+  --ds-font-size-2xl: 20px; /* 只用于展示页的区块标题 */
+  --ds-font-weight-regular: 400; /* 正文 */
+  --ds-font-weight-medium: 500; /* 按钮、表头、卡槽名、标签页 */
+  --ds-font-weight-bold: 600; /* 标题、主要按钮、卡片标题 */
+  --ds-line-height-tight: 1.25; /* 标题与单行大字 */
+  --ds-line-height-body: 1.5; /* 多行正文与多行输入 */
+  --ds-letter-spacing-caps: 0.6px; /* 表头与窗格标题的大写标签；配 font-size-xs、font-weight-medium */
+  --ds-radius-sm: 2px; /* 控件、片段色块、比例条、卡片 */
+  --ds-radius-md: 4px; /* 下拉面板、虚线占位框、开关轨道 */
+  --ds-radius-lg: 6px; /* 弹窗 */
+  --ds-space-1: 4px; /* 图标与文字的紧邻间距、进度条高度、卡片之间的缝 */
+  --ds-space-2: 8px; /* 成组控件之间、控件内小间距、比例条高度 */
+  --ds-space-3: 12px; /* 窗格内左右边距、顶栏元素间距、表单字段间距 */
+  --ds-space-4: 16px; /* 工作区左右边距、分组之间 */
+  --ds-space-5: 20px; /* 弹窗内边距 */
+  --ds-space-6: 24px; /* 空状态内边距、分区之间 */
+  --ds-space-8: 32px; /* 展示页边距、片段色块最小宽度 */
+  --ds-size-row: 32px; /* 列表行、表格行、表头、窗格头、标签页的高度 */
+  --ds-size-control: 28px; /* 按钮、输入框、图标按钮、分段单选的高度 */
+  --ds-size-topbar: 44px; /* 全局顶栏高度 */
+  --ds-size-statusbar: 26px; /* 底部状态栏高度 */
+  --ds-size-sidebar: 288px; /* 对象列表窗格宽度 */
+  --ds-size-inspector: 328px; /* 属性与操作检查器宽度 */
+  --ds-size-ruler: 40px; /* 时长标尺色块轨道的高度 */
+  --ds-size-icon: 16px; /* 图标的标准视框 */
+  --ds-size-icon-sm: 12px; /* 状态栏消息、列表元信息、复选框对勾里的小图标 */
+  --ds-size-check: 14px; /* 复选框方框的边长 */
+  --ds-size-switch-width: 28px; /* 开关轨道宽度 */
+  --ds-size-switch-height: 16px; /* 开关轨道高度 */
+  --ds-size-switch-thumb: 10px; /* 开关滑块边长 */
+  --ds-size-dialog: 440px; /* 弹窗宽度 */
+  --ds-border-width-thin: 1px; /* 窗格之间的缝、分隔线、输入框描边 */
+  --ds-border-width-thick: 2px; /* 选中竖线与底线、聚焦描边、拖拽插入线、失效标线 */
+  --ds-shadow-sm: none; /* 窗格、卡片、按钮等所有平面元素（不加阴影） */
+  --ds-shadow-md: 0px 8px 24px 0px #00000099; /* 弹窗与下拉面板 */
+  --ds-motion-duration-fast: 90ms; /* 悬停、按下、选中等颜色与底色变化 */
+  --ds-motion-duration-normal: 120ms; /* 进度条宽度变化 */
+  --ds-motion-ease-standard: cubic-bezier(0, 0, 1, 1); /* 全部过渡（线性） */
 }

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多窗格并列工作台 · 页面框架</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="frame-scroll" style="width:100%"><div class="fw" aria-hidden="true">
+    <div class="z" style="height:56px">[ 全局顶栏 ]</div>
+    <div class="fw-row" style="grid-template-columns:var(--ds-size-sidebar) minmax(0,1fr) var(--ds-size-inspector);height:520px">
+      <div class="z">[ 对象列表窗格 ]</div>
+      <div class="fw-row" style="grid-template-rows:96px minmax(0,1fr)"><div class="z alt key">[ 时长标尺 · 结构总览 ]</div><div class="z">[ 核心内容工作区 ]</div></div>
+      <div class="z alt">[ 属性与操作检查器 ]</div>
+    </div>
+    <div class="z" style="height:40px">[ 底部状态栏 ]</div>
+  </div></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>片段比例条 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state w-card"><div class="clipbar w-full" aria-hidden="true"><span style="flex:84 1 0"></span><span style="flex:120 1 0"></span></div><small>卡槽明细内</small></div>
+      <div class="state w-card"><div class="w-full on-surface"><div class="card static"><span class="c-title">城市夜跑 Vlog · 第 2 期</span><span class="minibar" aria-hidden="true"><span style="flex:18 1 0"></span><span style="flex:22 1 0"></span><span style="flex:12 1 0"></span></span><span class="c-meta"><span>3 个卡槽</span><span class="mono">00:00:52</span></span></div></div><small>工程块内</small></div>
+    </div>
+  </div>
+  <div class="pv-group w-card">
+    <h2 class="caps pv-title">卡槽明细内：全部有效</h2>
+    <div class="stack"><div class="clipbar" aria-hidden="true"><span style="flex:84 1 0"></span><span style="flex:120 1 0"></span></div></div>
+  </div>
+  <div class="pv-group w-card">
+    <h2 class="caps pv-title">卡槽明细内：含失效段</h2>
+    <div class="stack"><div class="clipbar" aria-hidden="true"><span style="flex:96 1 0"></span><span style="flex:112 1 0" data-bad="true"></span><span style="flex:54 1 0"></span><span style="flex:42 1 0"></span></div></div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">工程块内：含失效段与空卡槽</h2>
+    <div class="w-card on-surface">
+      <div class="card static"><span class="c-title">城市夜跑 Vlog · 第 3 期</span><span class="minibar" aria-hidden="true"><span style="flex:20 1 0"></span><span style="flex:14 1 0"></span><span style="flex:30 1 0" data-bad="true"></span><span style="flex:13 1 0"></span><span style="flex:3 1 0" data-empty="true"></span><span style="flex:16 1 0"></span></span><span class="c-meta"><span>6 个卡槽 · 1 个卡槽有失效片段</span><span class="mono">00:01:35</span></span></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">工程块内：还没有卡槽</h2>
+    <div class="w-card on-surface">
+      <div class="card static"><span class="c-title">新建工程 3</span><span class="minibar" aria-hidden="true"><span style="flex:1 1 0" data-empty="true"></span></span><span class="c-meta"><span>还没有卡槽</span><span class="mono">00:00:00</span></span></div>
+    </div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

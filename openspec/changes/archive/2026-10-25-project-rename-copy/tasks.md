@@ -2,7 +2,7 @@
 **目标：** 在工程列表页实现重命名工程（CAP-1）与复制工程（CAP-2）：页面交互、`project.rename` 与 `project.copy` 两个 IPC 接口，以及对应的数据层读写
 **范围边界：** 包含工程列表页的重命名弹窗、工程块上的重命名与复制按钮、两个 IPC channel 及 preload 暴露、`ProjectRepository` 的重命名与复制方法、对应测试与全链路验证、页面设计还原；不包含编辑页入口、批量操作、自定义副本名称、撤销、素材文件复制，不新增表、字段、索引
 **输入依据：** `proposal.md`、`specs/mixer-view-project-list/spec.md`（含 `prototype.html`）、`specs/mixer-service-project/spec.md`、`data-model.md`、`ipc.md`、`testcase.md`；基准 `../../specs/features/video-mixer/ipc.md`、`../../specs/architecture/project/project-arch-spec.md`、`../archive/2026-10-25-local-video-mixer-mvp/tasks.md`
-**代码库上下文：** 本仓库是 OpenSpec 规范仓库，不含混剪客户端源码，无法探测实际目录与约定。技术栈与目录取自归档 MVP 的 `tasks.md` 与项目架构规范：Electron ^28、React ^18、TypeScript ^5、Zustand ^4、better-sqlite3 ^9、Tailwind CSS ^3、Vitest；源码按 `src/{main,preload,renderer,shared}` 分层，仓库层位于 `src/main/db/repositories/`，IPC handler 位于 `src/main/ipc/`；页面视觉遵循页面规范上游依据中的 `design-styles/edit-suite/style-spec.md`。所有文件路径需在实施时对照真实代码库核对
+**代码库上下文：** 本仓库是 OpenSpec 规范仓库，不含混剪客户端源码，无法探测实际目录与约定。技术栈与目录取自归档 MVP 的 `tasks.md` 与项目架构规范：Electron ^28、React ^18、TypeScript ^5、Zustand ^4、better-sqlite3 ^9、Tailwind CSS ^3、Vitest；源码按 `src/{main,preload,renderer,shared}` 分层，仓库层位于 `src/main/db/repositories/`，IPC handler 位于 `src/main/ipc/`；页面视觉遵循页面规范上游依据中的 `design-styles/edit-suite/DESIGN.md`。所有文件路径需在实施时对照真实代码库核对
 **分组策略：** 沿技术层接缝切割并前端优先：共享基础 → 组件 → 页面 → 数据层 → 主进程与 IPC → 页面设计还原。页面规范规定全部后端调用由 `ProjectListPage` 执行、`projectStore` 只保存 `projects`，因此不设 store 任务；页面任务用 mock 的 `window.projectApi` 独立验证。数据层只依赖共享基础，可与组件、页面组并行
 **风险/假设：**
 - 假设：源码路径、文件名取自归档 MVP 清单推定，实施前核对

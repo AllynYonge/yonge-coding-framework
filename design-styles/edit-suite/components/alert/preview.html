@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>提示条 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group w-full" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="stack">
+      <div class="state w-full"><div class="alert w-full"><i data-icon="bad"></i><span>工程只记录素材文件的位置，不复制素材；移动素材后需要重新定位。</span></div><small>信息</small></div>
+      <div class="state w-full"><div class="alert w-full" data-kind="warn"><i data-icon="warn"></i><span>卡槽 5「转场备用」还没有片段，填入片段或删除后才能导出。</span></div><small>警告</small></div>
+      <div class="state w-full"><div class="alert w-full" data-kind="bad" role="alert"><i data-icon="bad"></i><span>素材「DJI_20260412_200410_0057.MP4」在渲染途中被移动，未生成成品文件。</span></div><small>出错</small></div>
+      <div class="state w-full"><div class="alert w-full" data-kind="lock"><i data-icon="lock"></i><span>正在渲染，编辑已锁定；渲染结束后自动解锁。</span></div><small>锁定说明</small></div>
+    </div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

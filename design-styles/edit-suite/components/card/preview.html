@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卡片 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state w-card"><button class="card w-full" type="button"><span class="c-title">城市夜跑 Vlog · 第 3 期</span><span class="minibar"><span style="flex:20"></span><span style="flex:14"></span><span style="flex:30" data-bad="true"></span><span style="flex:13"></span><span style="flex:3" data-empty="true"></span><span style="flex:16"></span></span><span class="c-meta"><span>6 卡槽 · 草稿</span><span class="mono">00:01:35</span></span></button><small>可点击块</small></div>
+      <div class="state w-card"><div class="card static w-full"><span class="c-title">静态块</span><span class="c-meta"><span>只展示信息，不可点击</span><span class="mono">—</span></span></div><small>静态块</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">可点击块</h2>
+    <div class="states">
+      <div class="state w-card"><button class="card w-full" type="button"><span class="c-title">城市夜跑 Vlog · 第 3 期</span><span class="minibar"><span style="flex:20"></span><span style="flex:14"></span><span style="flex:30" data-bad="true"></span><span style="flex:13"></span><span style="flex:3" data-empty="true"></span><span style="flex:16"></span></span><span class="c-meta"><span>6 卡槽 · 草稿</span><span class="mono">00:01:35</span></span></button><small>默认</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">可点击块 · 其余状态</h2>
+    <div class="states">
+      <div class="state w-card"><button class="card w-full" type="button" data-state="hover"><span class="c-title">城市夜跑 Vlog · 第 2 期</span><span class="minibar"><span style="flex:18"></span><span style="flex:22"></span><span style="flex:12"></span></span><span class="c-meta"><span>3 卡槽 · 已导出</span><span class="mono">00:00:52</span></span></button><small>悬停</small></div>
+      <div class="state w-card"><button class="card w-full" type="button" data-state="active"><span class="c-title">周末骑行 · 环湖</span><span class="minibar"><span style="flex:1"></span></span><span class="c-meta"><span>1 卡槽 · 草稿</span><span class="mono">00:00:24</span></span></button><small>按下</small></div>
+      <div class="state w-card"><button class="card w-full" type="button" aria-current="true"><span class="c-title">城市夜跑 Vlog · 第 3 期</span><span class="minibar"><span style="flex:1"></span></span><span class="c-meta"><span>当前打开</span><span class="mono">00:01:35</span></span></button><small>选中</small></div>
+      <div class="state w-card"><button class="card w-full" type="button" data-state="focus"><span class="c-title">城市夜跑 Vlog · 第 3 期</span><span class="minibar"><span style="flex:1"></span></span><span class="c-meta"><span>键盘聚焦</span><span class="mono">00:01:35</span></span></button><small>聚焦</small></div>
+    </div>
+  </div>
+
+  <div class="pv-group">
+    <h2 class="caps pv-title">静态块</h2>
+    <div class="states">
+      <div class="state w-card"><div class="card static w-full"><span class="c-title">静态块</span><span class="c-meta"><span>只展示信息，不可点击</span><span class="mono">—</span></span></div><small>默认</small></div>
+    </div>
+  </div>
+
+  <div class="live"><small>可操作：点击卡片切换选中</small>
+    <div class="states" data-select-group=".card">
+      <div class="w-card"><button class="card w-full" type="button" aria-current="true"><span class="c-title">城市夜跑 Vlog · 第 3 期</span><span class="minibar"><span style="flex:20"></span><span style="flex:14"></span><span style="flex:30" data-bad="true"></span></span><span class="c-meta"><span>3 卡槽 · 草稿</span><span class="mono">00:01:04</span></span></button></div>
+      <div class="w-card"><button class="card w-full" type="button"><span class="c-title">城市夜跑 Vlog · 第 2 期</span><span class="minibar"><span style="flex:18"></span><span style="flex:22"></span><span style="flex:12"></span></span><span class="c-meta"><span>3 卡槽 · 已导出</span><span class="mono">00:00:52</span></span></button></div>
+    </div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

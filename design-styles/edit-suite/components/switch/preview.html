@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>开关 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="自动保存（默认）"><span class="track"></span>关</button><small>单个</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">单个</h2>
+    <div class="states">
+      <div class="state"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="自动保存（关）"><span class="track"></span>关</button><small>关</small></div>
+      <div class="state"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="自动保存（开）"><span class="track"></span>开</button><small>开</small></div>
+      <div class="state"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="自动保存（悬停）" data-state="hover"><span class="track"></span>关</button><small>悬停</small></div>
+      <div class="state"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="自动保存（按下）" data-state="active"><span class="track"></span>关</button><small>按下</small></div>
+      <div class="state"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="自动保存（聚焦）" data-state="focus"><span class="track"></span>关</button><small>聚焦</small></div>
+      <div class="state"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="自动保存（禁用）" disabled><span class="track"></span>关</button><small>禁用</small></div>
+    </div>
+  </div>
+
+  <div class="live"><small>可操作：</small>
+    <button class="switch" type="button" role="switch" aria-checked="false" aria-label="自动保存"><span class="track"></span>关</button>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

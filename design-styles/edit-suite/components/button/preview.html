@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>按钮 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state"><button class="btn btn-primary" type="button"><i data-icon="export"></i>导出 MP4</button><small>主要</small></div>
+      <div class="state"><button class="btn btn-secondary" type="button"><i data-icon="plus"></i>添加片段</button><small>次要</small></div>
+      <div class="state"><button class="btn" type="button"><i data-icon="back"></i>全部工程</button><small>文字</small></div>
+      <div class="state"><button class="btn btn-danger" type="button">删除卡槽</button><small>危险</small></div>
+      <div class="state"><button class="icon-btn" type="button" aria-label="上移"><i data-icon="up"></i></button><small>图标按钮</small></div>
+      <div class="state"><button class="link" type="button">重新定位…</button><small>文字链接</small></div>
+    </div>
+  </div>
+
+  <div class="pv-group">
+    <h2 class="caps pv-title">主要</h2>
+    <div class="states">
+      <div class="state"><button class="btn btn-primary" type="button"><i data-icon="export"></i>导出 MP4</button><small>默认</small></div>
+      <div class="state"><button class="btn btn-primary" type="button" data-state="hover"><i data-icon="export"></i>导出 MP4</button><small>悬停</small></div>
+      <div class="state"><button class="btn btn-primary" type="button" data-state="active"><i data-icon="export"></i>导出 MP4</button><small>按下</small></div>
+      <div class="state"><button class="btn btn-primary" type="button" disabled><i data-icon="export"></i>导出 MP4</button><small>禁用</small></div>
+      <div class="state"><button class="btn btn-primary" type="button" data-state="focus"><i data-icon="export"></i>导出 MP4</button><small>聚焦</small></div>
+      <div class="state"><button class="btn btn-primary" type="button" aria-busy="true"><span class="mono">42%</span>渲染中</button><small>加载中</small></div>
+    </div>
+  </div>
+
+  <div class="pv-group">
+    <h2 class="caps pv-title">次要</h2>
+    <div class="states">
+      <div class="state"><button class="btn btn-secondary" type="button"><i data-icon="plus"></i>添加片段</button><small>默认</small></div>
+      <div class="state"><button class="btn btn-secondary" type="button" data-state="hover"><i data-icon="plus"></i>添加片段</button><small>悬停</small></div>
+      <div class="state"><button class="btn btn-secondary" type="button" data-state="active"><i data-icon="plus"></i>添加片段</button><small>按下</small></div>
+      <div class="state"><button class="btn btn-secondary" type="button" disabled><i data-icon="plus"></i>添加片段</button><small>禁用</small></div>
+      <div class="state"><button class="btn btn-secondary" type="button" data-state="focus"><i data-icon="plus"></i>添加片段</button><small>聚焦</small></div>
+    </div>
+  </div>
+
+  <div class="pv-group">
+    <h2 class="caps pv-title">文字</h2>
+    <div class="states">
+      <div class="state"><button class="btn" type="button"><i data-icon="back"></i>全部工程</button><small>默认</small></div>
+      <div class="state"><button class="btn" type="button" data-state="hover"><i data-icon="back"></i>全部工程</button><small>悬停</small></div>
+      <div class="state"><button class="btn" type="button" data-state="active"><i data-icon="back"></i>全部工程</button><small>按下</small></div>
+      <div class="state"><button class="btn" type="button" disabled><i data-icon="back"></i>全部工程</button><small>禁用</small></div>
+      <div class="state"><button class="btn" type="button" data-state="focus"><i data-icon="back"></i>全部工程</button><small>聚焦</small></div>
+    </div>
+  </div>
+
+  <div class="pv-group">
+    <h2 class="caps pv-title">危险</h2>
+    <div class="states">
+      <div class="state"><button class="btn btn-danger" type="button">删除卡槽</button><small>默认</small></div>
+      <div class="state"><button class="btn btn-danger" type="button" data-state="hover">删除卡槽</button><small>悬停</small></div>
+      <div class="state"><button class="btn btn-danger" type="button" data-state="active">删除卡槽</button><small>按下</small></div>
+      <div class="state"><button class="btn btn-danger" type="button" disabled>删除卡槽</button><small>禁用</small></div>
+      <div class="state"><button class="btn btn-danger" type="button" data-state="focus">删除卡槽</button><small>聚焦</small></div>
+    </div>
+  </div>
+
+  <div class="pv-group">
+    <h2 class="caps pv-title">图标按钮</h2>
+    <div class="states">
+      <div class="state"><button class="icon-btn" type="button" aria-label="上移"><i data-icon="up"></i></button><small>默认</small></div>
+      <div class="state"><button class="icon-btn" type="button" aria-label="上移" data-state="hover"><i data-icon="up"></i></button><small>悬停</small></div>
+      <div class="state"><button class="icon-btn" type="button" aria-label="上移" data-state="active"><i data-icon="up"></i></button><small>按下</small></div>
+      <div class="state"><button class="icon-btn" type="button" aria-label="上移" disabled><i data-icon="up"></i></button><small>禁用</small></div>
+      <div class="state"><button class="icon-btn" type="button" aria-label="上移" data-state="focus"><i data-icon="up"></i></button><small>聚焦</small></div>
+    </div>
+  </div>
+
+  <div class="pv-group">
+    <h2 class="caps pv-title">文字链接</h2>
+    <div class="states">
+      <div class="state"><button class="link" type="button">重新定位…</button><small>默认</small></div>
+      <div class="state"><button class="link" type="button" data-state="hover">重新定位…</button><small>悬停</small></div>
+      <div class="state"><button class="link" type="button" data-state="active">重新定位…</button><small>按下</small></div>
+      <div class="state"><button class="link" type="button" disabled>重新定位…</button><small>禁用</small></div>
+      <div class="state"><button class="link" type="button" data-state="focus">重新定位…</button><small>聚焦</small></div>
+    </div>
+  </div>
+
+  <div class="pv-group">
+    <h2 class="caps pv-title">成组按钮</h2>
+    <div class="states">
+      <div class="state"><div class="states"><button class="btn btn-secondary" type="button">取消</button><button class="btn btn-danger" type="button">删除卡槽</button></div><small>间距 space-2</small></div>
+    </div>
+  </div>
+
+  <div class="live"><small>可操作：</small>
+    <button class="btn btn-primary" type="button"><i data-icon="export"></i>导出 MP4</button>
+    <button class="btn btn-secondary" type="button"><i data-icon="plus"></i>添加卡槽</button>
+    <button class="btn" type="button"><i data-icon="back"></i>全部工程</button>
+    <button class="btn btn-danger" type="button">删除卡槽</button>
+    <button class="icon-btn" type="button" aria-label="删除"><i data-icon="trash"></i></button>
+    <button class="link" type="button">定位</button>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

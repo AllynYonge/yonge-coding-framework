@@ -1,0 +1,1536 @@
+{
+  "_comment": "由 build.mjs 生成，请勿手改。version 随 tokens.json、DESIGN.md 与单元 README 的内容变化；hash 用于下游只同步变化的部分。",
+  "slug": "edit-suite",
+  "name": "剪辑台",
+  "modes": [
+    "dark"
+  ],
+  "defaultMode": "dark",
+  "styleFreedom": "low",
+  "version": "3a48851cc919",
+  "hashes": {
+    "tokens": "bdc94d14c7b0",
+    "design": "c9bf202d52c4"
+  },
+  "entry": "DESIGN.md",
+  "units": {
+    "components": [
+      {
+        "en": "button",
+        "name": "按钮",
+        "summary": "触发一个操作；每屏只有一个主要按钮。",
+        "readme": "components/button/README.md",
+        "hash": "0ef1ead6d10a",
+        "category": "表单与输入",
+        "preview": "components/button/preview.html"
+      },
+      {
+        "en": "input",
+        "name": "输入框",
+        "summary": "输入单行文字，如文件名、工程名称；同时包含只读值和行内编辑两种呈现。",
+        "readme": "components/input/README.md",
+        "hash": "5c4144237820",
+        "category": "表单与输入",
+        "preview": "components/input/preview.html"
+      },
+      {
+        "en": "textarea",
+        "name": "多行输入（Textarea）",
+        "summary": "输入多行文字，如工程备注。",
+        "readme": "components/textarea/README.md",
+        "hash": "1c94bdd9c193",
+        "category": "表单与输入",
+        "preview": "components/textarea/preview.html"
+      },
+      {
+        "en": "select",
+        "name": "下拉选择（Select）",
+        "summary": "在固定选项中选一个，如分辨率、码率。",
+        "readme": "components/select/README.md",
+        "hash": "d9ec008bc5ab",
+        "category": "表单与输入",
+        "preview": "components/select/preview.html"
+      },
+      {
+        "en": "checkbox",
+        "name": "复选框（Checkbox）",
+        "summary": "开启或关闭一个独立选项，如「导出后打开所在文件夹」。",
+        "readme": "components/checkbox/README.md",
+        "hash": "370874457490",
+        "category": "表单与输入",
+        "preview": "components/checkbox/preview.html"
+      },
+      {
+        "en": "radio-group",
+        "name": "单选组（Radio Group）",
+        "summary": "在几个并列选项中选一个，如码率。",
+        "readme": "components/radio-group/README.md",
+        "hash": "33258defe4dc",
+        "category": "表单与输入",
+        "preview": "components/radio-group/preview.html"
+      },
+      {
+        "en": "switch",
+        "name": "开关（Switch）",
+        "summary": "立即生效的开启或关闭设置。",
+        "readme": "components/switch/README.md",
+        "hash": "268dcb10ff9d",
+        "category": "表单与输入",
+        "preview": "components/switch/preview.html"
+      },
+      {
+        "en": "card",
+        "name": "卡片（Card）",
+        "summary": "承载一个对象的摘要，如工程列表里的工程块。",
+        "readme": "components/card/README.md",
+        "hash": "382b278832fb",
+        "category": "数据展示",
+        "preview": "components/card/preview.html"
+      },
+      {
+        "en": "table",
+        "name": "表格（Table）",
+        "summary": "高密度列出同类对象的明细，如卡槽里的片段。",
+        "readme": "components/table/README.md",
+        "hash": "6b6589f60f34",
+        "category": "数据展示",
+        "preview": "components/table/preview.html"
+      },
+      {
+        "en": "badge",
+        "name": "徽标（Badge）",
+        "summary": "标出对象的状态或数量，如工程状态、卡槽个数。",
+        "readme": "components/badge/README.md",
+        "hash": "8ca0076d56d0",
+        "category": "数据展示",
+        "preview": "components/badge/preview.html"
+      },
+      {
+        "en": "progress",
+        "name": "进度（Progress）",
+        "summary": "显示导出等长任务的完成程度，同时给出已用与剩余时间。",
+        "readme": "components/progress/README.md",
+        "hash": "9d27a32b9004",
+        "category": "数据展示",
+        "preview": "components/progress/preview.html"
+      },
+      {
+        "en": "icon",
+        "name": "图标（Icon）",
+        "summary": "跟随文字出现的线性小图标，表达动作或状态。",
+        "readme": "components/icon/README.md",
+        "hash": "895012c0ba7e",
+        "category": "数据展示",
+        "preview": "components/icon/preview.html"
+      },
+      {
+        "en": "tabs",
+        "name": "标签页（Tabs）",
+        "summary": "在同一个窗格内切换并列的视图，例如检查器里的「导出」和「卡槽属性」。",
+        "readme": "components/tabs/README.md",
+        "hash": "0428edac8e03",
+        "category": "导航",
+        "preview": "components/tabs/preview.html"
+      },
+      {
+        "en": "sidebar",
+        "name": "侧边栏（Sidebar）",
+        "summary": "页面左侧常驻的对象列表窗格，列出当前工程的全部卡槽，支持选中、拖拽排序和行内操作。",
+        "readme": "components/sidebar/README.md",
+        "hash": "6fe140d980da",
+        "category": "导航",
+        "preview": "components/sidebar/preview.html"
+      },
+      {
+        "en": "breadcrumb",
+        "name": "面包屑（Breadcrumb）",
+        "summary": "显示当前位置的层级链路，并提供返回上级的入口。",
+        "readme": "components/breadcrumb/README.md",
+        "hash": "a052329eaf8d",
+        "category": "导航",
+        "preview": "components/breadcrumb/preview.html"
+      },
+      {
+        "en": "pagination",
+        "name": "分页（Pagination）",
+        "summary": "在多页列表之间翻页，用等宽「当前 / 总数」表达所在位置。",
+        "readme": "components/pagination/README.md",
+        "hash": "93d659199321",
+        "category": "导航",
+        "preview": "components/pagination/preview.html"
+      },
+      {
+        "en": "alert",
+        "name": "提示条（Alert）",
+        "summary": "嵌在内容区里的整行说明，用左侧竖线的颜色表达级别；用于在内容旁说明信息、警告、出错或编辑锁定。",
+        "readme": "components/alert/README.md",
+        "hash": "40895e9e25f0",
+        "category": "反馈",
+        "preview": "components/alert/preview.html"
+      },
+      {
+        "en": "toast",
+        "name": "轻提示（Toast）",
+        "summary": "反馈写进底部状态栏左侧的一行，不弹出浮层；状态栏是轻提示在本风格里的承载位置。",
+        "readme": "components/toast/README.md",
+        "hash": "96a76cd69212",
+        "category": "反馈",
+        "preview": "components/toast/preview.html"
+      },
+      {
+        "en": "empty",
+        "name": "空状态（Empty）",
+        "summary": "内容区没有对象时的占位模块，告诉用户下一步做什么。",
+        "readme": "components/empty/README.md",
+        "hash": "ee1150798c25",
+        "category": "反馈",
+        "preview": "components/empty/preview.html"
+      },
+      {
+        "en": "field",
+        "name": "字段校核提示（Field）",
+        "summary": "给表单控件配上标签和出错文字，让用户在控件旁就知道填什么、错在哪、怎么改。",
+        "readme": "components/field/README.md",
+        "hash": "792184d7fb5c",
+        "category": "反馈",
+        "preview": "components/field/preview.html"
+      },
+      {
+        "en": "dialog",
+        "name": "弹窗（Dialog）",
+        "summary": "居中的模态确认框，只用于必须用户当场决定的操作，主要是无法恢复的删除。",
+        "readme": "components/dialog/README.md",
+        "hash": "3bd21e024032",
+        "category": "浮层",
+        "preview": "components/dialog/preview.html"
+      },
+      {
+        "en": "duration-ruler",
+        "name": "时长标尺",
+        "summary": "横跨工作区的结构总览条：上方是等宽时间刻度，下方按时长比例排列各卡槽的色块，右上角是工程总时长。只属于本风格，因为它把「时长用等宽时码和比例条带表达」做成了导航本身，点击其中一段即切换当前对象。",
+        "readme": "components/duration-ruler/README.md",
+        "hash": "4d067edeaaff",
+        "category": "其他",
+        "preview": "components/duration-ruler/preview.html"
+      },
+      {
+        "en": "clip-bar",
+        "name": "片段比例条",
+        "summary": "时长标尺的单行迷你版：一行按时长比例分配宽度的小色块，嵌在卡槽明细和工程块里。只属于本风格，因为它沿用「相对长短用按比例分配宽度的条带呈现」，让没有数字的地方也能看出结构。",
+        "readme": "components/clip-bar/README.md",
+        "hash": "2403487f785b",
+        "category": "其他",
+        "preview": "components/clip-bar/preview.html"
+      }
+    ],
+    "frameworks": [
+      {
+        "en": "multi-pane-workbench",
+        "name": "多窗格并列工作台",
+        "summary": "适合编辑类页面：一个对象由多个子对象组成，用户需要同时看到结构、明细和设置，并在其中反复切换与调整。",
+        "readme": "frameworks/multi-pane-workbench/README.md",
+        "hash": "8de9dcde3ea5",
+        "screens": [
+          {
+            "en": "project-editor",
+            "preview": "frameworks/multi-pane-workbench/screens/project-editor.html"
+          }
+        ],
+        "preview": "frameworks/multi-pane-workbench/preview.html"
+      },
+      {
+        "en": "grid-shelf",
+        "name": "网格货架",
+        "summary": "适合对象浏览类页面：并列查看全部对象，从中打开、新建或删除一个。",
+        "readme": "frameworks/grid-shelf/README.md",
+        "hash": "457904d089eb",
+        "screens": [
+          {
+            "en": "project-list",
+            "preview": "frameworks/grid-shelf/screens/project-list.html"
+          }
+        ],
+        "preview": "frameworks/grid-shelf/preview.html"
+      }
+    ]
+  },
+  "tokens": {
+    "semantic": {
+      "color": {
+        "description": "石墨灰中性色承担结构，一个琥珀强调色只标出当前焦点与唯一主操作，状态色小面积使用",
+        "tokens": [
+          {
+            "name": "color-bg",
+            "cssVar": "--ds-color-bg",
+            "type": "color",
+            "values": {
+              "dark": "#141518"
+            },
+            "description": "应用窗口底色、主工作区底色",
+            "css": {
+              "dark": "#141518"
+            },
+            "tailwind": "--color-bg"
+          },
+          {
+            "name": "color-surface",
+            "cssVar": "--ds-color-surface",
+            "type": "color",
+            "values": {
+              "dark": "#1A1C20"
+            },
+            "description": "顶栏、侧边栏、检查器、状态栏等窗格面，卡片底色",
+            "css": {
+              "dark": "#1A1C20"
+            },
+            "tailwind": "--color-surface"
+          },
+          {
+            "name": "color-surface-alt",
+            "cssVar": "--ds-color-surface-alt",
+            "type": "color",
+            "values": {
+              "dark": "#212328"
+            },
+            "description": "选中行、次要按钮、只读值、弹窗、提示条底色",
+            "css": {
+              "dark": "#212328"
+            },
+            "tailwind": "--color-surface-alt"
+          },
+          {
+            "name": "color-surface-hover",
+            "cssVar": "--ds-color-surface-hover",
+            "type": "color",
+            "values": {
+              "dark": "#292C32"
+            },
+            "description": "所有可交互元素的悬停底色",
+            "css": {
+              "dark": "#292C32"
+            },
+            "tailwind": "--color-surface-hover"
+          },
+          {
+            "name": "color-surface-sunken",
+            "cssVar": "--ds-color-surface-sunken",
+            "type": "color",
+            "values": {
+              "dark": "#0F1012"
+            },
+            "description": "窗格之间的缝、输入框底色、进度条轨道、键帽底色",
+            "css": {
+              "dark": "#0F1012"
+            },
+            "tailwind": "--color-surface-sunken"
+          },
+          {
+            "name": "color-segment",
+            "cssVar": "--ds-color-segment",
+            "type": "color",
+            "values": {
+              "dark": "#292C32"
+            },
+            "description": "时长标尺与片段比例条的色块（奇数位），也是按下态底色",
+            "css": {
+              "dark": "#292C32"
+            },
+            "tailwind": "--color-segment"
+          },
+          {
+            "name": "color-segment-alt",
+            "cssVar": "--ds-color-segment-alt",
+            "type": "color",
+            "values": {
+              "dark": "#31353C"
+            },
+            "description": "时长标尺与片段比例条的交替色块（偶数位）",
+            "css": {
+              "dark": "#31353C"
+            },
+            "tailwind": "--color-segment-alt"
+          },
+          {
+            "name": "color-text",
+            "cssVar": "--ds-color-text",
+            "type": "color",
+            "values": {
+              "dark": "#E6E8EB"
+            },
+            "description": "正文、名称、数值；配 font-weight-regular 与 line-height-body",
+            "css": {
+              "dark": "#E6E8EB"
+            },
+            "tailwind": "--color-text"
+          },
+          {
+            "name": "color-text-muted",
+            "cssVar": "--ds-color-text-muted",
+            "type": "color",
+            "values": {
+              "dark": "#A3A9B2"
+            },
+            "description": "元信息、标签、表头、路径等次要文字",
+            "css": {
+              "dark": "#A3A9B2"
+            },
+            "tailwind": "--color-text-muted"
+          },
+          {
+            "name": "color-text-on-accent",
+            "cssVar": "--ds-color-text-on-accent",
+            "type": "color",
+            "values": {
+              "dark": "#1C1306"
+            },
+            "description": "放在强调色或危险色实心底上的文字与图标",
+            "css": {
+              "dark": "#1C1306"
+            },
+            "tailwind": "--color-text-on-accent"
+          },
+          {
+            "name": "color-border",
+            "cssVar": "--ds-color-border",
+            "type": "color",
+            "values": {
+              "dark": "#292C32"
+            },
+            "description": "窗格内分组细线、输入框与次要按钮描边",
+            "css": {
+              "dark": "#292C32"
+            },
+            "tailwind": "--color-border"
+          },
+          {
+            "name": "color-border-strong",
+            "cssVar": "--ds-color-border-strong",
+            "type": "color",
+            "values": {
+              "dark": "#6E757F"
+            },
+            "description": "虚线占位框、刻度线、复选框与开关边框、禁用文字",
+            "css": {
+              "dark": "#6E757F"
+            },
+            "tailwind": "--color-border-strong"
+          },
+          {
+            "name": "color-accent",
+            "cssVar": "--ds-color-accent",
+            "type": "color",
+            "values": {
+              "dark": "#E2A03F"
+            },
+            "description": "唯一主操作底色、当前选中标记、文字链接、进度填充",
+            "css": {
+              "dark": "#E2A03F"
+            },
+            "tailwind": "--color-accent"
+          },
+          {
+            "name": "color-accent-hover",
+            "cssVar": "--ds-color-accent-hover",
+            "type": "color",
+            "values": {
+              "dark": "#EDB55F"
+            },
+            "description": "主操作与文字链接的悬停色",
+            "css": {
+              "dark": "#EDB55F"
+            },
+            "tailwind": "--color-accent-hover"
+          },
+          {
+            "name": "color-focus-ring",
+            "cssVar": "--ds-color-focus-ring",
+            "type": "color",
+            "values": {
+              "dark": "#EDB55F"
+            },
+            "description": "键盘聚焦描边",
+            "css": {
+              "dark": "#EDB55F"
+            },
+            "tailwind": "--color-focus-ring"
+          },
+          {
+            "name": "color-success",
+            "cssVar": "--ds-color-success",
+            "type": "color",
+            "values": {
+              "dark": "#6DBE8A"
+            },
+            "description": "成功状态的图标与文字，必须配图标或文字",
+            "css": {
+              "dark": "#6DBE8A"
+            },
+            "tailwind": "--color-success"
+          },
+          {
+            "name": "color-warning",
+            "cssVar": "--ds-color-warning",
+            "type": "color",
+            "values": {
+              "dark": "#CFC16A"
+            },
+            "description": "警告状态，本风格约定用于空卡槽，必须配图标或文字",
+            "css": {
+              "dark": "#CFC16A"
+            },
+            "tailwind": "--color-warning"
+          },
+          {
+            "name": "color-danger",
+            "cssVar": "--ds-color-danger",
+            "type": "color",
+            "values": {
+              "dark": "#E7766B"
+            },
+            "description": "失败与失效状态、危险操作实心底色，必须配图标或文字",
+            "css": {
+              "dark": "#E7766B"
+            },
+            "tailwind": "--color-danger"
+          },
+          {
+            "name": "color-danger-soft",
+            "cssVar": "--ds-color-danger-soft",
+            "type": "color",
+            "values": {
+              "dark": "#3A1F1D"
+            },
+            "description": "需要整块标出的失败区域底色",
+            "css": {
+              "dark": "#3A1F1D"
+            },
+            "tailwind": "--color-danger-soft"
+          },
+          {
+            "name": "color-info",
+            "cssVar": "--ds-color-info",
+            "type": "color",
+            "values": {
+              "dark": "#86A8D2"
+            },
+            "description": "信息级提示条的竖线与图标",
+            "css": {
+              "dark": "#86A8D2"
+            },
+            "tailwind": "--color-info"
+          },
+          {
+            "name": "color-scrim",
+            "cssVar": "--ds-color-scrim",
+            "type": "color",
+            "values": {
+              "dark": "#0F1012B3"
+            },
+            "description": "弹窗背后的遮罩",
+            "css": {
+              "dark": "#0F1012B3"
+            },
+            "tailwind": "--color-scrim"
+          }
+        ]
+      },
+      "font": {
+        "description": "单一无衬线家族加等宽数据字体，中文统一回退到 Noto Sans SC",
+        "tokens": [
+          {
+            "name": "font-heading",
+            "cssVar": "--ds-font-heading",
+            "type": "fontFamily",
+            "values": {
+              "dark": [
+                "IBM Plex Sans",
+                "Noto Sans SC",
+                "sans-serif"
+              ]
+            },
+            "description": "工程名、卡槽名、窗格内标题；配 font-weight-bold 与 line-height-tight",
+            "css": {
+              "dark": "\"IBM Plex Sans\", \"Noto Sans SC\", sans-serif"
+            },
+            "tailwind": "--font-heading"
+          },
+          {
+            "name": "font-body",
+            "cssVar": "--ds-font-body",
+            "type": "fontFamily",
+            "values": {
+              "dark": [
+                "IBM Plex Sans",
+                "Noto Sans SC",
+                "sans-serif"
+              ]
+            },
+            "description": "正文与控件文字",
+            "css": {
+              "dark": "\"IBM Plex Sans\", \"Noto Sans SC\", sans-serif"
+            },
+            "tailwind": "--font-body"
+          },
+          {
+            "name": "font-mono",
+            "cssVar": "--ds-font-mono",
+            "type": "fontFamily",
+            "values": {
+              "dark": [
+                "JetBrains Mono",
+                "Noto Sans SC",
+                "monospace"
+              ]
+            },
+            "description": "时长、时码、分辨率、码率、序号、路径值、键帽，开启等宽数字",
+            "css": {
+              "dark": "\"JetBrains Mono\", \"Noto Sans SC\", monospace"
+            },
+            "tailwind": "--font-mono"
+          }
+        ]
+      },
+      "font-size": {
+        "description": "紧凑工具的小字号阶梯，相邻档位比约 1.125，标题与正文靠字重区分",
+        "tokens": [
+          {
+            "name": "font-size-xs",
+            "cssVar": "--ds-font-size-xs",
+            "type": "dimension",
+            "values": {
+              "dark": 11
+            },
+            "description": "标签、表头、键帽、元信息中的小字",
+            "css": {
+              "dark": "11px"
+            },
+            "tailwind": "--text-xs"
+          },
+          {
+            "name": "font-size-sm",
+            "cssVar": "--ds-font-size-sm",
+            "type": "dimension",
+            "values": {
+              "dark": 12
+            },
+            "description": "元信息、状态栏、文字链接、状态标记",
+            "css": {
+              "dark": "12px"
+            },
+            "tailwind": "--text-sm"
+          },
+          {
+            "name": "font-size-md",
+            "cssVar": "--ds-font-size-md",
+            "type": "dimension",
+            "values": {
+              "dark": 13
+            },
+            "description": "正文与控件文字；配 line-height-body",
+            "css": {
+              "dark": "13px"
+            },
+            "tailwind": "--text-md"
+          },
+          {
+            "name": "font-size-lg",
+            "cssVar": "--ds-font-size-lg",
+            "type": "dimension",
+            "values": {
+              "dark": 15
+            },
+            "description": "工程名、窗格内标题、总时长；配 font-weight-bold",
+            "css": {
+              "dark": "15px"
+            },
+            "tailwind": "--text-lg"
+          },
+          {
+            "name": "font-size-xl",
+            "cssVar": "--ds-font-size-xl",
+            "type": "dimension",
+            "values": {
+              "dark": 17
+            },
+            "description": "当前卡槽名称、进度百分比；配 line-height-tight",
+            "css": {
+              "dark": "17px"
+            },
+            "tailwind": "--text-xl"
+          },
+          {
+            "name": "font-size-2xl",
+            "cssVar": "--ds-font-size-2xl",
+            "type": "dimension",
+            "values": {
+              "dark": 20
+            },
+            "description": "只用于展示页的区块标题",
+            "css": {
+              "dark": "20px"
+            },
+            "tailwind": "--text-2xl"
+          }
+        ]
+      },
+      "font-weight": {
+        "description": "三档字重，标题必须加粗",
+        "tokens": [
+          {
+            "name": "font-weight-regular",
+            "cssVar": "--ds-font-weight-regular",
+            "type": "fontWeight",
+            "values": {
+              "dark": 400
+            },
+            "description": "正文",
+            "css": {
+              "dark": "400"
+            },
+            "tailwind": "--font-weight-regular"
+          },
+          {
+            "name": "font-weight-medium",
+            "cssVar": "--ds-font-weight-medium",
+            "type": "fontWeight",
+            "values": {
+              "dark": 500
+            },
+            "description": "按钮、表头、卡槽名、标签页",
+            "css": {
+              "dark": "500"
+            },
+            "tailwind": "--font-weight-medium"
+          },
+          {
+            "name": "font-weight-bold",
+            "cssVar": "--ds-font-weight-bold",
+            "type": "fontWeight",
+            "values": {
+              "dark": 600
+            },
+            "description": "标题、主要按钮、卡片标题",
+            "css": {
+              "dark": "600"
+            },
+            "tailwind": "--font-weight-bold"
+          }
+        ]
+      },
+      "line-height": {
+        "description": "两档行高",
+        "tokens": [
+          {
+            "name": "line-height-tight",
+            "cssVar": "--ds-line-height-tight",
+            "type": "number",
+            "values": {
+              "dark": 1.25
+            },
+            "description": "标题与单行大字",
+            "css": {
+              "dark": "1.25"
+            },
+            "tailwind": "--leading-tight"
+          },
+          {
+            "name": "line-height-body",
+            "cssVar": "--ds-line-height-body",
+            "type": "number",
+            "values": {
+              "dark": 1.5
+            },
+            "description": "多行正文与多行输入",
+            "css": {
+              "dark": "1.5"
+            },
+            "tailwind": "--leading-body"
+          }
+        ]
+      },
+      "letter-spacing": {
+        "description": "只给大写小字的标签使用",
+        "tokens": [
+          {
+            "name": "letter-spacing-caps",
+            "cssVar": "--ds-letter-spacing-caps",
+            "type": "dimension",
+            "values": {
+              "dark": 0.6
+            },
+            "description": "表头与窗格标题的大写标签；配 font-size-xs、font-weight-medium",
+            "css": {
+              "dark": "0.6px"
+            },
+            "tailwind": null
+          }
+        ]
+      },
+      "radius": {
+        "description": "小圆角三档，大于 radius-lg 的圆角不允许出现",
+        "tokens": [
+          {
+            "name": "radius-sm",
+            "cssVar": "--ds-radius-sm",
+            "type": "dimension",
+            "values": {
+              "dark": 2
+            },
+            "description": "控件、片段色块、比例条、卡片",
+            "css": {
+              "dark": "2px"
+            },
+            "tailwind": "--radius-sm"
+          },
+          {
+            "name": "radius-md",
+            "cssVar": "--ds-radius-md",
+            "type": "dimension",
+            "values": {
+              "dark": 4
+            },
+            "description": "下拉面板、虚线占位框、开关轨道",
+            "css": {
+              "dark": "4px"
+            },
+            "tailwind": "--radius-md"
+          },
+          {
+            "name": "radius-lg",
+            "cssVar": "--ds-radius-lg",
+            "type": "dimension",
+            "values": {
+              "dark": 6
+            },
+            "description": "弹窗",
+            "css": {
+              "dark": "6px"
+            },
+            "tailwind": "--radius-lg"
+          }
+        ]
+      },
+      "space": {
+        "description": "4 的倍数的间距阶梯",
+        "tokens": [
+          {
+            "name": "space-1",
+            "cssVar": "--ds-space-1",
+            "type": "dimension",
+            "values": {
+              "dark": 4
+            },
+            "description": "图标与文字的紧邻间距、进度条高度、卡片之间的缝",
+            "css": {
+              "dark": "4px"
+            },
+            "tailwind": "--spacing-1"
+          },
+          {
+            "name": "space-2",
+            "cssVar": "--ds-space-2",
+            "type": "dimension",
+            "values": {
+              "dark": 8
+            },
+            "description": "成组控件之间、控件内小间距、比例条高度",
+            "css": {
+              "dark": "8px"
+            },
+            "tailwind": "--spacing-2"
+          },
+          {
+            "name": "space-3",
+            "cssVar": "--ds-space-3",
+            "type": "dimension",
+            "values": {
+              "dark": 12
+            },
+            "description": "窗格内左右边距、顶栏元素间距、表单字段间距",
+            "css": {
+              "dark": "12px"
+            },
+            "tailwind": "--spacing-3"
+          },
+          {
+            "name": "space-4",
+            "cssVar": "--ds-space-4",
+            "type": "dimension",
+            "values": {
+              "dark": 16
+            },
+            "description": "工作区左右边距、分组之间",
+            "css": {
+              "dark": "16px"
+            },
+            "tailwind": "--spacing-4"
+          },
+          {
+            "name": "space-5",
+            "cssVar": "--ds-space-5",
+            "type": "dimension",
+            "values": {
+              "dark": 20
+            },
+            "description": "弹窗内边距",
+            "css": {
+              "dark": "20px"
+            },
+            "tailwind": "--spacing-5"
+          },
+          {
+            "name": "space-6",
+            "cssVar": "--ds-space-6",
+            "type": "dimension",
+            "values": {
+              "dark": 24
+            },
+            "description": "空状态内边距、分区之间",
+            "css": {
+              "dark": "24px"
+            },
+            "tailwind": "--spacing-6"
+          },
+          {
+            "name": "space-8",
+            "cssVar": "--ds-space-8",
+            "type": "dimension",
+            "values": {
+              "dark": 32
+            },
+            "description": "展示页边距、片段色块最小宽度",
+            "css": {
+              "dark": "32px"
+            },
+            "tailwind": "--spacing-8"
+          }
+        ]
+      },
+      "size": {
+        "description": "固定尺寸，不随视口缩放；窗格与栏的尺寸、控件与图标的尺寸都放在这一组",
+        "tokens": [
+          {
+            "name": "size-row",
+            "cssVar": "--ds-size-row",
+            "type": "dimension",
+            "values": {
+              "dark": 32
+            },
+            "description": "列表行、表格行、表头、窗格头、标签页的高度",
+            "css": {
+              "dark": "32px"
+            },
+            "tailwind": "--spacing-size-row"
+          },
+          {
+            "name": "size-control",
+            "cssVar": "--ds-size-control",
+            "type": "dimension",
+            "values": {
+              "dark": 28
+            },
+            "description": "按钮、输入框、图标按钮、分段单选的高度",
+            "css": {
+              "dark": "28px"
+            },
+            "tailwind": "--spacing-size-control"
+          },
+          {
+            "name": "size-topbar",
+            "cssVar": "--ds-size-topbar",
+            "type": "dimension",
+            "values": {
+              "dark": 44
+            },
+            "description": "全局顶栏高度",
+            "css": {
+              "dark": "44px"
+            },
+            "tailwind": "--spacing-size-topbar"
+          },
+          {
+            "name": "size-statusbar",
+            "cssVar": "--ds-size-statusbar",
+            "type": "dimension",
+            "values": {
+              "dark": 26
+            },
+            "description": "底部状态栏高度",
+            "css": {
+              "dark": "26px"
+            },
+            "tailwind": "--spacing-size-statusbar"
+          },
+          {
+            "name": "size-sidebar",
+            "cssVar": "--ds-size-sidebar",
+            "type": "dimension",
+            "values": {
+              "dark": 288
+            },
+            "description": "对象列表窗格宽度",
+            "css": {
+              "dark": "288px"
+            },
+            "tailwind": "--spacing-size-sidebar"
+          },
+          {
+            "name": "size-inspector",
+            "cssVar": "--ds-size-inspector",
+            "type": "dimension",
+            "values": {
+              "dark": 328
+            },
+            "description": "属性与操作检查器宽度",
+            "css": {
+              "dark": "328px"
+            },
+            "tailwind": "--spacing-size-inspector"
+          },
+          {
+            "name": "size-ruler",
+            "cssVar": "--ds-size-ruler",
+            "type": "dimension",
+            "values": {
+              "dark": 40
+            },
+            "description": "时长标尺色块轨道的高度",
+            "css": {
+              "dark": "40px"
+            },
+            "tailwind": "--spacing-size-ruler"
+          },
+          {
+            "name": "size-icon",
+            "cssVar": "--ds-size-icon",
+            "type": "dimension",
+            "values": {
+              "dark": 16
+            },
+            "description": "图标的标准视框",
+            "css": {
+              "dark": "16px"
+            },
+            "tailwind": "--spacing-size-icon"
+          },
+          {
+            "name": "size-icon-sm",
+            "cssVar": "--ds-size-icon-sm",
+            "type": "dimension",
+            "values": {
+              "dark": 12
+            },
+            "description": "状态栏消息、列表元信息、复选框对勾里的小图标",
+            "css": {
+              "dark": "12px"
+            },
+            "tailwind": "--spacing-size-icon-sm"
+          },
+          {
+            "name": "size-check",
+            "cssVar": "--ds-size-check",
+            "type": "dimension",
+            "values": {
+              "dark": 14
+            },
+            "description": "复选框方框的边长",
+            "css": {
+              "dark": "14px"
+            },
+            "tailwind": "--spacing-size-check"
+          },
+          {
+            "name": "size-switch-width",
+            "cssVar": "--ds-size-switch-width",
+            "type": "dimension",
+            "values": {
+              "dark": 28
+            },
+            "description": "开关轨道宽度",
+            "css": {
+              "dark": "28px"
+            },
+            "tailwind": "--spacing-size-switch-width"
+          },
+          {
+            "name": "size-switch-height",
+            "cssVar": "--ds-size-switch-height",
+            "type": "dimension",
+            "values": {
+              "dark": 16
+            },
+            "description": "开关轨道高度",
+            "css": {
+              "dark": "16px"
+            },
+            "tailwind": "--spacing-size-switch-height"
+          },
+          {
+            "name": "size-switch-thumb",
+            "cssVar": "--ds-size-switch-thumb",
+            "type": "dimension",
+            "values": {
+              "dark": 10
+            },
+            "description": "开关滑块边长",
+            "css": {
+              "dark": "10px"
+            },
+            "tailwind": "--spacing-size-switch-thumb"
+          },
+          {
+            "name": "size-dialog",
+            "cssVar": "--ds-size-dialog",
+            "type": "dimension",
+            "values": {
+              "dark": 440
+            },
+            "description": "弹窗宽度",
+            "css": {
+              "dark": "440px"
+            },
+            "tailwind": "--spacing-size-dialog"
+          }
+        ]
+      },
+      "border-width": {
+        "description": "细线分隔，粗线标记选中与聚焦",
+        "tokens": [
+          {
+            "name": "border-width-thin",
+            "cssVar": "--ds-border-width-thin",
+            "type": "dimension",
+            "values": {
+              "dark": 1
+            },
+            "description": "窗格之间的缝、分隔线、输入框描边",
+            "css": {
+              "dark": "1px"
+            },
+            "tailwind": "border-thin"
+          },
+          {
+            "name": "border-width-thick",
+            "cssVar": "--ds-border-width-thick",
+            "type": "dimension",
+            "values": {
+              "dark": 2
+            },
+            "description": "选中竖线与底线、聚焦描边、拖拽插入线、失效标线",
+            "css": {
+              "dark": "2px"
+            },
+            "tailwind": "border-thick"
+          }
+        ]
+      },
+      "shadow": {
+        "description": "完全平面，只有浮层使用阴影",
+        "tokens": [
+          {
+            "name": "shadow-sm",
+            "cssVar": "--ds-shadow-sm",
+            "type": "shadow",
+            "values": {
+              "dark": "none"
+            },
+            "description": "窗格、卡片、按钮等所有平面元素（不加阴影）",
+            "css": {
+              "dark": "none"
+            },
+            "tailwind": "--shadow-sm"
+          },
+          {
+            "name": "shadow-md",
+            "cssVar": "--ds-shadow-md",
+            "type": "shadow",
+            "values": {
+              "dark": [
+                {
+                  "offsetX": 0,
+                  "offsetY": 8,
+                  "blur": 24,
+                  "spread": 0,
+                  "color": "#00000099"
+                }
+              ]
+            },
+            "description": "弹窗与下拉面板",
+            "css": {
+              "dark": "0px 8px 24px 0px #00000099"
+            },
+            "tailwind": "--shadow-md"
+          }
+        ]
+      },
+      "motion": {
+        "description": "机械感：线性缓动，只做颜色与宽度变化，不做位移和缩放",
+        "tokens": [
+          {
+            "name": "motion-duration-fast",
+            "cssVar": "--ds-motion-duration-fast",
+            "type": "duration",
+            "values": {
+              "dark": 90
+            },
+            "description": "悬停、按下、选中等颜色与底色变化",
+            "css": {
+              "dark": "90ms"
+            },
+            "tailwind": "duration-fast"
+          },
+          {
+            "name": "motion-duration-normal",
+            "cssVar": "--ds-motion-duration-normal",
+            "type": "duration",
+            "values": {
+              "dark": 120
+            },
+            "description": "进度条宽度变化",
+            "css": {
+              "dark": "120ms"
+            },
+            "tailwind": "duration-normal"
+          },
+          {
+            "name": "motion-ease-standard",
+            "cssVar": "--ds-motion-ease-standard",
+            "type": "cubicBezier",
+            "values": {
+              "dark": [
+                0,
+                0,
+                1,
+                1
+              ]
+            },
+            "description": "全部过渡（线性）",
+            "css": {
+              "dark": "cubic-bezier(0, 0, 1, 1)"
+            },
+            "tailwind": "--ease-standard"
+          }
+        ]
+      }
+    },
+    "primitive": [
+      {
+        "name": "primitive-color-graphite-100",
+        "cssVar": "--ds-primitive-color-graphite-100",
+        "type": "color",
+        "values": {
+          "dark": "#E6E8EB"
+        }
+      },
+      {
+        "name": "primitive-color-graphite-300",
+        "cssVar": "--ds-primitive-color-graphite-300",
+        "type": "color",
+        "values": {
+          "dark": "#A3A9B2"
+        }
+      },
+      {
+        "name": "primitive-color-graphite-500",
+        "cssVar": "--ds-primitive-color-graphite-500",
+        "type": "color",
+        "values": {
+          "dark": "#6E757F"
+        }
+      },
+      {
+        "name": "primitive-color-graphite-600",
+        "cssVar": "--ds-primitive-color-graphite-600",
+        "type": "color",
+        "values": {
+          "dark": "#3E434B"
+        }
+      },
+      {
+        "name": "primitive-color-graphite-700",
+        "cssVar": "--ds-primitive-color-graphite-700",
+        "type": "color",
+        "values": {
+          "dark": "#31353C"
+        }
+      },
+      {
+        "name": "primitive-color-graphite-750",
+        "cssVar": "--ds-primitive-color-graphite-750",
+        "type": "color",
+        "values": {
+          "dark": "#292C32"
+        }
+      },
+      {
+        "name": "primitive-color-graphite-800",
+        "cssVar": "--ds-primitive-color-graphite-800",
+        "type": "color",
+        "values": {
+          "dark": "#212328"
+        }
+      },
+      {
+        "name": "primitive-color-graphite-850",
+        "cssVar": "--ds-primitive-color-graphite-850",
+        "type": "color",
+        "values": {
+          "dark": "#1A1C20"
+        }
+      },
+      {
+        "name": "primitive-color-graphite-900",
+        "cssVar": "--ds-primitive-color-graphite-900",
+        "type": "color",
+        "values": {
+          "dark": "#141518"
+        }
+      },
+      {
+        "name": "primitive-color-graphite-950",
+        "cssVar": "--ds-primitive-color-graphite-950",
+        "type": "color",
+        "values": {
+          "dark": "#0F1012"
+        }
+      },
+      {
+        "name": "primitive-color-amber-400",
+        "cssVar": "--ds-primitive-color-amber-400",
+        "type": "color",
+        "values": {
+          "dark": "#EDB55F"
+        }
+      },
+      {
+        "name": "primitive-color-amber-500",
+        "cssVar": "--ds-primitive-color-amber-500",
+        "type": "color",
+        "values": {
+          "dark": "#E2A03F"
+        }
+      },
+      {
+        "name": "primitive-color-amber-950",
+        "cssVar": "--ds-primitive-color-amber-950",
+        "type": "color",
+        "values": {
+          "dark": "#1C1306"
+        }
+      },
+      {
+        "name": "primitive-color-green-400",
+        "cssVar": "--ds-primitive-color-green-400",
+        "type": "color",
+        "values": {
+          "dark": "#6DBE8A"
+        }
+      },
+      {
+        "name": "primitive-color-citron-400",
+        "cssVar": "--ds-primitive-color-citron-400",
+        "type": "color",
+        "values": {
+          "dark": "#CFC16A"
+        }
+      },
+      {
+        "name": "primitive-color-red-400",
+        "cssVar": "--ds-primitive-color-red-400",
+        "type": "color",
+        "values": {
+          "dark": "#E7766B"
+        }
+      },
+      {
+        "name": "primitive-color-red-900",
+        "cssVar": "--ds-primitive-color-red-900",
+        "type": "color",
+        "values": {
+          "dark": "#3A1F1D"
+        }
+      },
+      {
+        "name": "primitive-color-steel-400",
+        "cssVar": "--ds-primitive-color-steel-400",
+        "type": "color",
+        "values": {
+          "dark": "#86A8D2"
+        }
+      }
+    ]
+  },
+  "pencil": {
+    "variables": [
+      "color-bg",
+      "color-surface",
+      "color-surface-alt",
+      "color-surface-hover",
+      "color-surface-sunken",
+      "color-segment",
+      "color-segment-alt",
+      "color-text",
+      "color-text-muted",
+      "color-text-on-accent",
+      "color-border",
+      "color-border-strong",
+      "color-accent",
+      "color-accent-hover",
+      "color-focus-ring",
+      "color-success",
+      "color-warning",
+      "color-danger",
+      "color-danger-soft",
+      "color-info",
+      "color-scrim",
+      "font-heading",
+      "font-heading-cjk",
+      "font-body",
+      "font-body-cjk",
+      "font-mono",
+      "font-mono-cjk",
+      "font-size-xs",
+      "font-size-sm",
+      "font-size-md",
+      "font-size-lg",
+      "font-size-xl",
+      "font-size-2xl",
+      "font-weight-regular",
+      "font-weight-medium",
+      "font-weight-bold",
+      "line-height-tight",
+      "line-height-body",
+      "letter-spacing-caps",
+      "radius-sm",
+      "radius-md",
+      "radius-lg",
+      "space-1",
+      "space-2",
+      "space-3",
+      "space-4",
+      "space-5",
+      "space-6",
+      "space-8",
+      "size-row",
+      "size-control",
+      "size-topbar",
+      "size-statusbar",
+      "size-sidebar",
+      "size-inspector",
+      "size-ruler",
+      "size-icon",
+      "size-icon-sm",
+      "size-check",
+      "size-switch-width",
+      "size-switch-height",
+      "size-switch-thumb",
+      "size-dialog",
+      "border-width-thin",
+      "border-width-thick",
+      "shadow-md-color"
+    ],
+    "shadows": {
+      "shadow-sm": [],
+      "shadow-md": [
+        {
+          "type": "shadow",
+          "shadowType": "outer",
+          "offset": {
+            "x": 0,
+            "y": 8
+          },
+          "blur": 24,
+          "color": "$shadow-md-color"
+        }
+      ]
+    }
+  },
+  "files": [
+    "DESIGN.md",
+    "assets/fonts/README.md",
+    "assets/fonts/fonts.css",
+    "assets/fonts/fonts.json",
+    "assets/fonts/ibm-plex-sans/LICENSE",
+    "assets/fonts/jetbrains-mono/LICENSE",
+    "assets/fonts/noto-sans-sc/LICENSE",
+    "assets/icons/README.md",
+    "assets/icons/back.svg",
+    "assets/icons/bad.svg",
+    "assets/icons/dot.svg",
+    "assets/icons/down.svg",
+    "assets/icons/export.svg",
+    "assets/icons/film.svg",
+    "assets/icons/folder.svg",
+    "assets/icons/grip.svg",
+    "assets/icons/lock.svg",
+    "assets/icons/ok.svg",
+    "assets/icons/plus.svg",
+    "assets/icons/trash.svg",
+    "assets/icons/up.svg",
+    "assets/icons/warn.svg",
+    "build/index.json",
+    "build/pencil-overview.js",
+    "build/pencil-variables.json",
+    "build/report.md",
+    "build/tailwind-theme.css",
+    "build/tokens.css",
+    "components/alert/README.md",
+    "components/alert/preview.html",
+    "components/badge/README.md",
+    "components/badge/preview.html",
+    "components/breadcrumb/README.md",
+    "components/breadcrumb/preview.html",
+    "components/button/README.md",
+    "components/button/preview.html",
+    "components/card/README.md",
+    "components/card/preview.html",
+    "components/checkbox/README.md",
+    "components/checkbox/preview.html",
+    "components/clip-bar/README.md",
+    "components/clip-bar/preview.html",
+    "components/dialog/README.md",
+    "components/dialog/preview.html",
+    "components/duration-ruler/README.md",
+    "components/duration-ruler/preview.html",
+    "components/empty/README.md",
+    "components/empty/preview.html",
+    "components/field/README.md",
+    "components/field/preview.html",
+    "components/icon/README.md",
+    "components/icon/preview.html",
+    "components/input/README.md",
+    "components/input/preview.html",
+    "components/pagination/README.md",
+    "components/pagination/preview.html",
+    "components/progress/README.md",
+    "components/progress/preview.html",
+    "components/radio-group/README.md",
+    "components/radio-group/preview.html",
+    "components/select/README.md",
+    "components/select/preview.html",
+    "components/sidebar/README.md",
+    "components/sidebar/preview.html",
+    "components/switch/README.md",
+    "components/switch/preview.html",
+    "components/table/README.md",
+    "components/table/preview.html",
+    "components/tabs/README.md",
+    "components/tabs/preview.html",
+    "components/textarea/README.md",
+    "components/textarea/preview.html",
+    "components/toast/README.md",
+    "components/toast/preview.html",
+    "frameworks/grid-shelf/README.md",
+    "frameworks/grid-shelf/preview.html",
+    "frameworks/grid-shelf/screens/project-list.html",
+    "frameworks/multi-pane-workbench/README.md",
+    "frameworks/multi-pane-workbench/preview.html",
+    "frameworks/multi-pane-workbench/screens/project-editor.html",
+    "pencil/ui-guidelines.pen",
+    "tokens.json",
+    "web/index.html",
+    "web/qa-interactions.mjs",
+    "web/shared.css",
+    "web/shared.js"
+  ]
+}

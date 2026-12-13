@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多行输入 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state field w-field"><label for="t1">工程备注</label><textarea id="t1">第 3 期主打夜间配速，河岸段素材以运动相机为主。</textarea><small>普通</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">普通 · 其余状态</h2>
+    <div class="states">
+      <div class="state field w-field"><label for="t2">工程备注</label><textarea id="t2" data-state="hover">第 3 期主打夜间配速。</textarea><small>悬停</small></div>
+      <div class="state field w-field"><label for="t3">工程备注</label><textarea id="t3" data-state="focus">第 3 期主打夜间配速。</textarea><small>聚焦</small></div>
+      <div class="state field w-field"><label for="t4">工程备注</label><textarea id="t4" disabled>渲染中不可编辑</textarea><small>禁用</small></div>
+      <div class="state field w-field"><label for="t5">工程备注</label><textarea id="t5" aria-invalid="true" aria-describedby="t5e">备注超过 200 字……</textarea><span class="err" id="t5e"><i data-icon="bad"></i>备注最多 200 字，请删减后再保存</span><small>出错</small></div>
+    </div>
+  </div>
+
+  <div class="live"><small>可操作：</small>
+    <div class="field w-field"><label for="live1">工程备注</label><textarea id="live1">第 3 期主打夜间配速，河岸段素材以运动相机为主。</textarea></div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

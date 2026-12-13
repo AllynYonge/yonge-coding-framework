@@ -9,7 +9,7 @@
 | PAGE-001 | 工程编辑页 | 页面 | 用户在工程列表页（`mixer-view-project-list`）打开工程（E-CARD-01）或新建工程成功（E-NPD-02），路由 `/editor/:id` | 用户点击「全部工程」（E-HDR-01、E-ELE-01）返回工程列表页 |
 | PAGE-001-001 | 删除卡槽确认弹窗 | 弹窗 | 用户删除含片段的卡槽（E-SI-03） | 用户取消（E-DSC-01），或确认删除结束（E-DSC-02） |
 
-**上游依据：** `proposal.md` CAP-1「管理卡槽工程」、CAP-2「导出视频」；服务规范 `mixer-service-project` 的 SVC-002～SVC-004、`mixer-service-export` 的 SVC-005～SVC-006；风格规范 `design-styles/edit-suite/style-spec.md` 第 1 章「多窗格并列工作台」页面框架与第 3 章「关键流程」。系统文件对话框由主进程提供，接口在 `ipc.md` 定义，不属于服务规范。
+**上游依据：** `proposal.md` CAP-1「管理卡槽工程」、CAP-2「导出视频」；服务规范 `mixer-service-project` 的 SVC-002～SVC-004、`mixer-service-export` 的 SVC-005～SVC-006；风格规范 `design-styles/edit-suite/DESIGN.md` 第 1 章「多窗格并列工作台」页面框架与第 3 章「关键流程」。系统文件对话框由主进程提供，接口在 `ipc.md` 定义，不属于服务规范。
 
 ## 2. 页面数据需求
 

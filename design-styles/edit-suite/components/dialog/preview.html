@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弹窗 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state">
+        <div class="confirm">
+          <div class="body"><h2>删除卡槽「坡道冲刺」？</h2><p>卡槽内 2 个片段的引用会一起移除，本地素材文件不受影响。删除后无法恢复。</p></div>
+          <div class="foot"><button class="btn btn-secondary" type="button">取消</button><button class="btn btn-danger" type="button">删除卡槽</button></div>
+        </div>
+        <small>危险确认</small>
+      </div>
+      <div class="state">
+        <div class="confirm">
+          <div class="body"><h2>关闭工程「城市夜跑 Vlog · 第 3 期」？</h2><p>所有修改已自动保存，下次可以从工程列表继续编辑。</p></div>
+          <div class="foot"><button class="btn btn-secondary" type="button">取消</button><button class="btn btn-primary" type="button">关闭工程</button></div>
+        </div>
+        <small>普通</small>
+      </div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">危险确认</h2>
+    <div class="state">
+      <div class="confirm">
+        <div class="body"><h2>删除卡槽「坡道冲刺」？</h2><p>卡槽内 2 个片段的引用会一起移除，本地素材文件不受影响。删除后无法恢复。</p></div>
+        <div class="foot"><button class="btn btn-secondary" type="button" data-state="focus">取消</button><button class="btn btn-danger" type="button">删除卡槽</button></div>
+      </div>
+      <small>打开时焦点在「取消」</small>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">普通</h2>
+    <div class="state">
+      <div class="confirm">
+        <div class="body"><h2>关闭工程「城市夜跑 Vlog · 第 3 期」？</h2><p>所有修改已自动保存，下次可以从工程列表继续编辑。</p></div>
+        <div class="foot"><button class="btn btn-secondary" type="button" data-state="focus">取消</button><button class="btn btn-primary" type="button">关闭工程</button></div>
+      </div>
+      <small>打开时焦点在「取消」</small>
+    </div>
+  </div>
+  <div class="live"><small>可操作：</small>
+    <button class="btn btn-secondary" type="button" data-confirm-title="删除卡槽「坡道冲刺」？" data-confirm-text="卡槽内 2 个片段的引用会一起移除，本地素材文件不受影响。删除后无法恢复。" data-confirm-ok="删除卡槽"><i data-icon="trash"></i>打开删除确认</button>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

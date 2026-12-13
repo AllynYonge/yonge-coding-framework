@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻提示 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group w-full" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="stack">
+      <div class="state w-full"><div class="statusbar demo w-full"><div class="msg"><span class="truncate">开始渲染 · 编辑已锁定</span></div></div><small>普通</small></div>
+      <div class="state w-full"><div class="statusbar demo w-full"><div class="msg" data-kind="ok"><i data-icon="ok"></i><span class="truncate">导出完成 · 用时 00:00:25</span></div></div><small>成功</small></div>
+      <div class="state w-full"><div class="statusbar demo w-full"><div class="msg" data-kind="bad"><i data-icon="bad"></i><span class="truncate">渲染失败：有素材在渲染途中被移动</span></div></div><small>出错</small></div>
+      <div class="state w-full"><div class="statusbar demo w-full"><div class="msg" data-kind="ok"><i data-icon="ok"></i><span class="truncate">已移除「IMG_4471.MOV」，素材文件未改动</span><button class="link" type="button">撤销</button></div></div><small>带撤销</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">普通</h2>
+    <div class="stack"><div class="statusbar demo"><div class="msg"><span class="truncate">开始渲染 · 编辑已锁定</span></div><span class="facts">6 卡槽 · 13 片段</span></div></div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">成功</h2>
+    <div class="stack"><div class="statusbar demo"><div class="msg" data-kind="ok"><i data-icon="ok"></i><span class="truncate">导出完成 · 用时 00:00:25</span></div><span class="facts">6 卡槽 · 13 片段</span></div></div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">出错</h2>
+    <div class="stack"><div class="statusbar demo"><div class="msg" data-kind="bad"><i data-icon="bad"></i><span class="truncate">渲染失败：有素材在渲染途中被移动，详见右侧导出面板</span></div><span class="facts">6 卡槽 · 13 片段</span></div></div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">带撤销</h2>
+    <div class="stack"><div class="statusbar demo"><div class="msg" data-kind="ok"><i data-icon="ok"></i><span class="truncate">已从「出发」移除「IMG_4471.MOV」，素材文件未改动</span><button class="link" type="button">撤销</button></div><span class="facts">6 卡槽 · 12 片段</span></div></div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>

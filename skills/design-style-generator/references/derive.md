@@ -45,7 +45,7 @@
 
 ## 5. 候选设计风格放在哪里
 
-不覆盖当前代表页。pencil 在 `.pen` 里新建一个 frame，变量写法见 [pencil.md](adapters/pencil.md) 第 3 节。网页在 `ui-guidelines.html` 里加衍生方向和底部切换条，当前代表页也是其中一个方向，写法见 [web.md](adapters/web.md) 第 6 节。
+不覆盖当前代表页。pencil 在 `.pen` 里新建一个 frame，变量写法见 [pencil.md](adapters/pencil.md) 第 3 节。网页为每个方向写一个 `web/directions/<方向名>.css` 覆盖文件，在查看页工具栏的「方向」里切换对比，当前代表页就是 `base`，写法见 [web.md](adapters/web.md) 第 6 节。
 
 ## 6. 选定方向之后
 
@@ -54,4 +54,4 @@
 - **替换**：pencil 按 pencil.md 第 3 节"用户选定方向后"的四步做，网页按 web.md 第 6 节"选定后整理"做。
 - **另存**：按 pencil.md 第 3 节、web.md 第 6 节的"另存为新风格"做。之后两个风格按多个风格的方式继续调整。
 
-没选中的 frame 或方向代码，以及另存后原文件里这个方向的内容，删除前都先问用户。从「修改已存档的风格」进入时，规范的处理见 SKILL.md 那一节。
+没选中的 frame 或方向覆盖文件，以及另存后原风格里这个方向的内容，删除前都先问用户。从「修改已存档的风格」进入时，规范的处理见 SKILL.md 那一节。

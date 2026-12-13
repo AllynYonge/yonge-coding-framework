@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>标签页 · 剪辑台</title>
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../../build/tokens.css">
+<link rel="stylesheet" href="../../web/shared.css">
+</head>
+<body>
+<main class="pv">
+  <div class="pv-group" data-card>
+    <h2 class="caps pv-title">变体 · 默认状态</h2>
+    <div class="states">
+      <div class="state"><div class="tabs" role="tablist" aria-label="文字标签样张"><button class="tab" type="button" role="tab" aria-selected="true">导出</button><button class="tab" type="button" role="tab" aria-selected="false">卡槽属性</button></div><small>文字标签</small></div>
+    </div>
+  </div>
+  <div class="pv-group">
+    <h2 class="caps pv-title">文字标签</h2>
+    <div class="states">
+      <div class="state"><div class="tabs" role="tablist" aria-label="默认样张"><button class="tab" type="button" role="tab" aria-selected="false">卡槽属性</button></div><small>默认</small></div>
+      <div class="state"><div class="tabs" role="tablist" aria-label="悬停样张"><button class="tab" type="button" role="tab" aria-selected="false" data-state="hover">卡槽属性</button></div><small>悬停</small></div>
+      <div class="state"><div class="tabs" role="tablist" aria-label="按下样张"><button class="tab" type="button" role="tab" aria-selected="false" data-state="active">卡槽属性</button></div><small>按下</small></div>
+      <div class="state"><div class="tabs" role="tablist" aria-label="选中样张"><button class="tab" type="button" role="tab" aria-selected="true">导出</button></div><small>选中</small></div>
+      <div class="state"><div class="tabs" role="tablist" aria-label="聚焦样张"><button class="tab" type="button" role="tab" aria-selected="false" data-state="focus">卡槽属性</button></div><small>聚焦</small></div>
+      <div class="state"><div class="tabs" role="tablist" aria-label="禁用样张"><button class="tab" type="button" role="tab" aria-selected="false" disabled>卡槽属性</button></div><small>禁用</small></div>
+    </div>
+  </div>
+  <div class="live"><small>可操作：点标签切换</small>
+    <div class="tabs" role="tablist" aria-label="检查器视图"><button class="tab" type="button" role="tab" aria-selected="true">导出</button><button class="tab" type="button" role="tab" aria-selected="false">卡槽属性</button></div>
+  </div>
+</main>
+<script type="module" src="../../web/shared.js"></script>
+</body>
+</html>
