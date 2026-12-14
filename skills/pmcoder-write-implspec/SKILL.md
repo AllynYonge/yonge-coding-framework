@@ -9,7 +9,7 @@ description: |
 
 以下 7 条约束作用于本技能的全部执行环节；各步骤只引用编号。
 
-1. **一个实现单元 = 一份规范文档**：不同实现单元不得合并到同一文件。`view` 单元的规范文档由 `spec.md` 与 `prototype.html` 两个文件组成，放在同一目录
+1. **一个实现单元 = 一份规范文档**：不同实现单元不得合并到同一文件。只处理分配给本节点的单元。下文涉及原型的步骤和验收仅在 `files` 包含 `prototype.html` 时执行。只改行为的已有页面保留独立规范审核，告知审核者本轮只审规范。发现影响画面时交回导航更新范围
 2. **严守职责边界**：只描述业务逻辑、界面状态与对外能力概要。接口端点与报文交由 `pmcoder-write-api` 设计，数据库物理表结构与索引交由 `pmcoder-write-datamodel` 设计
 3. **信息不足时必须追问**：宁可多问一句，也不凭猜测填充规范
 4. **规则不重复抄写**：业务规则、状态流转和范围边界，凡是 `proposal.md` 里已经写过的，`spec.md` 只写它的编号，不再抄一遍原文，也不自己另起 `BR-xx` 编号。同一条规则写在两处，以后改了一处、漏了另一处，两边就会互相矛盾
@@ -27,20 +27,9 @@ description: |
 
 ### 1.1 探测与按需读取
 
-先运行下方命令，确认已上线的实现单元与视觉资产目录：
+复用本轮已核实的节点、工件指令和 `$SCHEMA_DIR`。目录未知或配置变化时，从 `openspec status --change <变更名> --json` 取 schemaName，无变更时读项目配置。用 `openspec schema which "<schemaName>" --json` 的 path 定位模板与脚本。
 
-```bash
-ls -d openspec/specs/features/*/units/*/ 2>/dev/null   # 已上线的实现单元
-ls design-styles/ 2>/dev/null                          # 视觉资产目录
-
-# 解析 schema 目录：单元规范模板、原型模板、校验与构建脚本统一取自该目录
-SCHEMA=$(openspec status --change <变更名> --json | jq -r .schemaName)   # 没有变更时，改取 openspec/config.yaml 的 schema 字段
-SCHEMA_DIR=$(openspec schema which "$SCHEMA" --json | jq -r .path)
-```
-
-后文的 `$SCHEMA_DIR` 均指此目录。
-
-再调用 `project-context` 技能读取项目上下文。读取的目的是复用已有术语、实体定义、状态枚举、共用组件与架构约束，避免重复定义或跨单元状态脱节。传入：
+核对目标单元已有主规范和关联契约。以下输入只补读缺失或变化的部分，调用 `project-context` 时传入：
 
 - 任务：新建或修改 `proposal.md` 中实现单元的技术实现规范
 - 范围：变更名、实现单元 ID、涉及的功能模块
@@ -95,7 +84,9 @@ SCRIPTS=$SCHEMA_DIR/scripts
 [ -d "$SCRIPTS/node_modules" ] || npm ci --prefix "$SCRIPTS"
 ```
 
-各参考文件中的 `$SCRIPTS` 均指此目录。
+各参考文件中的 `$SCRIPTS` 均指此目录。`$SKILL_DIR` 取本技能 SKILL.md 所在目录的绝对路径。
+
+仅在原型复用生产组件时读取[静态渲染说明](references/production.md)。
 
 `check-view-layout.mjs` 需要 Chromium 内核：优先用系统安装的 Google Chrome，其次用 `npx playwright install chromium` 装的内核。两者都没有时脚本返回 `BROWSER_MISSING`，此时告知用户安装 Chrome 后再运行，不要跳过布局测量。
 
@@ -115,7 +106,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 | 是否已有主规范 | 步骤 1.1 探测到 `openspec/specs/features/*/units/{unit-id}/` | 叠加增量写法（见 2.4）：设计步骤中的「写 `spec.md`」一律指写增量 |
 
 
-规范化任务不走上表：按 `references/normalize.md` 执行，格式检查通过即按其「7. 返回结果」节返回结果，跳过步骤 2.2～6。
+规范化任务只处理归档技能交接的单元。已有主规范时仅写本次差异，保留未受影响的画面。按 `references/normalize.md` 执行，格式检查通过后按其「7. 返回结果」交接，跳过步骤 2.2～6。
 
 同步任务不走上表：按 `references/sync-from-proposal.md` 执行，用户确认差异清单后，受影响的单元转入「新建」或「修改」任务。
 
@@ -160,7 +151,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 ### 3.3 跨文档一致性
 
-在全部目标实现单元完成初稿与 3.2 类型特定检查后、派发子代理审核前执行：
+全部目标单元完成 3.2 后，先运行 `node "$SCRIPTS/impact.mjs" "<changeRoot>"`。修正 errors，逐项核实 unknown。同一 SVC 编号出现于多个服务时，后端能力写作 `服务单元ID:SVC-001`。下列语义检查完成后再派发审核。
 
 - **字段与枚举逐字对齐**：本单元使用的字段名与状态枚举英文标识，与 `proposal.md` 5.3、同批其他单元逐字一致（判定标准见核心约束 5）
 - **上游规则引用对齐**：引用的 `变更名:CAP-x/BR-xx` 带有前缀、在该变更的 `proposal.md` 中真实存在，且未在本单元 `spec.md` 中重复抄写规则正文（判定标准见核心约束 4）
@@ -196,7 +187,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
   - `[SCENE_LINES]` ← （仅 `view` 单元）构建输出的 `lines` 字段原样
   - `[STYLE_SPEC_PATH]` ← （仅 `view` 单元）风格规范入口文件路径
   - `[PEN_BOARD]` ← （仅 `view` 单元）关联 `.pen` 文件路径与画板名称，无关联时写「无」
-  - `[REVIEW_SCENES]` ← （仅 `view` 单元）本轮需审核的画面编号清单，由上一轮与本次 `build-view-prototype.mjs` 输出的 `hashes` 差集与本轮修订涉及的组件（`annoIndex`）共同得出；首轮写「全部」，本轮修订未影响任何画面时写「无」
+  - `[REVIEW_SCENES]` ← 仅在交付原型时传入。首轮写「全部」，修订时按步骤 5 确定画面编号。确认没有影响时写「无」。
   - `[LAYOUT_REPORT]` ← （仅 `view` 单元）`check-view-layout.mjs` 输出的 `scenes` 与 `clean`/`checked` 原样；已由此报告确认通过的布局事实（横向溢出、元素越界、同级重叠、控制台异常、图片与图标加载）不再要求审核子代理逐张截图判定
 - **状态闭环与主流程出口**：按 `agents/{type}-spec-reviewer.md` 第 3 节完成状态验收后，进入步骤 5 修订该单元。
 
@@ -211,8 +202,8 @@ SCRIPTS=$SCHEMA_DIR/scripts
 1. 处理 🔴 阻塞问题（全部必须修复）
 2. 处理 🟡 风险问题（能自行决策的直接修复；需业务决策的转入待澄清清单）
 3. 处理 🟢 建议（有明显质量提升的采纳）
-4. 写回原文件，运行 `node "$SCRIPTS/check-{type}-format.mjs" <实现单元目录>`（`view` 单元改为 `build-view-prototype.mjs`）直到 `ok: true`
-5. `view` 单元另将本次 `build-view-prototype.mjs` 输出的 `hashes` 与上一轮对比，hash 变化的画面与本轮修订涉及的组件（`annoIndex` 中该组件名对应的画面）共同构成下一轮的 `[REVIEW_SCENES]`；运行 `check-view-layout.mjs --scene <这些画面编号>` 直到 `ok: true`。上一轮没有 `hashes` 时（首次构建）写「全部」
+4. 写回后运行 `node "$SCRIPTS/check-{type}-format.mjs" <实现单元目录>`。交付原型时改用 `build-view-prototype.mjs`，按单元暂存构建 JSON。修订时附加 `--previous <上轮JSON>`，每个改动组件传一次 `--component <组件名>`。
+5. 构建通过后核实 diff.removed。以 diff.changed 和 diff.related 为基础，结合交互和共享依赖确定复审画面。diff.comparable 为 false、视口变化或影响不明时全审。局部测量用 `check-view-layout.mjs` 的 `--scene` 指定画面。交付前仍做全量验收。
 
 ### 迭代终止条件（逐单元独立判定）
 
@@ -242,7 +233,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 ## 模板使用规则
 
-`spec.md` 的骨架来自 OpenSpec 工件 `spec` 的模板，由 `openspec instructions spec --change <变更名> --json` 返回的 `template` 字段提供（文件为 `$SCHEMA_DIR/templates/impl.md`）。`view` 单元的原型骨架为 `$SCHEMA_DIR/scripts/viewer/prototype.html`。新建单元前读取。
+`spec.md` 的骨架取自 `openspec instructions <工件ID> --change <变更名> --json` 的 `template`（取当前节点 `artifacts` 首项）。需要原型时另读 `$SCHEMA_DIR/scripts/viewer/prototype.html`。新建单元前读取。
 
 1. **互斥块** — 模板含 view 与 service 两个顶层块，按 `proposal.md` 5.1 中该单元的 DevType 只保留对应的一块，另一块连同块首的标记注释整块删除。
 2. **占位符** — HTML 注释是待填占位符，填写后连同注释符号一并删除，成品中不残留 `<!-- -->`；代码块内的占位符同样替换。没有注释包裹的文字（章节标题、表头、固定说明句）原样保留，禁止改动，因为校验脚本按章节编号和表头列名定位内容。
@@ -267,7 +258,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 以下每项都必须在新建、修改与同步任务交付时成立，逐条判定。规范化任务不参与本表判定，只验收 `references/normalize.md`「2. 判断是否已是统一格式」与「6. 原型」节的脚本结果为 `ok: true`；同步任务的差异本身如何处理见「完成摘要」，本表逐条判定的是其转入新建或修改任务后的产出，即「规范化与同步以外」的产出结果：
 
-1. `view` 单元的 `prototype.html` 在步骤 4 与步骤 5 中由 `view-spec-reviewer` 审核，主代理复跑 `build-view-prototype.mjs` 返回 `ok: true`，且 `check-view-layout.mjs` 返回 `ok: true`
+1. 涉及原型时，`view-spec-reviewer` 已审核当前版本。动态节点使用 `pipeline.mjs advance` 的本轮全量构建与布局结果，复用时核对同版本的通过记录。缺少全量结果时重新执行第 3 项。
 2. 每个实现单元独立成文，未越界编写接口协议或数据库索引实现；已有主规范的单元只写增量且合并校验成功
 3. 每个实现单元运行 `node "$SCRIPTS/check-{type}-format.mjs" <实现单元目录>`，`view` 单元另运行 `node "$SCRIPTS/build-view-prototype.mjs" <实现单元目录> [--style <样式表路径或远程URL>]` 与 `node "$SCRIPTS/check-view-layout.mjs" <实现单元目录>`，结果均为 `ok: true`；`prototype.html` 只用视觉依据类名与 `@7xl:/@8xl:/@9xl:` 容器查询，无行内 `style` 与占位假数据，手写区标签闭合正确
 4. 全部实现单元均经不带历史上下文的子代理审核，且 🔴 阻塞问题全部清零或已转入待澄清清单

@@ -6,6 +6,17 @@
 
 ## 核心工程机制
 
+`pmcoder` 先核对用户目标、现有行为和相关变更。已有变更按当前配置继续。局部纠错在预期明确、没有相关变更且长期规范仍准确时，直接修复、回归验证并独立审查。需要改变业务规则或对外契约时，按影响范围[动态规划](docs/pmcoder-dynamic.md)。
+
+| 想改什么 | 维护位置 |
+|---|---|
+| 本次需要哪些文档和原型 | [需求技能](skills/pmcoder-write-prd/SKILL.md#动态变更的交付建议)对照主规范和代码提出建议，[导航技能](skills/pmcoder/SKILL.md#动态规划)记录确认结果 |
+| 工件依赖、负责技能和审核要求 | [schema.yaml](openspec/schemas/pmcoder-spec-driven/schema.yaml) 的 `artifacts`、`dynamic` 和 `archive` |
+| 何时询问用户、如何设计和审查 | [导航技能](skills/pmcoder/SKILL.md)和负责产物的技能 |
+| 产物长什么样 | [文档模板](openspec/schemas/pmcoder-spec-driven/templates/) |
+| 文件解析、依赖计算、版本检查与批量写回 | [公共脚本](openspec/schemas/pmcoder-spec-driven/scripts/)，运行环境为 Node.js 24 |
+| 原型、实验、测试执行和归档的专属工具 | [技能脚本索引](docs/pmcoder-dynamic.md#技能脚本)，入口与测试随技能安装 |
+
 ### 1. 单一导航入口与单点产物交接
 - **无状态导航**：`pmcoder` 作为总入口，每次执行时实时读取 OpenSpec 变更状态与磁盘文件现状，按依赖关系定位第一个未满足的前提并调用对应技能；`pmcoder` 自身不编写任何规范文档、设计稿或业务代码。
 - **单点写入边界**：每份文档、画布设计稿与代码文件均由唯一所属技能负责写入，上下游技能仅通过标准工件与固定章节编号交接。
@@ -21,7 +32,7 @@
   ├─→ 共享状态枚举英文标识 & 核心数据实体英文名 (PascalCase) / 字段名 (camelCase) [proposal.md 第 3 章 & 5.3]
   │     ├─→ 数据模型规约 (snake_case 物理表字段 & Mermaid ER 图)      [data-model.md]
   │     └─→ 接口规约 (REST API 端点 / Electron IPC capability.action) [api.md / ipc.md]
-  ├─→ 测试用例规约: 用户场景 (S-001) → TC-{场景}.FT/ET.{序号}、TC-ST/BT/IT.{序号} [test-spec.md]
+  ├─→ 测试用例规约: 用户场景 (S-001) → TC-{场景}.FT/ET.{序号}、TC-ST/BT/IT.{序号} [testcase.md]
   └─→ 实现任务清单: - [ ] N.M 任务 (含 文件 / 依赖 / 引用锚点 / 技能 / 验证)    [tasks.md]
 ```
 
@@ -30,8 +41,9 @@
 
 ### 3. 实现单元双轨制与增量规范（Delta Spec）
 - **实现单元分类**：
-  - **`view`（页面/视图级）**：一个独立页面或视图对应一个实现单元，产出 6 章结构的 `spec.md` 与单文件高保真交互原型 `prototype.html`。原型内置 Tailwind v4 主题样式、容器查询断点（`@7xl:` 1280 / `@8xl:` 1440 / `@9xl:` 1920）及三标签页查看器（「原型」「规范文档」「业务方案」），画面元素通过 `data-anno` 与规范第 5 章双向绑定，点击 `CAP-x/BR-xx` 可直接跳转至业务方案对应规则。
-  - **`service`（服务模块级）**：一个内聚的后端或领域服务模块对应一个实现单元（涵盖 API 服务、定时任务、消息消费者与事件驱动、数据管道、复合型），产出 3 章结构的 `spec.md`（服务概述、触发调度与全局容错、核心业务逻辑 `SVC-xxx`）。
+  - **`view`（页面）**。独立页面或视图对应一个单元。页面规范分 6 章。需要验证画面时交付 `prototype.html`，用 `data-anno` 关联第 5 章，点击 `CAP-x/BR-xx` 可查看业务规则。
+  - **`service`（服务）**。一个内聚的服务模块对应一个单元。服务规范包含概述、调度与容错、核心业务逻辑 `SVC-xxx`。
+  - 两种单元都可按确认的范围直接交付任务。需要补充行为或协作细节时才写 `spec.md`。
 - **增量规范与原型合并**：
   - 已上线的实现单元在 `openspec/specs/features/{module}/units/{unit-id}/` 下维护当前有效的主规范 `spec.md` 与主原型 `{unit-id}.html`。
   - 迭代已有单元时，`pmcoder-write-implspec` 只编写标题带 `（增量）` 的增量规范（支持表格逐行 `新增/修改/删除/锚点` 合并、`diff` 代码补丁块、章节级 `（整节替换）/（新增）/（删除）`）以及仅含新增与受影响画面的增量原型（`requiredScenes`）。
@@ -44,12 +56,12 @@
 | :--- | :--- | :--- | :--- |
 | **需求查证** | `pmcoder-write-prd` | `agents/fact-finder.md` | 追问中遇到行业术语、平台规则、竞品做法时后台只读检索外部网络与本地知识库，基于事实给出推荐答案 |
 | **需求挑战** | `pmcoder-write-prd` | `agents/{value-auditor,solution-prosecutor,logic-stress-tester}.md` | 围绕「价值与投入」「方案有效性」「逻辑完备性」三维度并行质询，执行最多 3 轮「质询 → 反思修正 → 再评估」，仅搁置分歧交用户裁决 |
-| **方案校验** | `pmcoder-write-prd` | `scripts/check-doc.mjs` | 校验固定章节编号、能力详述与验收要点覆盖、实现单元 ID 格式及模糊词 |
-| **技术探针** | `pmcoder-poc` | `poc/runner.py` + 独立评审子代理 | 执行器管理轮次（`begin / run / record`）、环境变量脱敏与最大轮次限制；独立评审子代理依据验证卡与实测日志关闭轮次并判定 `passed / failed / insufficient` |
+| **方案校验** | `pmcoder-write-prd` | `openspec/schemas/pmcoder-spec-driven/scripts/check-doc.mjs` | 由 `advance` 自动校验能力清单、详述与验收要点覆盖、实现单元 ID 格式、未决标记及模糊词 |
+| **技术探针** | `pmcoder-poc` | `poc/runner.py` + 独立评审子代理 | 执行器管理轮次（`begin / run / record`）、环境变量脱敏、数值阈值校验与验证库管理；独立评审子代理关闭轮次并判定 `passed / failed / insufficient` |
 | **实现规范** | `pmcoder-write-implspec` | `check-view-format.mjs` + `check-service-format.mjs` + `build-view-prototype.mjs` + `merge-unit-spec.mjs` | 校验章节表头、事件与标注闭环、`CAP-x/BR-xx` 存在性、视觉依据可编译性、无行内 `style` 及增量合并正确性 |
-| **规范与原型审核** | `pmcoder-write-implspec` | `agents/{view,service}-spec-reviewer.md` + `agents/prototype-reviewer.md` | 独立子代理多轮审核 `spec.md`（最多 3 轮清零 🔴 阻塞问题），随后由原型审核子代理对照规范与视觉风格修改 `prototype.html` 画面至构建通过 |
-| **编码与审查** | `pmcoder-subagent-apply-change` | `implementer-prompt.md` + `code-quality-reviewer-prompt.md` | 同组内无文件交集与依赖的任务并行派发实施子代理；每个 `## N.` 任务组完成后针对 `BASE_SHA..HEAD` 派发代码质量审查子代理，全部完成后执行全量终审 |
-| **归档合并** | `pmcoder-archive-change` | `openspec/schemas/pmcoder-spec-driven/scripts/merge-unit-spec.mjs` + `check-view-format.mjs` + `check-service-format.mjs` + `build-view-prototype.mjs` | 调用 `pmcoder-write-implspec` 规范化变更单元规范、合并增量至主规范库、重写规则引用链接并重新构建主规范原型 |
+| **规范与原型审核** | `pmcoder-write-implspec` | `agents/{view,service}-spec-reviewer.md` | 独立审核单元规范。交付原型时，页面审核者同时核对规范、画面与视觉依据 |
+| **编码与审查** | `pmcoder-subagent-apply-change` | `pmcoder.mjs tasks` (`task-plan.mjs`) + `implementer-prompt.md` + `code-quality-reviewer-prompt.md` | 脚本按依赖和文件范围计算批次并将组审查哈希绑定于 `.pmcoder/state.json`；单任务或紧耦合组在当前会话直改，独立批次派发隔离子代理并完成组审查与终审 |
+| **归档合并** | `pmcoder-archive-change` | `archive-plan.mjs` + `archive-sync.mjs` + `merge-unit-spec.mjs` + `build-view-prototype.mjs` | 合并增量至主规范库、支持无单元主规范的轻量 `tasks` 单元归档、重写规则引用链接、重新构建主规范原型，并在完成时清理 `.pmcoder/` 与回收无引用的 `pmcoder-auto-*` |
 
 ---
 
@@ -57,22 +69,31 @@
 
 ```mermaid
 flowchart TD
-    Entry(["pmcoder 流程导航入口"]) --> Baseline{"1. 项目基线检查"}
+    Entry(["pmcoder"]) --> Route{"核对目标、已有行为和活跃变更"}
+    Route -->|"只查进度"| Status["只读展示进度和下一步"]
+    Route -->|"无相关变更，局部恢复既定行为"| Fix["直接修复、回归验证和独立审查"]
+    Fix -->|"发现影响扩大"| Route
+    Route -->|"已有相关变更"| Resume{"核实当前计划、审核与进度"}
+    Resume -->|"需修订范围"| Scope
+    Resume -->|"规划未完成"| Gates
+    Resume -->|"已可实施"| Apply
+    Resume -->|"任务完成"| TestRunner
+    Route -->|"新需求"| Baseline{"1. 项目基线检查"}
     Baseline -->|"已有业务代码但无规范"| InitCodebase["pmcoder-init-codebase<br/>逆向生成项目规范体系"]
-    Baseline -->|"基线就绪"| ReqCheck{"2. 需求与技术前提"}
+    Baseline -->|"基线就绪"| ReqCheck{"2. 技术前提与初始化"}
 
     InitCodebase --> ReqCheck
-    ReqCheck -->|"需求边界未明确"| Grilling["pmcoder-grilling<br/>产品需求决策树追问"]
     ReqCheck -->|"存在未验证技术假设"| POC["pmcoder-poc<br/>最小实验与技术可行性验证"]
-    Grilling --> ReqCheck
     POC --> ReqCheck
 
-    ReqCheck -->|"需求明确且技术可行"| RouteSchema{"3. 选择工作流配置"}
+    ReqCheck -->|"技术前提明确"| RouteSchema{"3. 一步初始化并写需求"}
 
-    RouteSchema -->|"新增单元 / 架构变更<br/>(my-spec-driven)"| Proposal["pmcoder-write-prd<br/>业务与方案设计 (proposal.md)"]
-    RouteSchema -->|"既有单元微调<br/>(pmcoder-birf-spec-drvien)"| MinorProposal["pmcoder-write-prd (--template minor-change)<br/>微迭代设计文档 (proposal.md)"]
+    RouteSchema -->|"新增单元、架构或契约变化、待决方案"| Proposal["pmcoder-write-prd<br/>业务与方案设计 (proposal.md)"]
+    RouteSchema -->|"既有单元微调，方案已定"| MinorProposal["pmcoder-write-prd (--template minor-change)<br/>微迭代设计文档 (proposal.md)"]
 
-    Proposal --> Gates{"4. 规划关口检查"}
+    Proposal --> Scope{"确认 proposal.md 与 pmcoder.json 交付清单"}
+    MinorProposal --> Scope
+    Scope --> Gates{"4. 规划关口检查"}
     Gates -->|"6.1 含待验证技术前提"| POCGate["pmcoder-poc<br/>补充验证技术前提"]
     Gates -->|"新项目缺少项目架构"| AppArch["pmcoder-build-appframework<br/>单仓目录与代码分层设计"]
     Gates -->|"5.6 涉及系统架构影响且缺规范"| SysArch["pmcoder-design-sys-arch<br/>跨服务/进程系统架构设计"]
@@ -85,20 +106,21 @@ flowchart TD
     StyleGen --> Gates
     Proto --> Gates
 
-    Gates -->|"关口全部就绪"| ImplSpec["pmcoder-write-implspec<br/>单元实现规范与高保真原型 (spec.md + prototype.html)"]
-    ImplSpec --> DataModel["pmcoder-write-datamodel<br/>数据模型规约与 Mermaid ER 图 (data-model.md)"]
-    DataModel --> ApiSpec["pmcoder-write-api<br/>REST API / Electron IPC 接口规约 (api/ipc.md)"]
-    ApiSpec --> TestSpec["pmcoder-write-testcase<br/>FT/ET/ST/BT/IT 五类测试用例规约 (test-spec.md)"]
-    TestSpec --> WritePlans["pmcoder-write-plans<br/>结构化实现计划与页面还原组 (tasks.md)"]
-
-    MinorProposal --> WritePlans
+    Gates -->|"按依赖取就绪节点"| Ready{"还有所需规范或用例？"}
+    Ready -->|"有"| Artifacts["按单元交付规范、原型、模型、接口或用例"]
+    Artifacts --> Review["自动检查与独立审核<br/>仅工具更新时自动复检"]
+    Review --> Ready
+    Ready -->|"已齐备"| WritePlans["pmcoder-write-plans<br/>实现计划与审核 (tasks.md)"]
 
     WritePlans --> Worktree["pmcoder-using-git-worktrees<br/>创建隔离 Git Worktree（可选）"]
-    Worktree --> Apply["openspec-apply-change / pmcoder-subagent-apply-change<br/>按组并行派发实施子代理与组级代码审查"]
-    Apply --> TestRunner["pmcoder-test-runner<br/>编写并迭代运行测试至全部通过 (test-report.md)"]
-    TestRunner --> Verify["openspec-verify-change<br/>完整性 / 正确性 / 连贯性三维验证"]
-    Verify --> Archive["pmcoder-archive-change<br/>代码-规范一致性校验、知识沉淀与主规范库同步"]
-    Archive --> Cleanup["pmcoder-cleanup-development-branch<br/>本地合并 / 创建 PR / 清理 Worktree"]
+    Worktree --> Apply["pmcoder-subagent-apply-change<br/>单会话直改或子代理并行实施 + 组级/终审"]
+    Apply --> TestRunner["pmcoder.mjs test 自动采集全量测试证据<br/>失败或漏覆盖时由 pmcoder-test-runner 修复"]
+    TestRunner -->|"预期冲突，撤销旧结果"| Resolve{"核对已确认的业务预期"}
+    Resolve -->|"需求修订"| Scope
+    Resolve -->|"修正实现或用例后重测"| TestRunner
+    TestRunner -->|"验证通过"| Verify["单次代码-规范-需求一致性核查<br/>合并展示验证结论与归档清单"]
+    Verify -->|"用户确认「验收并归档」"| Archive["pmcoder-archive-change<br/>主规范库同步、清理 .pmcoder/ 与孤儿 Schema"]
+    Archive -->|用户授权后| Cleanup["pmcoder-cleanup-development-branch<br/>本地合并 / 创建 PR / 清理 Worktree"]
 ```
 
 ---
@@ -109,25 +131,27 @@ flowchart TD
 
 | 常用指令 | 行为说明 |
 | :--- | :--- |
-| `pmcoder` / `继续` / `下一步做什么` | 检查 OpenSpec 状态与项目基线，按固定格式展示当前变更、已完成步骤、下一步技能、判断依据与可选旁路，并自动调用负责技能 |
-| `pmcoder status` / `现在到哪一步了` | 仅展示进度判断结果与可选旁路，不调用下游技能 |
-| `pmcoder <需求描述>` | 将描述作为新需求，从项目基线与需求澄清阶段开始判断推进 |
+| `pmcoder` / `继续` / `下一步做什么` | 在已授权范围内连续推进。需要决策、授权或排除阻塞时暂停，指定单步时只做一步 |
+| `pmcoder status` / `现在到哪一步了` | 只读展示业务进度、关键变化和下一步，按需展开技术细节 |
+| `pmcoder <需求描述>` | 核对相关变更，按实际影响决定直接修复、继续已有变更或新建需求 |
 | `pmcoder --change <变更名>` | 与上述指令组合使用，指定要推进或查询的变更 |
 
 当明确需要执行特定环节（如追问需求、做概念验证、挑战方案、同步设计稿、写接口规约、运行测试或归档变更）时，可直接调用对应的 `pmcoder-*` 技能。
 
 ---
 
-## 双工作流模式对比
+## 需求模板与动态规划
 
-项目在 `openspec/schemas/` 下预置了两套工作流配置，由 `pmcoder` 在新建变更前根据需求范围自动选择：
+PMCoder 统一使用 [pmcoder-spec-driven](openspec/schemas/pmcoder-spec-driven/schema.yaml)。需求确认时，模型对照 `proposal.md` 5.1、主规范和代码判断直接与间接影响。导航在 `pmcoder.json` 记录交付清单。OpenSpec 管理依赖、就绪状态和进度。PMCoder 核对交付范围与审核版本。
 
-| 维度 | `my-spec-driven`（标准完整工作流） | `pmcoder-birf-spec-drvien`（轻量微迭代工作流） |
-| :--- | :--- | :--- |
-| **准入条件** | 全新项目、新增业务模块、新增或修改数据实体、新增或修改接口、需要方案对比或涉及架构变更 | 同时满足三项：① 不新增、不修改数据实体；② 不新增、不修改接口；③ 解决方向已确定 |
-| **工件链条** | `proposal` → `impl-spec` → `data-model` → `api-design` → `test-spec` → `tasks` | `proposal`（`minor-change` 模板）→ `tasks` |
-| **规划阶段产出** | 完整 `proposal.md`、各单元 `specs/<unit-id>/spec.md`（及 `prototype.html`）、`data-model.md`、`api/ipc.md`、`test-spec.md`、`tasks.md` | 仅产出微迭代 `proposal.md`（5.1 写明改动前后行为及规则替换/修改关系）与 `tasks.md` |
-| **归档同步方式** | 校验代码与规范一致性后，将变更单元规范与原型经脚本合并入 `openspec/specs/features/{module}/units/` 主规范库，并同步模块级文档与架构文档 | 归档时由 `pmcoder-archive-change` 依据实际代码与 `proposal.md` 5.1 逆向补写统一格式的单元规范（或增量规范）并合并入主规范库 |
+| 需求模板 | 适用范围 |
+|---|---|
+| `proposal` | 新增单元、架构变化、实体或接口变化，或方案待定 |
+| `minor-change` | 仅调整已有单元，架构、实体、接口均不变，方案已定 |
+
+例如，修正按钮错别字可以直接处理。已纳入变更的文案调整可用精简需求和一条带验收方法的任务。若「取消订单」改为「申请取消」会让订单进入审批，就要核对权限、状态、接口和测试范围。
+
+所有 PMCoder 变更统一通过 `pmcoder.json` 驱动，状态凭据收口于 `.pmcoder/state.json`，依赖与临时配置随变更修订和归档完成自动回收。跨会话继续时按[验收版本](docs/pmcoder-dynamic.md#版本验收)复用有效结论，支持在一次用户确认中完成验收并归档。
 
 ---
 
@@ -136,7 +160,7 @@ flowchart TD
 ### 一、流程导航入口
 
 #### 1. `pmcoder` — 开发流程总导航
-- **核心机制**：通过 `openspec list --json`、`openspec status --change "<name>" --json` 及目录检查，按照「用户明确意图 → 项目基线 → 规划中的关口与工件（`isPlanningComplete: false`） → 实现与收尾（`isPlanningComplete: true`） → 新需求入口」的依赖顺序查找第一个未满足的前提。
+- **核心机制**：按用户意图、项目基线、规划关口、就绪工件和实施进度定位下一步。动态变更还要核对依赖和审核版本。
 - **动态解耦**：工作流配置内的负责技能动态读取自 `openspec instructions <产物 id>`，工作流配置外的基线、关口与收尾步骤由内置阶段对照表管理。
 
 ---
@@ -153,12 +177,11 @@ flowchart TD
 
 #### 3. `pmcoder-grilling` — 产品需求连续追问
 - **核心边界**：只追问会改变用户体验（用户看到的内容、能做的操作、经历的流程、得到的结果）的产品决策；技术实现话题一律记入「技术侧待确认」清单并移出讨论。
-- **三层决策树与追问等级（`--level <low|middle|high>`，默认 `high`）**：
+- **默认按不确定性与业务影响追问**，可用 `--level <low|middle|high>` 限定深度。
   - **第 1 层（`low`）**：方向与范围（目标用户、使用场景、问题与动机、现有做法、价值与成功指标、范围边界、核心流程主干、产品整体结构）。
   - **第 2 层（`middle`）**：流程与规则（核心用户流程步骤、业务规则与角色权限、优先级、模块核心功能与处理动作）。
   - **第 3 层（`high`）**：完整细节与边界（异常与边界情况、验收标准、具体分析维度与选项名称）。
-- **提问规范**：首轮提问前先重述需求与隐含前提；每轮一次性问完全部前置已决的可问问题，采用 `❓ Qn` + `🌟 推荐答案`（含最强反对理由） + `🔀 备选方案客观后果推导` 格式。
-- **双模板交付**：追问收束并确认后，由用户选择输出**需求说明**（适合单功能）或**产品方案**（适合多模块完整产品，按“层级说明 → 顶部结构 → 一级模块目标与具体功能点”组织）。
+- 先查证事实，沿用已确认的结论。由导航调用时直接交回结果，独立调用时按需要输出需求说明或产品方案。
 
 #### 4. `pmcoder-poc` — 技术可行性验证专家
 - **核心原则**：只验证不成立就会推翻方案或改变核心选型的技术前提；**证据只来自调用真实依赖与真实数据的运行记录**，严禁使用 Mock 数据；一张验证卡只验证一条假设；实验代码隔离在 `poc/{主题}/` 下。
@@ -193,25 +216,24 @@ flowchart TD
 
 #### 8. `pmcoder-write-prd` — 业务与方案设计专家
 - **三套文档模板（`--template <ID>`）**：
-  - **`proposal`（默认，业务与方案设计文档）**：包含需求概览、业务能力全景（`CAP-x` 及能力间分类聚合/流程/配合关系）、核心业务状态与规则、各能力详述（用户故事、`BR-xx`、`AC-xx`、数据流向）、功能拆解与架构方案（5.1 实现单元拆解、5.2 架构总览、5.3 数据实体概要、5.4 状态管理策略、5.5 全局页面框架与视图导航拓扑及设计稿对照、5.6 架构影响分析、5.7 设计决策）及风险事项（含 6.1 待验证技术前提）。支持骨架型、内容闸门型与叙事展开型章节自适应裁剪。
+  - **`proposal`（默认）**。保留需求范围、能力清单、规则和验收要点、5.1 实现单元及风险。根据实际影响补充实体、状态、页面、架构与技术前提。角色交接或状态变化难以说清时再展开流程图。
   - **`product-brief`（产品解决方案）**：输出至 `product-brief.md`，按「层级说明 → 顶部结构 → 模块说明（目标行 + 具体维度/分类/选项 + 下一步处理动作）」组织，让读者直观理解产品全貌。
-  - **`minor-change`（微迭代设计文档）**：面向不改数据实体与接口的小型改动，核对准入条件后聚焦改动前后行为对比与规则替换/修改关系。
+  - **`minor-change`（微迭代设计文档）**。只调整已有单元，方案已定，架构、实体与接口不变。写清行为差异和规则关系。
 - **三大增强参数**：
-  - `--level <low|middle|high>`：控制需求与方案澄清追问的决策树深度；未展开的下层细节由 AI 推导补全并在交付说明中单列审阅。
+  - `--level <low|middle|high>` 可指定讨论深度。影响实施的未决项须先澄清。
   - `--challenge [价值|方案|逻辑|精简]`：派发独立子代理对已成文档或候选方案发起最多 3 轮「质询 - 反思 - 裁决」闭环。
   - `--sync <Node ID> to <文档>` / `--sync <文档> to <Node ID>` / `--sync <Node ID> <文档>`：在 Pencil 设计稿节点与设计文档之间逐条对比页面、能力、跳转与文案差异，按用户选择修改单侧或双侧，并可联动 `pmcoder-design-proto --style-sync`。
 
 #### 9. `pmcoder-write-implspec` — 技术实现规范与高保真原型专家
 - **双轨路由与产出**：
-  - **`view` 单元**：生成 6 章结构的 `spec.md`（1. 阅读指引、2. 页面数据需求、3. 状态模型、4. 组件结构与分工、5. 界面元素、6. 操作与时序）与同目录的高保真单文件交互原型 `prototype.html`。
+  - **`view` 单元**按清单生成页面规范。需要验证画面时同时生成高保真原型 `prototype.html`。
   - **`service` 单元**：生成 3 章结构的 `spec.md`（1. 服务概述、2. 触发调度与全局容错、3. 核心业务逻辑 `SVC-xxx`）。
 - **严格表述规范**：全文实体、枚举、状态名称唯一；约束词仅使用「必须 / 禁止 / 可以」；处理流程一步一个动作并写明执行主语；禁用模糊词；跨文档引用写明「文件名 + 章名」。
-- **两阶段脚本构建与双子代理审核**：
+- **规范检查与独立审核**
   1. 写完 `spec.md` 后运行 `check-view-format.mjs`（页面单元）或 `check-service-format.mjs`（服务单元）校验结构与规则引用。
-  2. 基于 `design-styles/<active>/`（或项目全局生产样式）与 `.pen` 画板绘制 `prototype.html`，运行 `build-view-prototype.mjs` 注入样式与查看器，完成标注与画面双向对齐。
+  2. 交付原型时，基于项目样式与设计稿绘制 `prototype.html`，运行构建和布局检查。
   3. 完成本单元自检与同批跨文档一致性检查（字段枚举对齐、`CAP-x/BR-xx` 引用对齐、`SVC-xxx` 前后端能力对齐、跨页导航与共用组件对齐）。
-  4. 并行派发 `agents/{view,service}-spec-reviewer.md` 子代理审核 `spec.md` 并迭代修订（最多 3 轮，直至 🔴 阻塞问题清零）。
-  5. 并行派发 `agents/prototype-reviewer.md` 子代理审核并修改 `prototype.html`，确保画面达到生产级高保真且构建脚本返回 `ok: true`。
+  4. 按单元派发 `agents/{view,service}-spec-reviewer.md` 独立审核。页面审核包含本次交付的原型。修订后复验。
 
 #### 10. `pmcoder-write-datamodel` — 数据模型设计专家
 - **输入与增量建模**：从页面规范「页面数据需求 / 状态模型 / 操作与时序」与服务规范「处理流程 / 状态变更」中提取核心实体、从属实体、关联实体与枚举字典实体；自动读取已有数据模型执行增量扩展、跨域外键标注与命名冲突检测。
@@ -238,10 +260,10 @@ flowchart TD
   - `backend-only`（别名 `bo`）：仅生成数据模型、后端服务、API 端点、中间件与后端测试任务。
   - `api-first`（别名 `af`）：先生成数据模型定义、API 端点骨架、契约测试与 Mock 前端调用脚本。
 - **七步分解与子代理派发契约**：
-  1. 探测代码库技术栈、目录、可复用资产、可用技能与 `openspec/specs/knowledge/` 已知陷阱。
+  1. 复用当前项目依据，按模块补查缺失的技术栈、关联实现与已知问题。
   2. 提取上游规范要素、公共工具（被 ≥2 个模块引用）、跨文档状态衔接缝隙与平台约束。
-  3. 沿项目自然接缝划分 `## N.` 任务组（共享基础组最前，全栈项目按“前端页面 Mock → 数据层 → 后端逻辑 → 前后端集成 → 测试 → 页面设计还原”排序）。
-  4. 单文件完整实现收敛于单个 `- [ ] N.M` 任务，每条任务强制携带结构化子字段：`文件：`（具体路径列表）、`依赖：`（组内前置任务编号或 `无（可并行）`）、`引用：`（`{相对路径} :: "{可 grep 的锚点文本}"`）、`技能：`、`验证：`。
+  3. 按实际依赖划分 `## N.` 任务组。共享类型和调用契约就绪后，独立的前端页面与数据层可以并行开发。
+  4. 一项可独立交付和验证的改动可只写一组一项，保留文件、依赖、引用、验证和实际阻塞项。多任务按需补充分组依据、风险与执行建议。
   5. 当存在高保真原型 `prototype.html` 时，自动在计划末尾追加**页面设计还原组**，对照原型 `.vw-screen` 画面在 1920 / 1440 / 1280 视口下还原视觉细节。
 
 ---
@@ -251,27 +273,24 @@ flowchart TD
 #### 14. `pmcoder-using-git-worktrees` — 隔离 Git Worktree 工作区管理
 - **安全隔离流程**：按「已有 `.worktrees/` 或 `worktrees/` → `CLAUDE.md` 配置 → 询问用户」优先级确定目录；针对项目内目录强制执行 `git check-ignore` 校验（未忽略时自动写入 `.gitignore` 并提交），创建分支工作区后自动识别技术栈安装依赖并运行基线测试，确保在干净通过的基线上开始编码。
 
-#### 15. `pmcoder-subagent-apply-change` — 子代理驱动的变更实现与代码审查
-- **敏捷容错与上下文构造**：读取 OpenSpec 任务与上下文（若部分工件缺失或未初始化则自动以敏捷模式继续）；主控代理直接将单条任务文本、关联规范片段、架构约束与编辑边界精确组装后派发给隔离上下文的实施子代理（`implementer-prompt.md`），免除子代理自行翻阅全局文件。
-- **组内并行与组级审查闭环**：
-  - 在同一 `## N.` 任务组内，自动挑选前置 `依赖：` 已满足且 `文件：` 列表互不重叠的任务并行派发实施子代理。
+#### 15. `pmcoder-subagent-apply-change` — 任务实施与代码审查
+- 实施前检查当前审核、OpenSpec 就绪状态和任务依赖。单任务或共享状态紧耦合的任务组在当前会话直接实施并独立审查，互不冲突的任务批次派发隔离子代理并行实施。
+- **任务调度与组级审查**
+  - [pmcoder.mjs](openspec/schemas/pmcoder-spec-driven/scripts/pmcoder.mjs) 与 [task-plan.mjs](openspec/schemas/pmcoder-spec-driven/scripts/task-plan.mjs) 检查计划、按引用提取上下文、计算可派发任务，并将组级审查结果按代码文件哈希绑定于 `.pmcoder/state.json`。用法见[任务脚本与组审查绑定](docs/pmcoder-dynamic.md#任务脚本与组审查绑定)。
   - 根据任务特征路由模型（配置/脚手架/常规业务/前端开发与设计还原使用高速模型，受阻升级使用高阶推理模型，代码审查使用旗舰审查模型）。
-  - 每个任务组完成后，记录 `BASE_SHA..HEAD` 范围并派发代码质量审查子代理（`code-quality-reviewer-prompt.md`）；发现 Critical 或 Important 问题时派发实施子代理修复并复审；全部任务组完成后执行全量最终代码审查。
+  - 每组独立审查 `BASE_SHA..HEAD`，修复 Critical 或 Important 问题并复审。整个变更只有一项任务，且审查覆盖完整实现和验证结果、版本未变时，一次独立审查同时满足组审查和终审。其余情况保留全量终审。
 
-#### 16. `pmcoder-test-runner` — 测试代码实现与执行专家
+#### 16. `pmcoder-test-runner` — 测试代码实现与定向修复专家
 - **技术栈探测与同步**：自动探测项目语言、测试框架、运行命令与断言风格，并将确认后的「测试技术栈」章节持久化写入 `project-arch-spec.md`。
-- **五类失败原因分类与迭代修复闭环**：
-  - 按 P0 → P1 → P2 一次性编写测试代码（支持子进程 Mock、SSE、文件系统断言、网络故障模拟、OS 进程验证与服务生命周期测试等高级模式）。
-  - 对失败测试进入单条最多 5 轮的修复循环，严格按「D. 环境问题 → E. 高级 Mock 缺失 → A. 测试代码有误 → B. 被测代码有 bug（最小变更修复，不改接口） → C. 规约偏差（记录差异）」的优先级每轮只修一类问题。
-  - 输出结构化 `test-report.md`；对迭代 ≥3 轮才通过的测试自动调用 `project-context`（沉淀）将踩坑原因与解法存入 `openspec/specs/knowledge/`。
+- **自动推导证据与五类失败修复闭环**：
+  - 在 PMCoder 变更中，脚本自动从 `tasks.md` 与 `testcase.md` 推导测试清单并采集运行证据，本技能负责全量回归失败、用例漏覆盖或独立补测时的定向修复（支持子进程 Mock、SSE、文件系统断言、网络故障模拟、OS 进程验证与服务生命周期测试）。
+  - 依据已确认的验收标准判断失败原因。预期冲突时立即核验并撤销旧测试结果，解决后重新执行。预期明确时逐项修复环境、Mock、测试或实现问题，单条最多 5 轮。
+  - 对迭代 ≥3 轮才通过的测试自动调用 `project-context`（沉淀）将踩坑原因与解法存入 `openspec/specs/knowledge/`。
 
 #### 17. `pmcoder-archive-change` — 变更归档、一致性校验与主规范同步
-- **参数模式**：默认执行「归档 + 代码-规范一致性校验 + 主规范同步」；支持 `--no-sync`（仅归档）、`--skip-validation`（跳过一致性校验）、`--validation-only`（仅运行代码-规范一致性校验，不改动变更目录）。
-- **十三步完整闭环**：
-  1. **状态检查**：检查工件与任务完成度。
-  2. **移动归档与单元规范化（步骤 6～7）**：将变更移入 `openspec/changes/archive/YYYY-MM-DD-<name>/`；扫描识别 `{domain}-{dev-type}-{feature}` 实现单元，调用 `pmcoder-write-implspec` 的「规范化」任务，将非标准格式或微迭代变更转换为统一格式的完整或增量规范，格式检查通过即返回。
-  3. **代码-规范四维一致性校验（步骤 8）**：对比规范（增量规范先经 `$MERGE` 合并）与真实代码在**数据模型**、**接口规约**、**业务规则（`CAP-x/BR-xx`）**、**组件结构（`view` 单元）**四个维度的差异，支持「以代码为准调整规范（推荐）」「以规范为准生成 `code-fix-checklist.md`」「两者保留注明差异」或「逐项决策」。
-  4. **主规范库与架构同步（步骤 9～13）**：调用 `merge-unit-spec.mjs` 与 `build-view-prototype.mjs` 将单元规范与原型合并并构建至 `openspec/specs/features/{module}/units/{unit-id}/`，检测其他活跃变更的 `staleDeltas`；按模板智能整合模块级 `requirement.md`、`feature-arch.md`、`api.md`/`ipc.md`、`data-model.md`、`ui-wireframe.md`；更新全局 `feature-index.md`、架构规范文档及 `openspec/specs/changelog/` 变更日志。
+- **参数与批量归档**：支持单个或多个变更名（多变更按 `.openspec.yaml` 的 `created` 从早到晚串行归档）；默认执行「归档 + 主规范同步」，支持 `--no-sync`、`--skip-validation`、`--validation-only`。
+- **移动前**核对当前验收版本，复用同版本一致性核查结论，支持无单元主规范的轻量 `tasks` 单元仅同步模块文档与索引。
+- **移动后**按实际变动合并单元、重建原型并同步模块文档、索引和变更日志。全部校验通过后写回 `schema: pmcoder-spec-driven` 与 `archive_state: done`，自动清理 `.pmcoder/` 并回收无引用的 `pmcoder-auto-*`。中断恢复见[归档指南](docs/pmcoder-dynamic.md#5-归档)。
 
 #### 18. `pmcoder-cleanup-development-branch` — 开发分支收尾与清理
 - **结构化收尾**：确定基线分支后提供 4 个标准选项：① 本地合并回基线分支并运行测试验证后删除功能分支；② 推送远端并创建 Pull Request；③ 原样保留分支与 Worktree；④ 经显式输入 `discard` 确认后强制删除分支。选项 ①、②、④ 执行后自动清理对应的 Git Worktree。
@@ -287,7 +306,7 @@ flowchart TD
 | **设计系统** | `design-style-generator` | 从用户对视觉感觉的描述推导出「布局骨架、组件形态、交互惯例、色彩方式、表层 Tokens」五层风格与三档自由度（`high / medium / low`），先做代表页确认，再产出唯一依据 `DESIGN.md` + 单元 README + `tokens.json`，由 `build.mjs` 编译生成 `tailwind-theme.css`、带版本与单元 hash 的 `index.json`，并产出 `ui-guidelines.pen` 或网页单元预览与查看页；支持 `--sync` 将画布或网页改动反向回流至规范 |
 | **知识库管理** | `project-context` | 检索与沉淀 `openspec/specs/knowledge/` 下的结构化工程知识与业务知识（`domain` 区分知识类型，支持 `pitfall / best-practice / pattern / library / technique / term / constraint / rationale` 标签过滤、自动查重、可运行脚本要求与 `supersede` 版本演进）；测试、实现、POC、需求追问与方案设计流程中产生的知识由 `project-context` 自动写入，写完告知用户 |
 | **浏览器 QA** | `qa` | 通过真实 Chrome/CDP 浏览器环境对 Web 应用执行多子代理并行交互走查、原子提交修复、测试框架引导与回归测试编写；支持 `--report-only` 纯报告模式，所有产物存于 `.qa/` |
-| **OpenSpec 基础** | `openspec-*` 系列 | 包含 `openspec-new-change`、`openspec-continue-change`、`openspec-ff-change`、`openspec-propose`、`openspec-apply-change`、`openspec-verify-change`、`openspec-bulk-archive-change`（批量归档与冲突解决）、`openspec-onboard`（交互式新手实战引导） |
+| **代码审查与清理** | `code-review` / `simplify` | 独立审查代码正确性与工程规范，或按复用、简化、效率维度清理改动 |
 
 ---
 
@@ -312,17 +331,18 @@ flowchart TD
 │       ├── data/                         # 大体积测试数据（自动记录文件哈希）
 │       └── <A-xx>/                       # 单张验证卡实验目录 (README.md, 实验脚本, round-NN.md, round-NN.files/)
 ├── openspec/                             # OpenSpec 规范驱动核心目录
-│   ├── config.yaml                       # 项目级 OpenSpec 配置（默认 schema: my-spec-driven）
-│   ├── schemas/                          # 工作流定义与模板 (my-spec-driven, pmcoder-birf-spec-drvien, spec-driven)
+│   ├── config.yaml                       # 项目级 OpenSpec 配置（默认 schema: pmcoder-spec-driven）
+│   ├── schemas/                          # 工作流定义、模板与动态生成的配置
 │   ├── changes/                          # 变更工作区
 │   │   ├── <active-change>/              # 活跃变更目录
+│   │   │   ├── pmcoder.json              # 交付清单（template / units / artifacts / sources）
+│   │   │   ├── .pmcoder/state.json       # 节点审核、需求快照、组审查、测试与归档进度（归档完成自动清理）
 │   │   │   ├── proposal.md               # 业务与方案设计文档（或 product-brief.md）
 │   │   │   ├── specs/<unit-id>/          # 变更单元规范 (spec.md) 与页面交互原型 (prototype.html)
-│   │   │   ├── data-model.md             # 数据模型规约（Mermaid ER 图 + 数据字典）
-│   │   │   ├── api.md / ipc.md      # REST API 或 Electron IPC 接口规约
-│   │   │   ├── test-spec.md              # 五类测试用例规约 (FT/ET/ST/BT/IT)
-│   │   │   ├── tasks.md                  # 结构化实现计划与子代理派发契约
-│   │   │   └── test-report.md            # 自动化测试执行与迭代修复报告
+│   │   │   ├── data-model.md             # 数据模型规约（ER 图与实体总数自动生成）
+│   │   │   ├── api.md / ipc.md           # REST API 或 Electron IPC 接口规约（接口总览自动生成）
+│   │   │   ├── testcase.md               # 五类测试用例规约（总表、统计与覆盖概览自动生成）
+│   │   │   └── tasks.md                  # 结构化实现计划与子代理派发契约
 │   │   └── archive/                      # 已归档变更目录 (YYYY-MM-DD-<change-name>/)
 │   └── specs/                            # 项目主规范库（始终反映系统当前最新全貌）
 │       ├── architecture/                 # 架构规范

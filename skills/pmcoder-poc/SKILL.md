@@ -205,7 +205,9 @@ flowchart TD
   uv run poc/runner.py run {主题} {A-xx} --purpose 全量测量 -p 参数名=值 -n "本次改了什么、为什么"
   ```
 
-  stdout 输出一行结果 JSON：`kind`、`record`、`result`、`exit_code`、`attachments`、`consecutive_errors`、`next_step`。退出码：0 实验正常结束、5 实验出错或被终止、2 拒绝运行（`code`：`no_open_round`、`missing_env`、`busy`、`invalid_input`）。`--purpose` 和 `-n` 每次都写：`--purpose` 进文件名，让人一眼看出这次运行是做什么的；`-n` 写清改了什么、为什么，评审靠它理解每次运行的意图
+  有已确认的数值标准时，正式运行附加 `--thresholds '[{"metric":"accuracy","op":">=","limit":0.9}]'`。实验把同单位的数值写入 `$POC_OUTPUT_DIR/metrics.json`，例如 `{"accuracy":0.95}`。执行器只核对本次成功运行的附件。将逐项结果 checks 和总体结果 met 交给独立评审。
+
+  stdout 输出一行结果 JSON，含 `kind`、`record`、`result`、`exit_code`、`attachments`、`consecutive_errors`、`next_step`。退出码 0 表示执行成功，5 表示实验出错或终止，2 表示拒绝运行或输入、指标无效。`--purpose` 写进文件名，`-n` 说明改了什么、为什么。
 - **人工证据**：评分表、截图、用户的操作描述，用 `uv run poc/runner.py record {主题} {A-xx} <文件...> --purpose 用户评分 -n "这份证据是什么、怎么得到的"` 登记到本轮
 - 上下文丢失时用 `uv run poc/runner.py status {主题} [{A-xx}]` 取回各卡的轮次、计划和运行状态，再读对应的 `round-NN.md`
 - 用户要浏览实验或手动运行时，启动实验台 `uv run poc/runner.py serve`，把输出的地址告诉用户。实验台只监听本机，可以查看各卡的轮次状态和本轮计划、改参数运行或试跑、终止运行、看实时日志、阅读验证卡和每轮记录、打开附件

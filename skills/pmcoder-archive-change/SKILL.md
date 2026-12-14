@@ -1,7 +1,7 @@
 ---
 name: pmcoder-archive-change
 description: |
-  归档已完成的 OpenSpec 变更，并把产出同步到主规范库。当实现已完成、用户要收尾或关闭一个变更，或说"openspec archive"、"opsx archive"、"归档变更"、"把这个变更归档"等类似需求时使用；继续一次中断的归档时也用本技能。想对变更（含已归档的变更）做一致性校验时，也用本技能。一次归档多个变更用 `openspec-bulk-archive-change`；合并或清理 git 分支用 `pmcoder-cleanup-development-branch`。
+  归档已完成的 OpenSpec 变更，并把产出同步到主规范库；支持单变更归档与多变更按创建时间顺序串行归档。当实现已完成、用户要收尾或关闭变更，或说"归档变更"、"把这个变更归档"、"批量归档"等类似需求时使用；继续一次中断的归档或对变更做一致性校验时也用本技能。合并或清理 git 分支用 `pmcoder-cleanup-development-branch`。
 ---
 
 归档已完成的变更，并按变更所用 schema 声明的**归档产出**同步到主规范库（默认行为）。
@@ -10,7 +10,7 @@ description: |
 
 **核心原则**
 
-- **产出声明驱动**：产出路径、模板、脚本与校验命令一律取自 `openspec instructions archive --change <selected-change> --json` 返回的 `archive` 对象，本技能不另行规定，也不凭记忆补写。
+- **产出声明驱动**：产出路径、模板、公共工具与校验命令取自 `openspec instructions archive --change <selected-change> --json` 返回的 `archive` 对象。规划和同步入口使用本技能的 scripts 目录。
 - **进度可续**：移动目录时在 `.openspec.yaml` 写入 `archive_state: in_progress`，全部产出生成并校验通过后改为 `done`。中途失败不回滚，重新运行本技能即从未完成的产出继续；已完成（`done`）的归档不会重做。
 
 ## 前置检查
@@ -23,6 +23,7 @@ description: |
 
 - **归档配置**：`openspec instructions archive --change "<name>" --json` 返回的 `archive` 对象。下文的 `archive.*` 均指它的字段：`schemaName`、`schemaDir`（schema 目录）、`specsRoot`（主规范根目录）、`changeRoot`、`targetName`（归档目录名）、`scripts`（已解析的脚本命令，说明中写作 `$NAME`）、`outputs`。
 - **schema 目录**：`archive.schemaDir`。工件模板（`templates/`，含模块文件模板 `templates/archive/`）与合并、校验、构建脚本（`scripts/`）都在该目录下。
+- **技能目录**：`$SKILL_DIR` 取本技能 SKILL.md 所在目录的绝对路径。
 - **统一格式**：实现单元规范及其增量的格式，由 `pmcoder-write-implspec` 定义（增量语法见其 `references/delta.md`），由 schema 目录的校验脚本强制检查。
 
 ## 支持参数
@@ -36,10 +37,12 @@ description: |
 
 ## 1. 选择变更
 
-  若提供了名称，直接使用。否则：
+  若提供了单个或多个名称，直接使用。多变更归档时读取各变更 `.openspec.yaml` 中的 `created` 字段，按从早到晚顺序逐个串行归档，以免并发覆盖共享索引与主规范；每个变更单独完成全部步骤并达到 `archive_state: done` 后再进入下一个。
+
+  未提供名称时：
   - 如果用户提到了变更，从对话上下文中推断
   - 若仅存在一个活跃变更，则自动选择
-  - 若存在歧义，运行 `openspec list --json` 获取可用变更并让用户选择一个
+  - 若存在歧义，运行 `openspec list --json` 获取可用变更并让用户选择（支持单选或多选）
 
   提示用户时，仅展示活跃的变更（尚未归档的变更），附带展示每个变更所使用的工作流（schema）。
 
@@ -58,11 +61,13 @@ description: |
 
   先处理错误：`recovery: agent` 时在授权范围内按 `fix` 修复，说明并重试；修复失败、权限不足或 `recovery: user` 时报告并停止。实际归档若有 `lifecycleError`，展示 `issues`、`fix` 并在写入前停止。仅使用本次输入的 `lifecycle`，按 `handling` 和各动作的 `instructions` 执行。未配置动作或仅做 `--validation-only` 时不执行动作。
 
+  首次归档和中断恢复都先按 5.1 检查依赖。脚本自动从 `instructions.json` 中的 `archive.schemaDir` 解析公共脚本目录，无需额外设置环境变量。归档目录移动后重新获取指令。
+
   按返回内容分流：
 
   - **`archive.mode` 为 `"outputs"` 且尚未移动**：继续步骤 3。
   - **`archive.mode` 为 `"builtin"` 或没有 `archive` 字段**：该变更的 schema 没有声明 `archive` 段，本技能无法生成模块化主规范。停止，并告诉用户两种做法：在变更的 `.openspec.yaml` 中把 `schema` 改为声明了 `archive` 的 schema（如 `pmcoder-spec-driven`）后重新运行。
-  - **`archive.archived` 为 `true`**：这是一次中断的归档（变更已移动，`archive_state: in_progress`）。跳过步骤 3～7，从步骤 8 继续，`changeRoot` 使用 `archive.changeRoot`。
+  - **`archive.archived` 为 `true`**：这是一次中断的归档（变更已移动，`archive_state: in_progress`）。使用返回的 changeRoot，按步骤 6 重算产出清单，从步骤 8 继续。
   - **`--validation-only` 且变更已完成归档**：此时命令会报告「没有中断的归档」，跳过该命令，按以下步骤解析所需参数：
     1. **解析 schema 名称**（按优先级依次尝试）：
        - 运行 `openspec status --change "<name>" --json` 读取 `schemaName`；
@@ -84,7 +89,9 @@ description: |
 
   运行 `openspec status --change "<name>" --json`，读取 `schemaName`、`planningHome`、`changeRoot` 与 `artifacts`。
 
-  **若有任何工件既非 `done` 也非 `skipped`**（跳过的工件满足要求——变更声明了 skip_specs）：显示未完成工件的警告，请用户确认是否继续。
+  正式归档时，运行 `node "<archive.schemaDir>/scripts/pmcoder.mjs" acceptance --change "<name>"` 核实当前规划、任务、测试和验收。仅 `accepted: true` 可继续。缺失、过期或冲突时交回 `pmcoder`，保留未移动状态。`--validation-only` 可单独检查。
+
+  **若有任何工件既非 `done` 也非 `skipped`**：显示未完成工件的警告，请用户确认是否继续。
 
 ## 4. 检查任务完成状态
 
@@ -92,7 +99,7 @@ description: |
 
   使用相同的已选根目录标志运行 `openspec list --json`，在 `changes` 中找到 `name` 与所选变更完全匹配的条目。要求恰好一个匹配，且 `totalTasks`、`completedTasks` 为非负整数、`completedTasks <= totalTasks`。未完成任务数 = `totalTasks - completedTasks`。任务完成度只取自该条目，不从工件状态推断。查询失败、返回无效 JSON、遗漏或重复所选变更、计数无效时，报告问题并在归档前停止。
 
-  - 有未完成任务：显示数量警告，请用户确认是否继续
+  - 有未完成任务：交回 `pmcoder` 继续实施
   - `totalTasks` 为零：直接继续
 
 ## 5. 归档移动目录的前置任务
@@ -101,55 +108,40 @@ description: |
 
   以下步骤都在移动变更目录之前按顺序完成。`$NAME` 指 `archive.scripts.NAME`，`<changeRoot>`、`<specsRoot>` 指 `archive.changeRoot`、`archive.specsRoot`。
 
-  - **跳过规则**：5.2～5.4 只能按各步骤明文写出的条件跳过。
-  - **`--skip-validation`**：跳过 5.4，其余照做。
-  - **`--validation-only`**：规范化结果写入临时目录，不改动变更目录；执行一致性校验并按「输出示例」中的报告格式展示，停止位置见 5.4 第 4 步。
+  - **`--skip-validation`**：跳过 5.3，其余照做。
+  - **`--validation-only`**：不改动变更目录；执行 5.3 一致性校验并按「输出示例」中的报告格式展示后停止。
 
 ### 5.1 准备脚本
 
   若 `<archive.schemaDir>/scripts/package.json` 存在且同目录下没有 `node_modules`，先执行 `npm ci --prefix <archive.schemaDir>/scripts`。
 
-### 5.2 识别实现单元
+### 5.2 核实实现单元与交付方式
 
-  按以下顺序执行，最后一步才展示给用户。
-
-  1. 收集候选单元，按优先级：
-     - `<changeRoot>/specs/` 下的子目录，上游来源填该目录。
-     - `proposal.md` 实现单元表中列出、但 `specs/` 下没有对应目录的单元，上游来源填 `proposal.md`。同一单元两处都有时，以 `specs/` 目录为准。
-     - 前两者都没有覆盖时，其余上游文档中可归纳为独立页面或服务的内容。
+  1. 读取 `pmcoder.json` 的 `units`，对照 `proposal.md` 5.1 与 `<specsRoot>/features/` 核实每个单元的模块归属与现有主规范状态。遗漏或冲突交回导航。
   2. 识别不到任何实现单元时（纯文档变更或 POC），单元规范与模块文件类产出全部跳过，只生成架构与变更日志类产出，5.2 到此结束。
-  3. 确定单元 ID：
-     - 格式为 `{domain}-{dev-type}-{feature}`：domain 是业务领域，跨领域能力用 `common`；dev-type 只取 `view`（以页面为入口的端到端功能）或 `service`（不绑定页面的通用业务能力）；feature 用 kebab-case。
-     - 先读 `<specsRoot>/features/feature-index.md`（存在时），已有主规范的单元复用原 ID；其余单元的 ID 不符合格式时按格式改写，在摘要中列出原名与新名。
-  4. 填写「是否已有主规范」：按 `<specsRoot>/features/` 下的实际情况填写。
-  5. 确定代码文件位置：读取 `<specsRoot>/architecture/project/project-arch-spec.md`（存在时）推断各单元的代码文件位置，推断不出时询问用户。该栏不得留空；后续步骤一律使用清单中的位置，不再重复推断。
-  6. 以表格展示单元清单（单元 ID、类型、上游来源文件、是否已有主规范、代码文件位置），用户确认后进入 5.3。
+  3. 按单元交付方式分类处理：
+     - **`spec` / `prototype` 单元**：确认 `<changeRoot>/specs/{unit-id}/spec.md`（及原型）已通过格式校验，准备合并至 `<specsRoot>/features/{module}/units/{unit-id}/`。
+     - **`tasks` 单元且已有单元主规范**：核实任务已完成、代码与主规范一致，在 `scope.approved` 记录主规范相对路径及 SHA-256，保留主规范原文。
+     - **`tasks` 单元且无单元主规范**：不生成 `units/{unit-id}/spec.md`；在 `scope.units` 记录该单元的 `module` 与 `description`（已在 `feature-index.md` 登记的可自动复用），归档时仅同步更新模块的 `requirement.md`、`feature-index.md`、必要的 `feature-arch.md` / 接口 / 数据模型与变更日志。
 
-### 5.3 规范化变更单元规范
+### 5.3 代码与规范一致性校验
 
-  按以下顺序执行：
-
-  1. 检查前置：未安装 `pmcoder-write-implspec` 时停止归档，告知用户先安装该技能。
-  2. 单元清单非空就调用 `pmcoder-write-implspec` 执行「规范化」任务，不论 `<changeRoot>/specs/` 是否存在。传入单元清单与 `<changeRoot>`；`--validation-only` 模式另传一个临时目录作为输出位置。上游只有 `proposal.md` 的单元，该技能会转换为完整规范，缺失信息向用户询问或从代码补齐。
-  3. 接收返回：该技能逐单元返回「原样使用」或「已转换」，以及原型的处理方式（通过 / 补画 / 不画）。
-  4. 清理 `<changeRoot>/specs/`（`--validation-only` 模式跳过）：列出其中不属于单元清单产物的上游文件（能力目录下的 `spec.md`、改写 ID 前旧目录下的 `spec.md` 等），经用户确认后删除，删空的目录一并删除。选择「不画」的单元所保留的原型不在删除范围内。
-
-### 5.4 代码与规范一致性校验
-
-  差异不阻塞归档。按以下顺序执行：
-
-  1. 按单元清单中的代码文件位置，逐单元对比四个维度：数据模型、接口规约、业务规则（`CAP-x/BR-xx`）、组件结构（页面单元）。增量规范对比时，用 `$MERGE <changeRoot>/specs/{unit-id}` 输出的合并结果代表完整行为。
-  2. 单元的代码文件位置下没有实现时，该单元按四个维度各列一行「代码未实现」，规范保持原样。
-  3. 按单元分组展示报告。不以 grep 无结果或「检查 0 项」代替报告（0 项无法区分「没检查」和「检查后一致」）。
-  4. `--validation-only` 模式展示报告后停止，不进入选择，不执行后续步骤。其余模式在同一次交互中请用户确认报告并选择处理方式，确认后继续：
-     - 以代码为准调整变更目录中的规范（推荐，修改处加 `<!-- 已根据代码实现调整 -->`）
-     - 以规范为准生成 `<changeRoot>/code-fix-checklist.md`
-     - 两者都保留并在主规范中注明差异
-     - 逐项决策
+  1. 验收阶段已对当前同一 `version` 完成代码-规范-需求一致性核查且结果记录在验收凭据中时，直接沿用该核查结论，不重复扫描。
+  2. 未有当前版本核查记录或处于 `--validation-only` 模式时，以实际待归档内容为准（增量取 `$MERGE <changeRoot>/specs/{unit-id}` 的合并结果，保留主规范的单元取当前主规范，无单元主规范的 `tasks` 单元取 `proposal.md` 5.1 与任务验收结果），逐单元核对数据模型、接口、业务规则与页面组件。
+  3. 单元的代码文件位置下没有实现时，该单元按四个维度各列一行「代码未实现」，规范保持原样。
+  4. `--validation-only` 展示报告后停止。影响验收的冲突或缺失实现须在移动前解决；依据已确认的需求交回对应技能修复并复验，改变业务预期须由用户决定。
 
 ## 6. 检查必需来源
 
   对每个 `missing: true` 且 `whenMissing: "error"` 的产出，列出缺失的 `requires` 工件并停止。此时尚未移动任何文件。
+
+  运行 `node "$SKILL_DIR/scripts/archive-plan.mjs" <instructions.json> <scope.json>`（或 `node "<archive.schemaDir>/scripts/pmcoder.mjs" archive-plan --change "<name>" --scope <scope.json>`）。`summary` 为变更说明；`units` 列出需合并规范的单元及无单元主规范的 `tasks` 单元的模块与说明；页面沿用交付清单的原型选择；`omit` 按相对产出路径说明未变动的架构或模块文件。
+
+  ```json
+  {"summary":"更新搜索","units":{"search-view-list":{"module":"product-search","description":"搜索结果","prototype":true}},"omit":{"architecture/system/system-arch-spec.md":"无系统架构影响"}}
+  ```
+
+  若用户已在验收阶段通过「验收并归档」确认了本次归档范围，复查 `version` 未变后直接进入步骤 7；否则展示更新、保留和跳过的内容，取得用户归档确认后再移动。已移动的变更直接进入步骤 8，保留 `.pmcoder/state.json` 中的归档进度。
 
 ## 7. 移动变更目录
 
@@ -166,7 +158,11 @@ description: |
 
 ## 8. 逐个生成归档产出
 
-  按 `archive.outputs` 的声明顺序处理每个产出：
+  移动后重新获取 instructions 并重跑步骤 6 的规划检查。按 `files` 和模板准备需要语义审核的文档：`scope.documents` 以目标相对路径为键，值为已审阅文档在归档目录内的 `file` 和目标原文的 SHA-256 摘要 `base`（新建时省略 `base`）。已有文档核实无需改写时，用 `scope.approved` 按路径提供摘要。新增模块索引章节时在 `scope.modules` 提供模块简介。
+
+  运行 `node "$SKILL_DIR/scripts/archive-sync.mjs" <移动后的instructions.json> <scope.json> --sync`（或 `pmcoder.mjs archive-sync --change "<name>" --scope <scope.json>`），按 `.pmcoder/state.json` 的执行记录合并单元、重建原型、写入审核过的文档和索引。报告 `staleDeltas` 时展示受影响的变更和差异，由用户逐项确认，处理后将返回的 `conflict` 写入 `scope.resolved` 对应单元并重跑。冲突或校验失败保留 `in_progress`。
+
+  按 `archive.outputs` 的声明顺序处理计划中列入 files 的产出。retained 中的主规范只核对版本和链接。
 
   - `missing: true` 且 `whenMissing: "skip"`：跳过，记入摘要。
   - 其余：在 `archive.specsRoot` 下按 `generates` 写入；`variables` 中列出的变量（如 `{module}`、`{domain}-view-{feature}`）按下方「通用规则」与该产出的 `instruction` 展开，一个产出可以展开为多个文件。有 `template` 时**必须先读取模板**，按模板的章节、表格和占位符生成，禁止凭记忆编造结构；需要脚本时按说明调用 `$NAME`。目标文件已存在时整合本次变更，保留无关内容。
@@ -183,15 +179,17 @@ description: |
 
 ## 9. 校验产出
 
-  每写完一个文件，运行 `openspec validate "<相对 archive.specsRoot 的路径>" --json`（保留已选根目录标志），它会执行该产出声明的校验命令。修正报告的问题后重新校验；未声明校验的产出显示为已跳过，属于正常情况。
+  核实 --sync 的文件、链接和索引结果，以及模块语义、适用范围和冲突处理。问题修复后重跑 --sync。
 
 ## 10. 标记归档完成
 
-  所有适用产出生成并校验通过后，将 `.openspec.yaml` 的 `archive_state` 改为 `done`，再执行一次 `lifecycle.completed`（若有）。生成或校验失败时保留 `in_progress`，报告未完成项并提示运行 `pmcoder-archive-change <name>` 继续。完成动作失败时单独报告，保留已完成的归档。
+  运行 `node "$SKILL_DIR/scripts/archive-sync.mjs" <移动后的instructions.json> <scope.json> --finish [store-id]`（或 `pmcoder.mjs archive-sync --change "<name>" --scope <scope.json> --finish`）。脚本复查范围、链接、索引并逐文件调用 OpenSpec 校验；全部通过后将 `.openspec.yaml` 写入 `schema: pmcoder-spec-driven` 与 `archive_state: done`，清理 `.pmcoder/` 过程目录并自动回收不再被引用的 `openspec/schemas/pmcoder-auto-*`。仅在 `done` 为 `true` 后执行一次 `lifecycle.completed`（若有）。生成或校验失败时保留 `in_progress`，报告未完成项并提示运行 `pmcoder-archive-change <name>` 继续。完成动作失败时单独报告，保留已完成的归档。
 
 ## 11. 显示摘要
 
-  按「输出示例」展示：变更名称、工作流（schema）、归档位置、单元清单与代码文件位置、单元规范化结果（`pmcoder-write-implspec` 返回的逐单元处理结果、改写的单元 ID、删除的上游文件）、一致性校验结果、已生成与已跳过的产出（按产出 ID 分组列出文件）、校验结果，5.2～5.4 每一步的执行结果或跳过依据，以及未完成工件/任务的警告。
+  将归档状态、产出和未决事项交回导航。只有 `archive_state: done` 才能进入已获授权的分支收尾。
+
+  默认报告变更、归档位置、实际同步内容、校验结论和待处理项。明确说明跳过的检查、未完成工件或任务及原因。逐文件清单、规范化过程和依据按需展开。
 
 ---
 
@@ -206,7 +204,7 @@ description: |
 **工作流：** pmcoder-spec-driven
 **已归档至：** openspec/changes/archive/2026-10-14-hot-trends-multi-platform/（archive_state: done）
 
-**代码-规范一致性**：检查 12 项，一致 8 项，已调整 3 项（以代码为准），已标注 1 项（技术债）
+**代码与规范一致性**：检查 12 项，全部符合已确认的需求。
 
 **归档产出**：
 - <产出 ID>：<相对 specsRoot 的路径> ✓

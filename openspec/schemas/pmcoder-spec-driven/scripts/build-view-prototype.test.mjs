@@ -137,7 +137,31 @@ test('合法原型：ok 为 true，输出 lines、annoIndex 与 hashes', () => {
   assert.equal(json.lines.items['PAGE-001@ready'].length, 2);
   assert.deepEqual(json.annoIndex.ProjectCard, ['PAGE-001@ready']);
   assert.equal(json.hashes['PAGE-001@ready'].length, 12);
+  assert.equal(json.diff.comparable, false);
   rmSync(root, { recursive: true, force: true });
+});
+
+test('原型嵌入真实渲染结果，组件修改后拒用旧快照', (t) => {
+  const { root, dir } = unit({ scenes: SCENE_OK.replace('data-anno="ProjectCard"', 'data-production="card"') });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  styleDir(root);
+  const source = path.join(root, 'card.html');
+  writeFileSync(source, '<span data-anno="ProjectCard">已渲染订单</span>');
+  const config = path.join(dir, 'components.json');
+  writeFileSync(config, JSON.stringify({ card: { files: ['card.html'], html: 'rendered.html' } }));
+  const renderer = path.resolve(here, '../../../../skills/pmcoder-write-implspec/scripts/production.mjs');
+  const rendered = spawnSync(process.execPath, [renderer, path.dirname(here), config, process.execPath, '--input-type=module', '-e',
+    "import {copyFileSync} from 'node:fs'; copyFileSync('card.html','rendered.html')"], { cwd: root, encoding: 'utf8' });
+  assert.equal(rendered.status, 0, rendered.stderr + rendered.stdout);
+  assert.equal(JSON.parse(rendered.stdout).written, true);
+  const args = [dir, '--components', config];
+  const built = run(args, { cwd: root });
+  assert.equal(built.code, 0, built.err + built.out);
+  assert.match(readFileSync(path.join(dir, 'prototype.html'), 'utf8'), /已渲染订单/);
+  writeFileSync(source, '更改');
+  const stale = run(args, { cwd: root });
+  assert.notEqual(stale.code, 0);
+  assert.match(stale.err + stale.out, /重新渲染/);
 });
 
 test('标签未闭合：报 PROTO_HTML_INVALID，行号指向原型文件，且不写入文件', () => {
@@ -189,11 +213,35 @@ test('画面内容变化只改变该画面的 hash', () => {
   assert.equal(first.ok, true, JSON.stringify(first.errors));
   const changed = readFileSync(path.join(dir, 'prototype.html'), 'utf8').replace('<div data-anno="ProjectCard">空</div>', '<div data-anno="ProjectCard">空的</div>');
   writeFileSync(path.join(dir, 'prototype.html'), changed);
-  const second = run([dir], { cwd: root }).json;
+  const previous = path.join(root, 'previous.json');
+  writeFileSync(previous, JSON.stringify(first));
+  const second = run([dir, '--previous', previous], { cwd: root }).json;
+  assert.deepEqual(second.diff, { comparable: true, changed: ['PAGE-001@empty'], removed: [], related: [] });
   assert.equal(second.ok, true, JSON.stringify(second.errors));
   assert.equal(first.hashes['PAGE-001@ready'], second.hashes['PAGE-001@ready'], '未改动的画面 hash 必须保持一致');
   assert.notEqual(first.hashes['PAGE-001@empty'], second.hashes['PAGE-001@empty'], '改动过的画面 hash 必须变化');
   rmSync(root, { recursive: true, force: true });
+});
+
+test('复审对照新旧组件与删除项，外部资源或共享样式变化时不能仅凭画面摘要判断', (t) => {
+  const { root, dir } = unit();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  styleDir(root);
+  const first = run([dir], { cwd: root }).json;
+  const previous = path.join(root, 'previous.json');
+  const compare = (changes, ...args) => {
+    writeFileSync(previous, JSON.stringify({ ...first, ...changes }));
+    const { json } = run([dir, '--previous', previous, ...args], { cwd: root });
+    assert.equal(json.ok, true, JSON.stringify(json.errors));
+    return json.diff;
+  };
+  const old = { hashes: { ...first.hashes, deleted: 'old' }, annoIndex: { OldCard: ['PAGE-001@ready'] } };
+  assert.deepEqual(compare(old, '--component', 'OldCard', '--component', 'ProjectCard'),
+    { comparable: true, changed: [], removed: ['deleted'], related: ['PAGE-001@ready'] });
+  for (const change of [{ ok: false }, { visualHash: 'old' }, { unit: 'other' }, { externalAssets: true }]) {
+    assert.equal(compare(change).comparable, false);
+  }
+  assert.equal(compare({}, '--component', 'Unknown').comparable, false);
 });
 
 test('组件名索引覆盖标注的元素键形式', () => {

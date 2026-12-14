@@ -1,6 +1,6 @@
 # 规范化单元规范
 
-由 `pmcoder-archive-change` 在归档前调用：把单元清单中每个单元的上游内容转换为统一格式的 `spec.md`（`view` 单元另有 `prototype.html`），供归档的一致性校验和合并使用。上游可以是任何形式：统一格式的完整或增量规范、旧版模板、自由格式文档，或者只有 `proposal.md`。格式检查通过即返回，不执行 SKILL.md 步骤 3～6。
+在修改旧版格式规范（脚本报告 `SPEC_OLD_FORMAT` 或 `PROTOTYPE_OLD_FORMAT`，如含 `#wireframe-style` 的旧版灰度线框）时使用：把旧格式内容迁移为统一格式的 `spec.md` 与 `prototype.html`。格式检查通过即返回，不执行 SKILL.md 步骤 3～6。
 
 统一格式定义：各类型单元见 `references/{type}-spec-guide.md`「spec.md 填写规则」「增量规范映射」节（页面单元另加「prototype.html 设计规范」节），增量见 `references/delta.md`。
 
@@ -37,7 +37,7 @@
 
 ## 6. 原型
 
-只处理页面单元。上游的 `prototype.html` 用 `node "$SCRIPTS/build-view-prototype.mjs" <单元目录>` 校验结构与构建：
+只处理需要原型的页面。动态变更按交付清单核实，画面未变且未要求原型时保留既有画面。清单要求的原型缺失时必须补画或交回导航重新确认范围。上游的 `prototype.html` 用 `node "$SCRIPTS/build-view-prototype.mjs" <单元目录>` 校验结构与构建。
 
 | 情况 | 处理 |
 |:---|:---|

@@ -22,8 +22,9 @@ import { toString as hastText } from 'hast-util-to-string';
 import { select, selectAll } from 'hast-util-select';
 import { visit } from 'unist-util-visit';
 import { RE, sec, checkViewSpec } from './check-view-format.mjs';
+import { hashFile, read, within } from './files.mjs';
 
-// 用法：node build-view-prototype.mjs <实现单元目录> [--style <样式表路径或远程URL>...]
+// 用法：node build-view-prototype.mjs <实现单元目录> [--style <样式表路径或远程URL>...] [--previous <上轮构建报告>] [--component <变更组件>...]
 //      node build-view-prototype.mjs --spec <spec.md> --proto <原型 html> [--style <样式表路径或远程URL>...]
 // 先调用 checkViewSpec 核对 spec.md，再核对原型 HTML 结构与标注对齐，通过后把视觉依据样式、标注数据、文档和查看器写回原型文件
 // 输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1，不写入文件
@@ -32,13 +33,19 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const viewerDir = path.join(here, 'viewer');
 const argv = process.argv.slice(2);
 const styleArgs = [];
+const changedComponents = [];
+let previousArg;
 let unitArg = '';
 let specArg = '';
 let protoArg = '';
+let componentsArg = '';
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--style' && argv[i + 1]) styleArgs.push(argv[++i]);
   else if (argv[i] === '--spec' && argv[i + 1]) specArg = argv[++i];
   else if (argv[i] === '--proto' && argv[i + 1]) protoArg = argv[++i];
+  else if (argv[i] === '--components' && argv[i + 1]) componentsArg = argv[++i];
+  else if (argv[i] === '--previous' && argv[i + 1]) previousArg = argv[++i];
+  else if (argv[i] === '--component' && argv[i + 1]) changedComponents.push(argv[++i]);
   else if (!argv[i].startsWith('--') && !unitArg) unitArg = argv[i];
 }
 if (!unitArg && !specArg) {
@@ -66,7 +73,38 @@ const { md, own, delta, pages, pageIds, scenes, annotations, specAnnos, events, 
 const fail = (code, where, message, fix) => report.errors.push({ code, where, message, fix });
 
 // —— 原型 HTML 结构与对齐核对 ——
-const html = await readFile(protoPath, 'utf8');
+function embedComponents(tree, project, sources) {
+  const inputs = {};
+  const roots = [tree, ...selectAll('template#scene-source', tree).map((n) => n.content)];
+  for (const root of roots) {
+    for (const slot of selectAll('[data-production]', root)) {
+      const key = slot.properties.dataProduction;
+      const item = sources[key];
+      if (!Object.hasOwn(sources, key) || !item.files?.length) throw new Error('缺少生产组件来源 ' + key);
+      const hashes = Object.fromEntries(item.files.map((f) => [f, hashFile(within(project, f))]));
+      if (item.files.some((f) => item.hashes?.[f] !== hashes[f])) throw new Error('生产组件已变更，请重新渲染 ' + key);
+      const html = within(project, item.html);
+      if (hashFile(html) !== item.output) throw new Error('静态渲染结果已改变 ' + key);
+      const fragment = unified().use(rehypeParse, { fragment: true }).parse(read(html));
+      if (!fragment.children.length || selectAll('script, iframe, object, embed, style, link, [data-production]', fragment).length ||
+          selectAll('*', fragment).some((n) => Object.keys(n.properties).some((p) => /^on/i.test(p)))) {
+        throw new Error('组件需要静态 HTML ' + key);
+      }
+      slot.children = fragment.children;
+      inputs[key] = { ...hashes, [item.html]: item.output };
+    }
+  }
+  if (!Object.keys(inputs).length) throw new Error('原型缺少 data-production 挂载位置');
+  return { inputs, html: toHtml(tree, { allowDangerousHtml: true }) };
+}
+
+let html = await readFile(protoPath, 'utf8');
+if (componentsArg) {
+  const tree = unified().use(rehypeParse).parse(html);
+  const result = embedComponents(tree, process.cwd(), JSON.parse(await readFile(componentsArg, 'utf8')));
+  report.components = result.inputs;
+  html = result.html;
+}
 const htmlTree = unified().use(rehypeParse).parse(html);
 
 // 手写区语法核对：rehype-parse 会自动补全标签，闭合错误在解析结果里看不出来，所以另用 html-validate 检查原文片段
@@ -367,7 +405,11 @@ const sceneLines = (text) => {
 };
 report.lines = sceneLines(html);
 
-// 标注 → 画面索引与画面内容 hash：主代理靠它算出本轮受影响的画面，不必扫全文；审核子代理靠 hash 判断画面是否真的变过
+// 共享样式和字体变化会影响所有画面，远程资源无法仅凭地址证明内容一致。
+report.visualHash = createHash('sha256').update(sceneStyle).update(JSON.stringify(remoteSheets)).digest('hex');
+report.externalAssets = remoteSheets.length > 0 || /url\(\s*['"]?(?!data:)[^'"\s]/i.test(sceneStyle) ||
+  selectAll('#scenes [src], #scenes [srcset], #scenes iconify-icon', htmlTree).some((el) =>
+    el.tagName === 'iconify-icon' || el.properties.srcSet || !String(el.properties.src).startsWith('data:'));
 const annoIndex = {};
 for (const el of selectAll('#scenes [data-scene]', htmlTree)) {
   for (const n of selectAll('[data-anno]', el)) {
@@ -377,6 +419,25 @@ for (const el of selectAll('#scenes [data-scene]', htmlTree)) {
 }
 report.annoIndex = Object.fromEntries(Object.entries(annoIndex).map(([k, v]) => [k, [...v].sort()]));
 report.hashes = Object.fromEntries(selectAll('#scenes [data-scene]', htmlTree).map((el) => [el.properties.dataScene, createHash('sha1').update(toHtml(el)).digest('hex').slice(0, 12)]));
+
+// 只报告可比性和画面差异，复审范围由技能结合交互与共享组件判断。
+const previous = previousArg ? JSON.parse(read(previousArg)) : null;
+const ids = Object.keys(report.hashes);
+const related = new Set();
+for (const key of changedComponents) {
+  for (const index of [previous?.annoIndex, report.annoIndex]) {
+    if (index && Object.hasOwn(index, key)) for (const id of index[key]) related.add(id);
+  }
+}
+report.diff = {
+  comparable: Boolean(previous?.ok && previous.hashes && previous.annoIndex && report.unit &&
+    previous.unit === report.unit && previous.visualHash === report.visualHash &&
+    previous.externalAssets === false && !report.externalAssets &&
+    changedComponents.every((key) => Object.hasOwn(previous.annoIndex, key) || Object.hasOwn(report.annoIndex, key))),
+  changed: ids.filter((id) => previous?.hashes?.[id] !== report.hashes[id]),
+  removed: Object.keys(previous?.hashes ?? {}).filter((id) => !Object.hasOwn(report.hashes, id)),
+  related: ids.filter((id) => related.has(id)),
+};
 
 const viewerScript = await readFile(path.join(viewerDir, 'viewer.js'), 'utf8');
 try {

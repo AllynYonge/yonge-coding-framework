@@ -1,0 +1,14 @@
+{
+  "name": "pmcoder-archive-change",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "peerDependencies": {
+    "github-slugger": "^2",
+    "hast-util-select": "^6",
+    "mdast-util-to-string": "^4",
+    "rehype-parse": "^9",
+    "unified": "^11",
+    "unist-util-visit": "^5",
+    "yaml": "^2"
+  }
+}

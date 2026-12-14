@@ -48,6 +48,8 @@ description: |
 
 按下方「模板使用规则」填写模板，输出完整的接口规约，并对照指南的「关键约束」与「质量检查清单」检查。未指定写入路径时，保存至 `openspec/changes/{PR name}/{接口文件名}`。
 
+在 PMCoder 工作流中，按本节点 `files` 逐份编写「接口详细定义」。双协议分别使用对应指南。Query / Command 明细列出「调用方」，Event 使用「订阅方」。需映射业务实体的字段表增加「来源字段」列，填写 `Entity.field`，协议独有字段填 `—`。「接口总览」仅保留模板表头，由 `advance` 调用 `derive.mjs` 自动生成并校验。修正 `errors` 并核实 `unknown`。
+
 ## 模板使用规则
 
 接口规约的骨架来自 OpenSpec 工件 `api-design` 的模板（`api-ipc.md`），由 `openspec instructions api-design --change <name> --json` 返回的 `template` 字段提供（文件位于所用 schema 的 `templates/api-ipc.md`）。步骤 4 开始前读取一次。

@@ -2,12 +2,13 @@
   "name": "pmcoder-spec-driven-scripts",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=24" },
   "scripts": {
     "check:view": "node check-view-format.mjs",
     "check:service": "node check-service-format.mjs",
     "check:layout": "node check-view-layout.mjs",
     "build": "node build-view-prototype.mjs",
-    "test": "node --test merge-spec.test.mjs rule-refs.test.mjs build-view-prototype.test.mjs check-view-layout.test.mjs"
+    "test": "node --test merge-spec.test.mjs rule-refs.test.mjs build-view-prototype.test.mjs check-view-layout.test.mjs task-plan.test.mjs workflow.test.mjs pipeline.test.mjs ../../../../skills/pmcoder-archive-change/scripts/archive-plan.test.mjs ../../../../skills/pmcoder-test-runner/scripts/run-tests.test.mjs"
   },
   "dependencies": {
     "github-slugger": "2.0.0",
@@ -15,6 +16,7 @@
     "hast-util-to-html": "9.0.5",
     "hast-util-to-string": "3.0.1",
     "html-validate": "11.21.0",
+    "markdown-table": "3.0.4",
     "mdast-util-to-hast": "13.2.1",
     "mdast-util-to-string": "4.0.0",
     "playwright-core": "1.65.0",
@@ -30,6 +32,7 @@
     "remark-rehype": "11.1.2",
     "tailwindcss": "4.3.3",
     "unified": "11.0.5",
-    "unist-util-visit": "5.1.0"
+    "unist-util-visit": "5.1.0",
+    "yaml": "2.9.1"
   }
 }

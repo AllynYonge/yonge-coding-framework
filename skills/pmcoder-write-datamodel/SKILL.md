@@ -70,14 +70,14 @@ description: |
 ### 步骤 4: 完整数据模型输出
 
 1. 按下方「模板使用规则」填写 `data-model` 模板，字段、关系与约束的设计遵循「设计规范」，输出完整的数据模型规约。
-2. **生成文件**：将数据模型规约写入用户指定的路径；未指定时写入默认路径 `openspec/changes/{PR name}/data-model.md`。写入后按「质量检查清单」自检。
+2. **生成文件**：将规约写入指定路径，默认 `openspec/changes/{PR name}/data-model.md`。关系栏附上已确认的 Mermaid 基数符号，转义表格中的竖线。约束注明 `FK Entity.field`（跨模块可写 `FK {module}.Entity.field`，`derive.mjs` 自动扫描 `openspec/specs/features/*/data-model.md` 核验）。保留模板中的 `实体总数` 行与空 `erDiagram` 代码块，由 `advance` 自动生成并校验。核对枚举、字段与未决映射，再按清单自检。
 
 ## 模板使用规则
 
 数据模型规约的骨架来自 OpenSpec 工件 `data-model` 的模板，由 `openspec instructions data-model --change {PR name} --json` 返回的 `template` 字段提供（文件位于所用 schema 的 `templates/data-model.md`）。步骤 4 开始前读取一次。
 
-1. **占位符** — 模板中的 HTML 注释是待填占位符，填写后连同注释符号一并删除，成品中不残留 `<!-- -->`；ER 图代码块内的占位符同样替换。没有注释包裹的文字原样保留。
-2. **可重复单元** — 数据字典中的实体块（`### 2.N`）按实体数量重复；枚举定义（`### 3.N`）按枚举字段数量重复；ER 图中的关系行与实体块按实体和关系重复。
+1. **占位符** — 模板中的 HTML 注释是待填占位符，填写后连同注释符号一并删除，成品中不残留 `<!-- -->`；`实体总数` 与 `## 1. ER 关系图 (Mermaid)` 保留模板空锚点交由 `advance` 自动填充，无需手写。没有注释包裹的文字原样保留。
+2. **可重复单元** — 数据字典中的实体块（`### 2.N`）按实体数量重复；枚举定义（`### 3.N`）按枚举字段数量重复。
 3. **可裁剪内容** — 实体没有业务约束时删除该实体的「业务约束」段；枚举没有状态流转时删除「可流转至」列；没有枚举字段时「枚举值定义」整章仅保留标题并写"无"；设计决策各小节无内容时写"无"。
 4. **示例** — [output-example.md](references/output-example.md) 提供已填写的实体、枚举与关系示例，用于确认字段粒度与措辞。
 
@@ -152,13 +152,13 @@ erDiagram
 
 ### 通用字段
 
-#### 审计字段（所有实体包含）
+#### 审计字段（所有实体包含时间戳，多用户系统按需补充操作人）
 
 ```
 timestamp created_at "创建时间"
 timestamp updated_at "最后更新时间"
-string created_by FK "创建人ID (可选)"
-string updated_by FK "最后更新人ID (可选)"
+string created_by "创建人ID（多用户系统按需添加；存在用户实体时写 FK User.id）"
+string updated_by "最后更新人ID（多用户系统按需添加；存在用户实体时写 FK User.id）"
 ```
 
 #### 软删除字段（如需要）
@@ -166,7 +166,7 @@ string updated_by FK "最后更新人ID (可选)"
 ```
 boolean is_deleted "是否已删除 (软删除标记)"
 timestamp deleted_at "删除时间"
-string deleted_by FK "删除人ID"
+string deleted_by "删除人ID（存在用户实体时写 FK User.id）"
 ```
 
 #### 排序字段（如需要）

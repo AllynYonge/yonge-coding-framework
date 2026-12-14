@@ -1,9 +1,9 @@
 ---
 name: pmcoder-subagent-apply-change
 description: |
-  在当前会话里派发子代理执行 OpenSpec 变更，适用于任务大多互不依赖的情况。
-  当用户说"用子代理执行这个变更""按 tasks 派子代理推进""implement this change with subagents"时使用。
-  任务之间耦合紧密用 `openspec-apply-change`；还没有 `tasks.md` 时先用 `pmcoder-write-plans`。
+  执行 PMCoder OpenSpec 变更的 `tasks.md`：单任务或共享状态紧耦合的任务组在当前会话直接实施并独立审查，互不冲突的任务批次派发隔离子代理并行实施。
+  当用户说"开始实现""按 tasks 推进""用子代理执行这个变更""implement this change"时使用。
+  还没有 `tasks.md` 时先用 `pmcoder-write-plans`。
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: Requires openspec CLI.
@@ -12,39 +12,14 @@ metadata:
   version: "1.0"
 ---
 
-# Subagent-Driven Development (OpenSpec)
+# 变更任务实施与代码审查（OpenSpec）
 
-执行 OpenSpec 变更时，在当前会话中为每个任务派发新的子代理（subagent），并在每个任务组完成后进行一次代码质量审查。
+根据 `tasks.md` 的依赖关系、共享状态与文件边界选择执行方式，并在每个任务组完成后进行独立代码质量审查：
 
-**为什么使用子代理（subagents）：** 你将任务委托给具有隔离上下文的专门代理。通过精确构建它们的指令和上下文，你可以确保它们保持专注并成功完成任务。它们永远不应该继承你会话的上下文或历史记录——你只需构建它们确切需要的内容。这也为你自己的协调工作保留了上下文。
+- **直接实施模式**：整个变更仅 1 项任务，或组内任务共享运行时状态、存在紧耦合上下文时，在当前会话按任务切片逐项实施、验证并勾选，完成后派发独立审查员审查本组改动。
+- **子代理并行模式**：任务批次在 `task-plan.mjs` 中互不冲突且依赖清晰时，为每个任务派发独立子代理（不继承父会话历史），按组集中进行代码质量审查。
 
-**核心原则：** 每个任务使用新子代理 + 每个任务组一次代码质量审查 = 高质量，快速迭代
-
-## When to Use
-
-```dot
-digraph when_to_use {
-    "Have OpenSpec change?" [shape=diamond];
-    "Tasks mostly independent?" [shape=diamond];
-    "Stay in this session?" [shape=diamond];
-    "pmcoder-subagent-apply-change" [shape=box];
-    "openspec-executing-plans" [shape=box];
-    "Manual execution or brainstorm first" [shape=box];
-
-    "Have OpenSpec change?" -> "Tasks mostly independent?" [label="yes"];
-    "Have OpenSpec change?" -> "Manual execution or brainstorm first" [label="no"];
-    "Tasks mostly independent?" -> "Stay in this session?" [label="yes"];
-    "Tasks mostly independent?" -> "Manual execution or brainstorm first" [label="no - tightly coupled"];
-    "Stay in this session?" -> "pmcoder-subagent-apply-change" [label="yes"];
-    "Stay in this session?" -> "openspec-executing-plans" [label="no - parallel session"];
-}
-```
-
-**对比 Executing Plans (parallel session)：**
-- 同一会话（无上下文切换）
-- 每个任务使用新子代理（无上下文污染）
-- 每个任务组完成后进行一次代码质量审查
-- 迭代速度更快（任务之间无需人工介入）
+**核心原则：** 任务隔离执行 + 每组独立代码质量审查（哈希绑定于 `.pmcoder/state.json`） = 高质量，快速迭代
 
 ## The Process
 
@@ -52,9 +27,8 @@ digraph when_to_use {
 flowchart TB
     start["运行 openspec CLI，读取上下文文件，提取任务并划分任务组"]
     moreGroups{"还有更多任务组吗？"}
-    finalReview["派遣最终代码审查子代理对整个实现进行审查"]
-    cleanup["使用 pmcoder-cleanup-development-branch"]
-    done["显示 OpenSpec 完成状态，建议归档"]
+    finalReview["核实单任务完整审查，或派发全量终审"]
+    done["交回实施结果、审查结论和待核实事项"]
 
     subgraph perGroup["每个任务组"]
         direction TB
@@ -87,12 +61,9 @@ flowchart TB
     qualityPass -->|yes| moreGroups
     moreGroups -->|yes| recordBase
     moreGroups -->|no| finalReview
-    finalReview --> cleanup
-    cleanup --> done
+    finalReview --> done
 
-    classDef highlight fill:#90EE90
     classDef info fill:#ADD8E6
-    class cleanup highlight
     class done info
 ```
 
@@ -103,9 +74,10 @@ flowchart TB
 2. 检查项目：运行 `openspec list --json`，读取 `root` 字段（见下方"处理 Blocked/缺失状态"）
 3. 选择变更（用户指定、推断或提示）
 4. 运行 `openspec status` 和 `openspec instructions apply` 以获取任务和上下文
+   - 动态变更按 references/openspec-workflow.md 第 2 节核实审核有效性。每次恢复或重新派发前复查，未通过时停止实施。
 5. 处理状态：
    - `blocked` → 参见下方"处理 Blocked/缺失状态"
-   - 首次读取即为 `all_done` → 报告完成，建议核验后归档，结束流程
+   - 首次读取即为 `all_done` → 核对已有审查记录，将完成状态和待审事项交回导航
    - `ready` → 由主代理保留首次 apply 返回的 `lifecycle`。若有 `lifecycleError`，展示 `issues`、`fix` 并停止。按 `handling` 和动作的 `instructions` 在编辑或派发实施任务前执行一次 `before`。未配置则跳过，子代理不重复执行。
 
 **处理 Blocked/缺失状态：**
@@ -114,12 +86,12 @@ flowchart TB
 
 已有变更返回 `blocked` 时，列出 `missingArtifacts`，按 `instruction` 提示恢复，暂停实施和派发，不执行生命周期动作。
 
-以下情况可进入敏捷模式：
+用户未指定变更、无相关活跃变更且已授权直接实施时，以下情况可进入敏捷模式：
 - `"root": null`（项目没有配置 OpenSpec）
 - `openspec list` 报错 "No OpenSpec changes directory found"
 - `openspec status` 报告 "No active changes"
 
-**以上所有情况，均直接以敏捷模式继续** — 使用当前可用的上下文（proposal、部分 specs、Tasks、或用户的口头描述）执行任务。这是验证性/原型项目的正确默认行为，此时快速跑通项目比规范完整性更重要。
+按可核实的需求和现有实现执行任务。无法确定变更归属或业务预期时先澄清。
 
 以敏捷模式继续时，宣布："以敏捷模式继续完成开发任务！"。此模式不执行 OpenSpec 生命周期动作。
 
@@ -128,8 +100,8 @@ flowchart TB
 ## Step 2: Read Context and Create TodoWrite
 
 0. 解析 `openspec status` 返回的 `planningHome`、`changeRoot`、`actionContext`，这些字段限定了规划范围和编辑边界。派发子代理时，要把相关的编辑边界告诉子代理。
-1. 读取 `contextFiles` 中列出的所有文件（提案、规范、设计、任务等）
-2. 提取所有任务及其完整文本和上下文，并划分任务组（见 Step 3）
+1. PMCoder 工作流使用 `openspec schema which "<schemaName>" --json` 返回的 `path` 定位 `scripts`。依赖未安装时运行 `npm ci --prefix "<path>/scripts"`。运行 `node "<path>/scripts/pmcoder.mjs" tasks --change "<name>"`（等价于 `task-plan.mjs "<sourcePath>"`）检查 `ok`、总数、已完成数及 `.pmcoder/state.json` 中有效的组审查。脚本报错或与 apply 进度不符时停止实施，按定位信息修正计划。
+2. 读取已有的计划约束、风险和任务组完成标志。对即将执行的任务，运行 `node "<path>/scripts/pmcoder.mjs" tasks --change "<name>" --task N.M`，取 `task.text` 与 `context` 原文片段。核对任务来源行，按需补读关联业务规则、架构、共享类型、样式与未显式引用的依赖。增量合并后的行号指合并结果。
 3. 使用所有待办任务创建 TodoWrite
 4. 展示当前进度：所用 Schema、"N/M tasks complete"、剩余任务概要、CLI 返回的动态说明
 
@@ -150,16 +122,18 @@ flowchart TB
 
 **任务组：** tasks 文件中同一个 `## N.` 标题下的全部任务为一个任务组。tasks 文件没有分组标题时，全部任务视为一个任务组。
 
-**并行派发：** 同一任务组内，当多个待执行任务改动的文件完全不重叠时，可以并行派发它们的实现子代理以节省时间。检查每个任务描述中列出的文件路径——如果没有重叠，并行是安全的。如果不确定是否有重叠，回退到串行。
+**批次调度与审查凭据**：仅从脚本返回的 `ready` 中取任务，`blocked` 列出等待的组、任务和冲突。同批任务全部结束并更新进度后重新计算。先处理 `review` 中待审查的组；每组代码质量审查通过后，运行 `node "<path>/scripts/pmcoder.mjs" tasks --change "<name>" --accept-review <组号> --evidence "<审查结论与提交范围>"`，由脚本对本组任务与文件计算哈希并写入 `.pmcoder/state.json`。组内代码发生变更时旧审查自动失效，需重新审查。所有组通过审查后才进入 Step 4。
+
+跨组并行须有独立的提交范围和测试环境，按组分别记录基线和终点。共用提交历史时一次只执行一个组。检查符号链接、共享资源和隐含依赖，有交集或无法判断时串行。
 
 对于每个任务组：
 
 1. **记录起点（Record base）** — 记下本组第一个任务开始前的提交，作为组审查的 `BASE_SHA`
 2. 对组内每个任务（或一批并行任务）：
-   1. **派发实施者（Dispatch implementer）** (`./implementer-prompt.md`) — 按 `Model Selection` 章节模型表选择适配模型，提供完整任务文本 + openspec 上下文
+   1. **执行任务**：独立任务按 `Model Selection` 章节模型表派发实施子代理（`./implementer-prompt.md`），提供完整任务文本 + 切片上下文；单任务或共享状态紧耦合任务在当前会话直接按同样规范与验证要求实现并自验
    2. **处理实施者问题（Handle implementer questions）** — 清晰地回答，如果需要提供额外的上下文
-   3. **标记完成（Mark complete）** — 实施者报告 DONE 后，同时更新 TodoWrite 和任务文件中的复选框切换 (`- [ ]` → `- [x]`)
-3. **派发代码质量审查员（Dispatch code quality reviewer）** (`./code-quality-reviewer-prompt.md`) — 本组全部任务完成后，按 `Model Selection` 章节模型表指定审查模型，审查 `BASE_SHA..HEAD` 范围内的改动，以本组全部任务文本作为要求
+   3. **标记完成（Mark complete）** — 任务完成且验证通过后，同时更新 TodoWrite 和任务文件中的复选框切换（`- [ ]` → `- [x]`）
+3. **派发代码质量审查员**（`./code-quality-reviewer-prompt.md`）。按 `Model Selection` 选择审查模型。本组全部完成后，提供本组任务、验证证据和 `BASE_SHA..HEAD`。整个变更只有一项任务时，一并提供完整变更范围与验收要求，按终审标准独立审查。通过后执行 `--accept-review` 写入当前版本审查凭据。
 4. **处理审查问题（Handle review issues）** — 没有 Critical 和 Important 问题即为通过，不以审查员的合并结论为准。Minor 问题记入待办清单，留给 Step 4 的最终审查，不触发修复。存在 Critical 或 Important 问题时，派发实施者子代理按问题清单修复。复审只提供上一轮的问题清单和修复提交的 diff，由审查员逐条确认。修复 2 轮后仍未通过，暂停并按 `./references/openspec-workflow.md` 第 7 节向用户报告剩余问题
 
 ## Step 4: Post-Completion
@@ -167,11 +141,9 @@ flowchart TB
 本次从 `ready` 开始时，先刷新 apply 进度。配置跟踪时必须达到 `all_done`；无跟踪时需确认实施结束。由主代理按步骤 1 保存的指令执行一次 `lifecycle.completed`（若有）。暂停或阻塞时跳过完成动作及收尾。
 
 所有任务完成后：
-1. 为整个实施过程派发最终的代码审查员，同时提供各任务组积累的 Minor 问题清单
+1. 按 `pmcoder`「实现与收尾」核对单任务的独立审查是否覆盖当前完整实现和验证结果。满足时沿用同一结论。多任务、证据缺失或审查后发生变化时，派发完整终审，附上各组 Minor 问题清单。局部复审只证明对应问题已处理。
 2. 汇总各实施者报告中的 `BLOCKED` 与 `DONE_WITH_CONCERNS` 经过，以及审查修复轮次中的问题与解法，交给 `project-context` 技能沉淀到知识库
-3. 使用 **pmcoder-cleanup-development-branch** 技能处理合并/PR/清理
-4. 显示 OpenSpec 完成状态（根据 `./references/openspec-workflow.md` 第 6 节）
-5. 建议用户执行针对此变更的归档操作
+3. 按 `./references/openspec-workflow.md` 第 6 节返回状态、审查结论和待处理项，交回 pmcoder 推进测试和验收。
 
 ## Model Selection
 
@@ -236,8 +208,4 @@ flowchart TB
 
 **必需项（Required）：**
 - **OpenSpec CLI** — 任务发现、状态和状态管理
-- **superpowers-using-git-worktrees** - REQUIRED: 开始前设置隔离的工作区
-- **pmcoder-cleanup-development-branch** - 在所有任务后完成开发
-
-**所有任务完成之后（Post-completion）：**
-- 建议运行 `openspec archive`
+- **pmcoder-using-git-worktrees** — 可选：需要隔离分支工作区时在开始前设置

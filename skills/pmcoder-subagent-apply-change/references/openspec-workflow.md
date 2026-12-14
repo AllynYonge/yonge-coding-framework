@@ -33,16 +33,18 @@ openspec instructions apply --change "<name>" --json
 - `tasks`: 任务列表及状态
 - `state`: 当前状态
 
+使用当前 schema 的 scripts 执行 `node "<scripts>/pmcoder.mjs" plan --change "<name>"`。要求 `ok`、`phase` 为 `apply` 且 `status` 的 `isPlanningComplete` 为 `true`。未通过时报告 `fix`、`pending` 或待审核节点，回到 `pmcoder` 动态规划。检查通过前禁止执行生命周期动作和实施。
+
 ## 3. 状态处理
 
 - store 声明无法解析 → 停止，展示 `message` 和 `fix`
 - `blocked` → 按 `instruction` 提示恢复后暂停；未初始化或无活跃变更时按 SKILL.md 判断敏捷模式
-- `all_done` → 恭喜，建议 archive
+- `all_done` → 核对当前版本的审查证据，交回导航推进验证和验收
 - 其他 → 继续执行
 
 ## 4. 读取上下文
 
-读取 `contextFiles` 中列出的所有文件（proposal, specs, design, tasks 等）。
+按 SKILL.md Step 2 处理 `contextFiles`。PMCoder 工作流按任务提取规范，其余工作流读取列出的所有文件。
 
 ## 5. 完成标记
 
@@ -57,10 +59,9 @@ openspec instructions apply --change "<name>" --json
 **变更：** <change-name>
 **模式：** <schema-name>
 **进度：** N/N 个任务已完成 ✓
-所有任务已完成！可对该变更进行归档。
+**审查：** <组审查、终审结论及对应版本>
+**待处理：** <阻塞、风险或待验证事项>
 ```
-
-建议用户执行 archive。
 
 ## 7. 暂停时
 

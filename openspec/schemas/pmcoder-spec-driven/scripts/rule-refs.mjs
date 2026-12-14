@@ -56,24 +56,33 @@ const ruleHtml = (src) => String(unified().use(remarkParse).use(remarkGfm).use(r
 export function readProposal(changeDir) {
   const file = path.join(changeDir, 'proposal.md');
   if (!existsSync(file)) return null;
-  const md = readFileSync(file, 'utf8');
+  return { file, ...proposalRules(readFileSync(file, 'utf8')) };
+}
+
+export function proposalRules(md) {
   const slugger = new GithubSlugger();
   const anchors = new Map();
   const rules = new Map();
+  const duplicates = [];
   let cap = '';
   visit(parse(md), (n) => {
     if (n.type === 'heading') {
       const slug = slugger.slug(mdText(n));
       if (n.depth > 3) return;
       cap = mdText(n).match(/^(CAP-\d+)/)?.[1] ?? '';
-      if (cap && !anchors.has(cap)) anchors.set(cap, slug);
+      if (cap && anchors.has(cap)) duplicates.push(cap);
+      if (cap) anchors.set(cap, slug);
     } else if (n.type === 'listItem' && cap) {
       const p = n.children[0];
       const m = p?.type === 'paragraph' && md.slice(start(p), end(p)).match(/^(BR-\d+)[：:]\s*([\s\S]*)$/);
-      if (m) rules.set(`${cap}/${m[1]}`, ruleHtml(m[2]));
+      if (m) {
+        const key = `${cap}/${m[1]}`;
+        if (rules.has(key)) duplicates.push(key);
+        rules.set(key, ruleHtml(m[2]));
+      }
     }
   });
-  return { file, anchors, rules };
+  return { anchors, rules, duplicates };
 }
 
 // 收集文本与行内代码中的规则引用，围栏代码块不扫描
@@ -120,6 +129,7 @@ export function resolveRefs({ md, tree, specPath, label = 'spec.md' }) {
     const proposal = load(dirs[0]);
     if (!proposal) return fail('REF_UNKNOWN_RULE', `变更 ${change} 没有 proposal.md`, `核对变更名，或在 ${path.relative(openspec, dirs[0])}/ 下补上 proposal.md`);
     const cap = r.local.match(/^CAP-\d+/)?.[0];
+    if (proposal.duplicates.includes(cap) || proposal.duplicates.includes(r.local)) return fail('REF_DUPLICATE', r.raw, '核对来源变更中重复的能力或规则编号');
     if (!cap) return fail('REF_UNKNOWN_RULE', `${r.raw} 缺少 CAP 编号`, `写成「${change}:CAP-x/${r.local}」`);
     if (!(r.local === cap ? proposal.anchors.has(cap) : proposal.rules.has(r.local))) return fail('REF_UNKNOWN_RULE', `引用的 ${r.raw} 不在 ${change} 的 proposal.md 中`, `核对 ${change} 的 proposal.md 第四章中的 CAP-x/BR-xx 编号，或修正引用`);
     return { ...r, change, key: `${change}:${r.local}`, anchor: proposal.anchors.get(cap), proposalFile: proposal.file };
