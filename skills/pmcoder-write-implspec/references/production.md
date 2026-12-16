@@ -9,7 +9,7 @@
 在原型中用 `data-production="card"` 标出位置。将 `config` 设为映射文件的绝对路径，从项目根目录执行以下命令，末尾换成项目实际的渲染命令。
 
 ```sh
-node "$SKILL_DIR/scripts/production.mjs" "$SCHEMA_DIR" "$config" npm run render:components
+node "$SKILL_DIR/scripts/production.mjs" "$config" npm run render:components
 ```
 
-源码或静态 HTML 变化后重新渲染。直接构建时附加 `--components "$config"`，动态工作流的 advance 会自动读取映射。检查独立 HTML 的视觉和布局，交互行为在运行中的应用里验证。
+源码或静态 HTML 变化后重新渲染。构建原型时附加 `--components "$config"` 读取映射。检查独立 HTML 的视觉和布局，交互行为在运行中的应用里验证。

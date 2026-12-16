@@ -11,7 +11,7 @@
 - frontmatter 或正文不符合 [knowledge-schema.md](knowledge-schema.md) → 结构调整
 - 与当前代码或功能规范矛盾 → 更新或 supersede
 
-发现的途径有三种：读取时顺带发现（来自「输出格式」中的「整理线索」）；沉淀时查重命中多份相互重叠的文档；用户要求整理知识库，这时先用 `search.py --filter status=active` 或列目录盘点 `openspec/specs/knowledge/` 下的全部有效文档。
+发现的途径有三种：读取时顺带发现（来自「输出格式」中的「整理线索」）；沉淀时查重命中多份相互重叠的文档；用户要求整理知识库，这时先用 `search.py --filter status=active` 或列目录盘点 `$ROOT/specs/knowledge/` 下的全部有效文档。
 
 ## 怎么征求同意
 

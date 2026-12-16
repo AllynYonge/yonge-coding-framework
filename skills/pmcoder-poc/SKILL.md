@@ -39,7 +39,7 @@ description: |
 | 优先级 | 条件 | 可行性报告 | 实验代码 |
 |:---:|:---|:---|:---|
 | 1 | 用户指定路径 | 指定路径 | 指定路径 |
-| 2 | 集成 OpenSpec（存在 `openspec/`） | `openspec/specs/poc/{主题}/poc-report.md` | `poc/{主题}/` |
+| 2 | 已有[工作区](../pmcoder-write-plans/SKILL.md#本地跟踪) | `$ROOT/specs/poc/{主题}/poc-report.md` | `poc/{主题}/` |
 | 3 | 默认 | `docs/poc/{主题}/poc-report.md` | `poc/{主题}/` |
 
 - `{主题}` 使用语义化 kebab-case，如 `video-subtitle-extract`
@@ -81,6 +81,8 @@ description: |
   轮次记录 `round-NN.md` 和附件目录 `round-NN.files/` 作为证据提交；执行器会把 `.env` 中的值和验证卡声明的环境变量值从记录和附件中替换为 `***`，实验代码仍不要打印密钥
 
 ## 工作流程
+
+若收到 [工程模式](../pmcoder-engineering/SKILL.md) 提出的待证假设，把适用条件与预期转成可测量的实验条件。将实测结论和反例交回主控复盘。
 
 ```mermaid
 flowchart TD

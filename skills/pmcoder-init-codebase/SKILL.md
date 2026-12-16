@@ -1,8 +1,8 @@
 ---
 name: pmcoder-init-codebase
 description: |
-  从已有代码库逆向生成 `openspec/specs/` 下的整套规范文档。
-  当项目已有代码、但还没有 openspec 规范文档时使用；用户说"初始化文档规范""给老项目补规范""把现有项目接入 pmcoder""init specs""init from codebase"时使用。
+  根据现有代码和项目类型，建立或补齐指定范围的项目规范。
+  当项目已有代码、但还没有项目规范文档时使用；用户说"初始化文档规范""给老项目补规范""把现有项目接入 pmcoder""init specs""init from codebase"时使用。
   只规划代码架构、不生成整套规范时用 `pmcoder-build-appframework`。
 license: MIT
 metadata:
@@ -10,11 +10,13 @@ metadata:
   version: "1.0"
 ---
 
-从已有代码库逆向生成 `openspec/specs/` 下的完整规范文档体系，包括：架构文档初始化、功能模块识别与文档生成、功能索引生成、初始化变更日志。
+先确认用户要维护的长期资产。沿用现有文档位置，根据实际入口、调用方、源码和测试补齐缺失内容。框架按能力与扩展契约、CLI 按命令和配置、库按公开 API、Agent 按行为和评估组织。核对示例与实际运行结果，列出位置和未决项后结束。
+
+以下步骤仅用于采用业务功能模块规范的项目，按授权范围选取。
 
 这是一次**由 agent 驱动**的操作——你将扫描代码库，推导架构和功能域，直接生成规范文档。
 
-**适用场景**：项目已有代码，但 `openspec/specs/` 目录为空或不存在，需要从零建立规范文档体系。
+**适用场景**：项目已有代码，工作区的 `$ROOT/specs/` 目录为空或不存在。`$ROOT` 取[本地跟踪](../pmcoder-write-plans/SKILL.md#本地跟踪)的 root 或已确认资料目录，需要从零建立规范文档体系。
 
 **输入**：在 `/pmcoder-init-codebase` 之后可选指定目标代码库路径（默认为当前工作目录）。
 
@@ -29,23 +31,16 @@ metadata:
 
 ### Step 1: 前置检查
 
-检查 `openspec/specs/` 目录状态：
+检查 `$ROOT/specs/` 目录状态：
 
-- 若 `openspec/specs/architecture/project/project-arch-spec.md` 或 `system-arch-spec.md` **已存在**，使用 **AskUserQuestion 工具**询问用户：
+- 若 `$ROOT/specs/architecture/project/project-arch-spec.md` 或 `system-arch-spec.md` **已存在**，使用 **AskUserQuestion 工具**询问用户：
   - 是否覆盖已有架构文档（会丢失现有内容）
   - 还是跳过架构文档生成，仅补充功能模块文档
-- 若 `openspec/specs/features/` 下已有功能模块目录，同样询问是否追加还是覆盖
+- 若 `$ROOT/specs/features/` 下已有功能模块目录，同样询问是否追加还是覆盖
 
-### Step 2: 加载归档模板配置
+### Step 2: 加载业务模板
 
-运行以下命令获取项目使用的 schema 及其模板路径：
-
-```bash
-cat openspec/config.yaml  # 读取 schema 字段
-openspec schema which "<schema-name>" --json  # 获取 schema 目录
-```
-
-运行 `openspec schema validate "<schema-name>" --json`，校验失败时报告 `issues` 并停止。从 `schema which` 返回的 `path` 下读取 `schema.yaml`，提取 `archive.outputs` 中声明的 `template`。模板路径相对于该目录的 `templates/` 解析，例如 `archive/requirement.md` → `<schemaDir>/templates/archive/requirement.md`。
+从已安装的 [pmcoder-archive-change](../pmcoder-archive-change/SKILL.md) 技能目录读取 `templates/archive/` 中对应的共享模板。
 
 将解析出的模板路径映射存入变量，后续步骤按此映射读取模板：
 - `TEMPLATE_REQUIREMENT` → requirement.md 模板绝对路径
@@ -57,7 +52,7 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 - `TEMPLATE_CHANGELOG_ENTRY` → changelog-entry.md 模板绝对路径
 - `TEMPLATE_CHANGELOG_INDEX` → changelog-index.md 模板绝对路径
 
-若 `openspec/config.yaml` 不存在或未声明 schema，使用默认值 `pmcoder-spec-driven`。若 schema 目录不存在或 `schema.yaml` 中无 `archive.outputs`，报错并停止。
+所需模板缺失时报告路径并停止。
 
 ### Step 3: 扫描代码库
 
@@ -143,7 +138,7 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 
 按实现单元 ID 中的 Domain 部分分组为功能模块：
 - **模块目录命名**：使用语义化的 kebab-case 多词命名，描述该模块的业务职责，如 `project-management`、`video-export`，不使用单个单词或机械拼接前缀
-- 优先匹配已有功能模块目录：若 `openspec/specs/features/` 下已存在语义匹配的目录，直接复用
+- 优先匹配已有功能模块目录：若 `$ROOT/specs/features/` 下已存在语义匹配的目录，直接复用
 - 仅当无匹配时，才创建新目录
 
 **5c. 与用户确认 Domain 分组**
@@ -157,7 +152,7 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 
 **6a. 生成项目架构文档**
 
-- 路径：`openspec/specs/architecture/project/project-arch-spec.md`
+- 路径：`$ROOT/specs/architecture/project/project-arch-spec.md`
 - 参考现有项目的文档结构（如存在），或按以下章节生成：
   - `## 1. 技术栈`（表格：层级、技术、版本约束）
   - `## 2. 目录结构`（代码块展示，含各目录职责注释）
@@ -167,7 +162,7 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 
 **6b. 生成系统架构文档**
 
-- 路径：`openspec/specs/architecture/system/system-arch-spec.md`
+- 路径：`$ROOT/specs/architecture/system/system-arch-spec.md`
 - 按以下章节生成：
   - `## 1. 系统概述`（形态、交付方式、运行环境）
   - `## 2. 进程/服务模型`（架构图 + 说明）
@@ -188,7 +183,7 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 
 ### Step 7: 生成功能模块文档
 
-对每个确认后的功能模块，在 `openspec/specs/features/{module}/` 下生成：
+对每个确认后的功能模块，在 `$ROOT/specs/features/{module}/` 下生成：
 
 **必须先读取模板**（使用 Step 2 解析出的模板路径变量）。模板注释中「取自变更目录 xxx」的来源说明，在逆向推导时改为从代码提取；模板中链接到归档变更的位置，按下方各文件的规则填写（如来源列填「代码逆向推导」）：
 
@@ -283,7 +278,7 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 
 ### Step 8: 更新功能索引
 
-- 创建或更新 `openspec/specs/features/feature-index.md`
+- 创建或更新 `$ROOT/specs/features/feature-index.md`
 - 必须先读取 `$TEMPLATE_FEATURE_INDEX` 模板
 - 按功能模块分组，每个模块一个 `## {module}` 章节
 - 每个模块章节包含：模块简介 + 功能实现单元索引表
@@ -291,7 +286,7 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 
   | 实现单元 ID | 类型 | 说明 | 来源变更 | 状态 | 链接 |
   |-------------|------|------|----------|------|------|
-  | `{{unit-id}}` | view/service | {{one-line}} | `init-from-codebase` | active | [requirement.md#{{unit-id}}](./{{module}}/requirement.md#{{unit-id}}) |
+  | `{{unit-id}}` | view/service | {{one-line}} | `init-from-codebase` | active | `[requirement.md#{{unit-id}}](./{{module}}/requirement.md#{{unit-id}})` |
 
 - **链接规则**：链接指向 `requirement.md` 中对应的 `## {unit-id}` 锚点
 - **去重逻辑**：如果重复运行，已存在的实现单元行更新说明，不重复追加
@@ -300,13 +295,13 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 ### Step 9: 生成初始化变更日志
 
 **9a. 创建变更记录文件**
-- 路径：`openspec/specs/changelog/PR-change/yyyy-mm-dd-init-from-codebase.md`
+- 路径：`$ROOT/specs/changelog/PR-change/yyyy-mm-dd-init-from-codebase.md`
 - 必须先读取 `$TEMPLATE_CHANGELOG_ENTRY` 模板
 - 变更记录不仅列出文件清单，还要说明每个文件的具体变动内容（如「新增 3 个功能实现单元」「推导了 5 个 IPC channel」「识别了 4 个数据实体」）
 - 来源标注为「代码逆向推导」
 
 **9b. 更新变更索引**
-- 创建或更新 `openspec/specs/changelog/PR-change-index.md`
+- 创建或更新 `$ROOT/specs/changelog/PR-change-index.md`
 - 必须先读取 `$TEMPLATE_CHANGELOG_INDEX` 模板；模板中的 `{{target-name}}` 取 `yyyy-mm-dd-init-from-codebase`
 
 ### Step 10: 显示总结
@@ -314,7 +309,7 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 输出生成的文件清单和后续建议：
 
 ```
-## openspec/specs 初始化完成
+## 项目规范初始化完成
 
 已生成架构文档：
   - `specs/architecture/project/project-arch-spec.md`
@@ -335,7 +330,7 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 1. 检查并补充架构文档中标注「待确认」的内容
 2. 检查 ipc.md / api.md 中的接口类型推导是否准确
 3. 检查 data-model.md 中的实体字段和关系是否完整
-4. 新建 OpenSpec 变更，在变更中使用 pmcoder-write-implspec 为各功能实现单元生成完整的实现规范（view 单元同时生成交互原型），再用 pmcoder-archive-change 归档：归档时生成 units/ 下的主规范与原型，并按原型重写 ui-wireframe.md 中的 ASCII 草图
+4. 新建本地变更，在变更中使用 pmcoder-write-implspec 为各功能实现单元生成完整的实现规范（view 单元同时生成交互原型），再用 pmcoder-archive-change 归档：归档时生成 units/ 下的主规范与原型，并按原型重写 ui-wireframe.md 中的 ASCII 草图
 5. 使用 pmcoder-write-api 补充/完善接口规约
 6. 使用 pmcoder-write-datamodel 补充/完善数据模型文档
 ```
@@ -355,5 +350,5 @@ openspec schema which "<schema-name>" --json  # 获取 schema 目录
 - 若代码库根目录不存在任何配置文件（package.json、Cargo.toml 等），提示用户确认目标路径是否正确
 - Domain 分组不明确时，必须使用 AskUserQuestion 询问用户
 - 架构推导结果与用户确认有重大偏差时，重新推导后再生成文档
-- 目录不存在时自动创建（`openspec/specs/architecture/`、`openspec/specs/features/`、`openspec/specs/changelog/PR-change/`）
+- 目录不存在时自动创建（`$ROOT/specs/architecture/`、`$ROOT/specs/features/`、`$ROOT/specs/changelog/PR-change/`）
 - 功能实现单元命名遵循 `{domain}-{dev-type}-{feature}` 规范，详见 `pmcoder-write-prd/references/capability-guide.md`

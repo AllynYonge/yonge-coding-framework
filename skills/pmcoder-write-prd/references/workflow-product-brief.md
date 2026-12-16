@@ -65,7 +65,7 @@
 | 优先级 | 条件              | 路径                                                                                                                              |
 | :---: | :--------------- | :------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | 用户显式指定路径        | 使用指定路径                                                                                                                          |
-| 2   | 集成 OpenSpec 工作流 | `openspec/changes/{PR-name}/product-brief.md`（Never 写入 `proposal.md`：`pmcoder-archive-change` 按第五章解析该文件） |
+| 2   | 跟踪中的变更 | 当前变更目录的 `product-brief.md`（Never 写入 `proposal.md`：`pmcoder-archive-change` 按第五章解析该文件） |
 | 3   | 默认              | `docs/{PR-name}-product-brief.md`                                                                                               |
 
 

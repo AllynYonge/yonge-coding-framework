@@ -1,6 +1,6 @@
 # 沉淀知识
 
-将已验证的工程知识与业务知识整理为结构化知识文档，存入 `openspec/specs/knowledge/`。
+将已验证的工程知识与业务知识整理为结构化知识文档，存入 `$ROOT/specs/knowledge/`。
 
 <critical-rules>
 
@@ -16,7 +16,7 @@
 收到沉淀请求时先判断两点，两点都满足才写入：
 
 - **复用价值**：下次在本项目做同类工作时，缺了这条是否要重新查证或重新踩坑
-- **无法直接读出**：内容无法从代码或功能规范（`openspec/specs/features/`）中直接读出
+- **无法直接读出**：内容无法从代码或功能规范（`$ROOT/specs/features/`）中直接读出
 
 篇幅长短、有无代码不作为条件，一两句话的业务规则同样收录。功能规范记录"系统该怎么做"，业务知识记录规范之外的业务背景、外部规则、决策原因与业务上踩过的坑。关于用户偏好或助手工作方式的内容归 memory 系统。
 
@@ -30,11 +30,11 @@
 
 **自动查重**（静默执行）：
 ```bash
-uv run <本技能目录>/scripts/search.py "{待沉淀知识的要点}" --path openspec/specs/knowledge --filter status=active
+uv run <本技能目录>/scripts/search.py "{待沉淀知识的要点}" --path "$ROOT/specs/knowledge" --filter status=active
 ```
 
 - 知识库目录不存在或为空：视为无重叠。
-- 没有找到 EXTEND.md、`directories` 为空，或知识库目录不在检索目录中（`stage: scope`）：按 [config/first-time-setup.md](config/first-time-setup.md) 补齐配置，确保 `openspec/specs/knowledge` 在检索目录内，再重新查重。
+- 没有找到 EXTEND.md、`directories` 为空，或知识库目录不在检索目录中（`stage: scope`）：按 [config/first-time-setup.md](config/first-time-setup.md) 补齐配置，确保 `$ROOT/specs/knowledge` 在检索目录内，再重新查重。
 - 其他报错与结果字段按 [search.md](search.md) 处理。
 
 **信息采集**（按内容性质决定深度）：
@@ -82,7 +82,7 @@ uv run <本技能目录>/scripts/search.py "{待沉淀知识的要点}" --path o
 
 | 操作 | 文件路径 | 附加动作 |
 |------|----------|----------|
-| **新建** | `openspec/specs/knowledge/YYYY-MM-DD-{slug}.md` | — |
+| **新建** | `$ROOT/specs/knowledge/YYYY-MM-DD-{slug}.md` | — |
 | **更新** | 原文件路径 | 追加 `updated: YYYY-MM-DD` |
 | **supersede** | 新建文件 | 旧文件加 `status: superseded` + `superseded-by: {新文件名}` |
 
@@ -93,7 +93,7 @@ uv run <本技能目录>/scripts/search.py "{待沉淀知识的要点}" --path o
 | MUST | Never |
 |------|-------|
 | 知识文档只增不删，过时内容用 supersede 处理 | 不直接删除或覆盖已有知识文档 |
-| 文件存放在 `openspec/specs/knowledge/` | 不放进 `openspec/specs/features/` 或 `openspec/changes/` |
+| 文件存放在 `$ROOT/specs/knowledge/` | 不放进 `$ROOT/specs/features/` 或 `$ROOT/changes/` |
 | 写入后在回复中告知文件路径与摘要 | 不静默写入 |
 | 操作范围限于知识文档 | 不触碰全局记忆文件或其他目录的规范文档 |
 

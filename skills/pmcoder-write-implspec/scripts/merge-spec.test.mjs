@@ -1,0 +1,132 @@
+// 验证增量合并只更新目标行，并能识别主规范冲突和缺失的修改对象。
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { mergeSpec, mergeUnit, staleDelta } from './merge-unit-spec.mjs';
+
+const base = '# 服务\n\n## 1. 状态\n\n| ID | 值 |\n|---|---|\n| A | 原文 |\n| B | 保留 |\n';
+const delta = '# 服务（增量）\n\n## 1. 状态\n\n| 变更 | ID | 值 |\n|---|---|---|\n| 修改 | A | 当前 |\n';
+
+test('更新指定行，保留同表其他约束', () => {
+  const result = mergeSpec(base, delta);
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+  assert.match(result.md, /当前/);
+  assert.match(result.md, /保留/);
+  assert.doesNotMatch(result.md, /原文/);
+});
+
+test('主规范中同一行被另一变更修改后须重新核对', () => {
+  const doc = (md) => ({ md, html: null });
+  assert.deepEqual(staleDelta(doc(base), doc(base.replace('保留', '其他')), doc(delta)), []);
+  const conflicts = staleDelta(doc(base), doc(base.replace('原文', '冲突')), doc(delta));
+  assert.deepEqual(conflicts.map((c) => c.code), ['DELTA_STALE']);
+});
+
+test('找不到修改对象时禁止把修改当成新增', () => {
+  const result = mergeSpec(base, delta.replace(' A ', ' C '));
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.length);
+});
+
+test('归档中断后重跑：已合并的单元直接跳过并返回当时的 staleDeltas，改动过的主规范不被覆盖', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'merge-progress-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const put = (rel, text) => (mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }), writeFileSync(path.join(root, rel), text), path.join(root, rel));
+  const added = delta.replace('| 修改 | A | 当前 |', '| 修改 | A | 当前 |\n| 新增 | C | 新行 |');
+  const out = put('openspec/specs/features/m/units/u/spec.md', base);
+  const unitDir = path.dirname(put('openspec/changes/archive/2026-01-01-demo/specs/u/spec.md', added));
+  const second = path.dirname(put('openspec/changes/archive/2026-01-01-demo/specs/v/spec.md', base));
+  put('openspec/changes/other/specs/u/spec.md', delta.replace('当前', '另一变更'));
+  const progress = path.join(root, 'openspec/changes/archive/2026-01-01-demo/archive-progress.json');
+
+  const first = await mergeUnit({ unitDir, outPath: out });
+  assert.equal(first.ok, true, JSON.stringify(first.errors));
+  assert.equal(first.written, true);
+  assert.deepEqual(first.staleDeltas.map((d) => d.change), ['other'], '另一变更改的是同一行，已过时');
+  assert.ok(existsSync(progress));
+  assert.equal(mergeSpec(readFileSync(out, 'utf8'), added).ok, false, '不记进度时重跑会报「新增的行已存在」');
+
+  const again = await mergeUnit({ unitDir, outPath: out });
+  assert.equal(again.ok, true, JSON.stringify(again.errors));
+  assert.equal(again.skipped, true);
+  assert.deepEqual(again.staleDeltas, first.staleDeltas);
+  const wrong = await mergeUnit({ unitDir, outPath: path.join(root, 'wrong/spec.md') });
+  assert.equal(wrong.errors[0].code, 'ARCHIVE_PROGRESS_CONFLICT');
+  const remaining = await mergeUnit({ unitDir: second, outPath: path.join(root, 'openspec/specs/features/m/units/v/spec.md') });
+  assert.equal(remaining.written, true);
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(progress, 'utf8')).units), ['u', 'v']);
+
+  writeFileSync(out, readFileSync(out, 'utf8') + '\n手工改动\n');
+  const touched = await mergeUnit({ unitDir, outPath: out });
+  assert.equal(touched.ok, false);
+  assert.equal(touched.errors[0].code, 'ARCHIVE_PROGRESS_CONFLICT');
+  assert.match(readFileSync(out, 'utf8'), /手工改动/);
+});
+
+test('单单元重跑不重复新增，输入或目标变化时停止并保留原文', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'merge-one-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const archive = path.join(root, 'openspec/changes/archive/2026-01-01-demo');
+  const unitDir = path.join(archive, 'specs/u');
+  const outPath = path.join(root, 'openspec/specs/features/m/units/u/spec.md');
+  const spec = path.join(unitDir, 'spec.md');
+  const progress = path.join(archive, 'archive-progress.json');
+  mkdirSync(unitDir, { recursive: true });
+  mkdirSync(path.dirname(outPath), { recursive: true });
+  const added = delta.replace('修改 | A', '新增 | C');
+  writeFileSync(spec, added);
+  writeFileSync(outPath, base);
+  assert.equal((await mergeUnit({ unitDir })).ok, true);
+  assert.equal(existsSync(progress), false, '只读预检不记进度');
+  assert.equal((await mergeUnit({ unitDir, outPath })).written, true);
+  const merged = readFileSync(outPath, 'utf8');
+  assert.equal(mergeSpec(merged, added).errors[0].code, 'DELTA_ROW_EXISTS');
+  assert.equal((await mergeUnit({ unitDir, outPath })).skipped, true);
+  writeFileSync(spec, delta);
+  assert.equal((await mergeUnit({ unitDir, outPath })).errors[0].code, 'ARCHIVE_PROGRESS_CONFLICT');
+  assert.equal(readFileSync(outPath, 'utf8'), merged);
+});
+
+test('规范已写入、原型待写时只补齐剩余文件，目标被改动时不覆盖', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'merge-resume-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const archive = path.join(root, 'openspec/changes/archive/2026-01-01-demo');
+  const unitDir = path.join(archive, 'specs/u');
+  const outPath = path.join(root, 'u/spec.md');
+  const protoOutPath = path.join(root, 'u/u.html');
+  const progress = path.join(archive, 'archive-progress.json');
+  const opts = { unitDir, outPath, protoOutPath };
+  const html = '<main id="scenes">已合并</main>';
+  mkdirSync(unitDir, { recursive: true });
+  writeFileSync(path.join(unitDir, 'spec.md'), base);
+  writeFileSync(path.join(unitDir, 'prototype.html'), html);
+  assert.equal((await mergeUnit(opts)).written, true);
+  const state = JSON.parse(readFileSync(progress, 'utf8'));
+  const after = createHash('sha256').update(html).digest('hex');
+  state.units.u.pending = { spec: { before: null, after: state.units.u.output }, proto: { before: null, after } };
+  writeFileSync(progress, JSON.stringify(state));
+  writeFileSync(protoOutPath + '.pmcoder-' + after, html);
+  writeFileSync(protoOutPath, '用户修改');
+  assert.equal((await mergeUnit(opts)).errors[0].code, 'ARCHIVE_PROGRESS_CONFLICT');
+  assert.equal(readFileSync(protoOutPath, 'utf8'), '用户修改');
+  rmSync(protoOutPath);
+  assert.equal((await mergeUnit(opts)).written, true);
+  assert.equal(readFileSync(protoOutPath, 'utf8'), html);
+  assert.equal((await mergeUnit(opts)).skipped, true);
+  assert.equal(JSON.parse(readFileSync(progress, 'utf8')).units.u.pending, undefined);
+});
+
+test('活跃变更合并不记归档进度', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'merge-progress-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const unitDir = path.join(root, 'openspec/changes/demo/specs/u');
+  mkdirSync(unitDir, { recursive: true });
+  writeFileSync(path.join(unitDir, 'spec.md'), base);
+  const r = await mergeUnit({ unitDir, outPath: path.join(root, 'out/spec.md') });
+  assert.equal(r.ok, true);
+  assert.equal(existsSync(path.join(root, 'openspec/changes/demo/archive-progress.json')), false);
+});

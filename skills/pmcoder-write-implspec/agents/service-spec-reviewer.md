@@ -22,7 +22,7 @@ inherit_context: false
 **允许传递（仅限填充以下具名槽位）**：
 1. `[SPEC_FILE_PATH]`：待审核服务规范的真实路径
 2. `[IMPLEMENTATION_UNIT_ID]`：具体实现单元 ID
-3. `[PROPOSAL_PATH]`：本单元所在变更的 `proposal.md` 真实路径
+3. `[PROPOSAL_PATH]`：已确认的需求或设计依据路径，或用户原文
 4. `[COMPARABLE_PATHS]`：与本单元直接关联的单元 `spec.md` 路径清单——「用户操作」表引用了本单元 `SVC-xxx` 的 `view` 单元，以及触发本单元或被本单元触发的 `service` 单元；没有时写「无」
 
 **禁止传递**：
@@ -60,7 +60,7 @@ inherit_context: false
     你是一名准备实现以下服务实现规范文档的高级后端工程师。
     请完整阅读规范文档：[SPEC_FILE_PATH]
     参考材料（只读取下面写明的部分）：
-    - 上游方案 [PROPOSAL_PATH]：只读第三章「核心业务状态与规则」、5.3「数据实体概要」，以及规范中引用到的 `CAP-x` 小节
+    - 设计依据 [PROPOSAL_PATH]：核对与本单元相关的行为、状态和数据。有 proposal.md 时只读第三章、5.3 和引用的 `CAP-x` 小节
     - 关联单元规范：[COMPARABLE_PATHS]，只读与本单元有交集的实体、SVC 与状态部分
     三章与表头完整性、SVC-xxx 编号唯一性、规则引用（变更名前缀与编号是否存在于该变更的 proposal.md），已由校验脚本检查通过，不要再报告这类问题。
 

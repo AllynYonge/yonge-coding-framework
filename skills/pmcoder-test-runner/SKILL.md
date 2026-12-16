@@ -21,7 +21,7 @@ description: |
 
 ### 路径约定
 
-项目架构文档：`openspec/specs/architecture/project/project-arch-spec.md`。
+优先读取项目已有的测试说明和运行入口。仅运行测试时直接执行项目命令，核对实际运行范围与结果；补测和修复时按下方步骤执行。
 
 ## 工作流程
 
@@ -43,9 +43,7 @@ description: |
 
 #### 1.2 探测项目技术栈
 
-> **持久化**：技术栈信息存档于 `项目架构文档`。
-> - 若文件已存在 → 先阅读，按需更新
-> - 若文件不存在 → 完成探测后创建
+仅在维护范围内的测试约定发生变化时，更新已有项目说明。
 
 | 检测项 | 检测方式 |
 | :--- | :--- |
@@ -55,7 +53,7 @@ description: |
 | 已有测试目录 | `__tests__/`, `tests/`, `*_test.go`, `*.test.ts` 等 |
 | 已有测试模式 | 分析现有测试文件的 import 风格、断言库、目录组织 |
 
-**输出：技术栈确认表**（确认后同步写入 `项目架构文档`）
+**需要记录约定时使用的技术栈确认表**
 
 ```markdown
 ## N. 测试技术栈
@@ -86,7 +84,7 @@ description: |
 
 编写规则与最佳实践参见：[references/test-best-practices.md](references/test-best-practices.md)。
 
-涉及以下高级场景时，额外参见 [references/advanced-mock-patterns.md](references/advanced-mock-patterns.md)：
+涉及以下场景时，按现有测试框架约定隔离副作用并验证清理结果：
 - 子进程 Mock（yt-dlp、ffmpeg 等外部命令）
 - SSE（Server-Sent Events）测试
 - 文件系统断言（临时目录、权限、清理验证）
@@ -118,15 +116,15 @@ description: |
 
 #### PMCoder 变更的执行证据
 
-在 PMCoder 变更流程中，测试代码已随 `tasks.md` 在实施阶段编写；本技能负责在全量测试失败、用例漏覆盖或独立补测场景下执行定向修复与证据采集。存在 `testcase.md` 时使用 Node.js 24，公共依赖未安装时运行 `npm ci --prefix "$SCHEMA_DIR/scripts"`。
+在 PMCoder 变更流程中，测试代码已随 `tasks.md` 在实施阶段编写；本技能负责在全量测试失败、用例漏覆盖或独立补测场景下执行定向修复与验证：
 
-1. **自动推导测试清单**：`run-tests.mjs` 与 `evidence.mjs` 默认从 `tasks.md` 的 `文件：`、测试文件中的 `TC-*` 标识与 `package.json` / `pyproject.toml` 自动推导 `sources`、`expected` 与 `framework`，无需手工编写 `test-plan.json`。仅在记录未决预期冲突（`conflicts` 数组）或需要自定义映射时创建 `test-plan.json`；发现冲突且已有测试结果时立即执行第 3 步 `verify` 撤销旧结果，解决冲突后清空并重测。
-2. **采集运行证据**：运行 `node "$SCHEMA_DIR/scripts/pmcoder.mjs" test --change "<name>" -- <测试命令及参数>`（等价于 `node "$SKILL_DIR/scripts/run-tests.mjs" "$SCHEMA_DIR" "<changeRoot>" "<项目根目录>" - <测试命令及参数>`）。`framework` 为 `node` 时读取 [Node 原生测试说明](references/node-test.md)；其余已支持框架将 JSON 报告写入 `PMCODER_REPORT`（pytest 使用 pytest-json-report）。脚本自动在 `.pmcoder/runs/` 生成本轮唯一原始报告，并将版本、原始报告摘要、退出码和用例结果写入 `.pmcoder/state.json`。
-3. **验证与报告**：运行 `node "$SCHEMA_DIR/scripts/pmcoder.mjs" verify --change "<name>"`。需要人工可读汇总或存在修复轮次时，将同一 `version` 写入 `test-report.md`。结果非零时列出过期、失败、漏跑和跳过项，按既有迭代规则修复。
+1. **核对测试覆盖范围**：对照 `testcase.md`（如有 `TC-*` 用例编号）与 `tasks.md` 中的测试/验证项检查覆盖情况；发现测试预期与需求矛盾或缺少依据时，按下方「失败原因分类与处理策略」中的 C 类（预期冲突）暂停相关项并报告。
+2. **执行原生测试命令**：直接运行项目既有的原生测试命令（如 `npm test`、`vitest`、`pytest`、`go test` 等），核对实际运行输出、退出码以及每条 `TC-*` 用例是否真实通过（禁止存在失败、跳过或漏跑项却报告全部通过）。
+3. **验证与报告**：确认无预期冲突、失败或漏覆盖后汇总结果；需要跨会话跟踪时，将命令、结论与未决项记录到当前计划。
 
 #### 测试结果输出格式
 
-全部测试迭代完成后，输出汇总报告（当处于 OpenSpec 变更工作流中时，将报告持久化写入 `openspec/changes/{PR-name}/test-report.md`）：
+全部测试迭代完成后汇总结果。用户要求独立报告时写入指定位置或当前变更的 `test-report.md`：
 
 ```markdown
 # 测试执行报告
@@ -156,7 +154,7 @@ description: |
 | **B. 被测代码有 bug** | 测试逻辑正确但实际行为与预期不符 | 遵循最小变更原则修复被测代码，并记录修改 |
 | **C. 预期冲突** | 需求与规约矛盾，或缺少判断正确行为的依据 | 暂停相关项，交回负责技能核实。涉及业务取舍时请用户裁决。继续不受影响的测试 |
 | **D. 环境问题** | 依赖缺失、配置错误、端口冲突等 | 尝试自动修复，无法解决则暂停报告 |
-| **E. 高级 Mock 缺失** | 子进程/SSE/文件系统等高级场景的 mock 未配置或不完整 | 参照 advanced-mock-patterns.md 补充 mock，重新运行 |
+| **E. 高级 Mock 缺失** | 子进程/SSE/文件系统等高级场景的 mock 未配置或不完整 | 依据项目现有约定补齐测试环境并重新运行 |
 
 #### 修复优先级
 

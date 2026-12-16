@@ -4,7 +4,7 @@
 
 ## spec.md 填写规则
 
-`spec.md` 的模板骨架见 `$SCHEMA_DIR/templates/impl.md` 的 service 块（`$SCHEMA_DIR` 见 SKILL.md 步骤 1.1），填写方式见 SKILL.md「模板使用规则」。
+`spec.md` 的模板骨架见 本技能 `templates/impl.md` 的 service 块，填写方式见 SKILL.md「模板使用规则」。
 
 - **标题与编号固定**：一级标题固定为 `# {服务名称} 服务实现规范({unit-id})`，其下固定三章，章节编号和标题不可改动。`check-service-format.mjs` 与 `merge-unit-spec.mjs` 按章节编号（`1`、`2`、`3`）和 `SVC-xxx` 定位内容。
 - **业务逻辑小节（`SVC-xxx`）**：每个业务逻辑独立一个小节（`### 3.1`、`### 3.2`…），标题末尾固定带 `(ID: SVC-xxx)`，编号按出现顺序从 `SVC-001` 递增，文档内不可重复。

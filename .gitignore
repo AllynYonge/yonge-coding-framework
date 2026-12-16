@@ -8,4 +8,3 @@ poc/**/.env
 poc/**/.running.json
 poc/**/.*.state.json
 poc/**/trial.files/
-openspec/changes/**/.pmcoder/runs/

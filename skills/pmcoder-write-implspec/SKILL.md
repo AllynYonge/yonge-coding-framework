@@ -9,15 +9,15 @@ description: |
 
 以下 7 条约束作用于本技能的全部执行环节；各步骤只引用编号。
 
-1. **一个实现单元 = 一份规范文档**：不同实现单元不得合并到同一文件。只处理分配给本节点的单元。下文涉及原型的步骤和验收仅在 `files` 包含 `prototype.html` 时执行。只改行为的已有页面保留独立规范审核，告知审核者本轮只审规范。发现影响画面时交回导航更新范围
+1. **一个实现单元 = 一份规范文档**：不同实现单元不得合并到同一文件。只处理本次明确要求设计的页面或服务单元。原型步骤仅在用户目标需要验证页面效果时执行。只改行为的已有页面保留独立规范审核，告知审核者本轮只审规范。发现新增画面影响时核实是否需要扩大范围
 2. **严守职责边界**：只描述业务逻辑、界面状态与对外能力概要。接口端点与报文交由 `pmcoder-write-api` 设计，数据库物理表结构与索引交由 `pmcoder-write-datamodel` 设计
 3. **信息不足时必须追问**：宁可多问一句，也不凭猜测填充规范
 4. **规则不重复抄写**：业务规则、状态流转和范围边界，凡是 `proposal.md` 里已经写过的，`spec.md` 只写它的编号，不再抄一遍原文，也不自己另起 `BR-xx` 编号。同一条规则写在两处，以后改了一处、漏了另一处，两边就会互相矛盾
-   - 编号的写法：`变更名:CAP-x/BR-xx`。变更名就是这次变更在 `openspec/changes/` 下的文件夹名，细则见 `references/delta.md`「5. 规则引用」节
+   - 编号的写法：`变更名:CAP-x/BR-xx`。变更名就是这次变更在 `$ROOT/changes/` 下的文件夹名，细则见 `references/delta.md`「5. 规则引用」节
    - 页面单元同理：页面逻辑只写在 `spec.md`，`prototype.html` 只负责画界面
-5. **跨单元命名严格一致**：共享实体名、字段英文名、状态枚举英文标识，必须与 `proposal.md`（第三章「核心业务状态与规则」、5.3「数据实体概要」）及同批其他单元逐字一致
+5. **跨单元命名严格一致**：共享实体、字段和状态枚举沿用实际契约。有 proposal.md 时对照第三章与 5.3，否则以已确认的设计或代码定义为基准，规范中注明依据。
 6. **原型画面高保真**：`prototype.html` 的画面必须与生产环境设计质量一致，样式必须只引用视觉依据提供的类名（详见 `references/view-spec-guide.md`「视觉依据规范」节）
-7. **已上线单元只写增量**：主规范 `openspec/specs/features/{module}/units/{unit-id}/spec.md` 已存在时，该单元的 `spec.md` 必须只写相对它的差异（详见 `references/delta.md`）。
+7. **已上线单元只写增量**：主规范 `$ROOT/specs/features/{module}/units/{unit-id}/spec.md` 已存在时，该单元的 `spec.md` 必须只写相对它的差异（详见 `references/delta.md`）。
 
 ---
 
@@ -27,11 +27,13 @@ description: |
 
 ### 1.1 探测与按需读取
 
-复用本轮已核实的节点、工件指令和 `$SCHEMA_DIR`。目录未知或配置变化时，从 `openspec status --change <变更名> --json` 取 schemaName，无变更时读项目配置。用 `openspec schema which "<schemaName>" --json` 的 path 定位模板与脚本。
+输入可以是目标、代码、现有规范或需求文档。无需固定工作流工件。以用户确认的页面或服务行为确定单元边界；有 proposal.md 时沿用其规则与命名。专业规范采用本技能模板。`$SKILL_DIR` 取本技能 SKILL.md 所在目录的绝对路径。
+
+`$ROOT` 取[本地跟踪](../pmcoder-write-plans/SKILL.md#本地跟踪)的 root。独立规范引用单份需求时，将 `PMCODER_PROPOSAL` 设为需求文件的绝对路径，校验、合并与原型构建沿用该设置。编号前缀取文件名去掉 `-proposal.md` 或 `.md` 后的名称。
 
 核对目标单元已有主规范和关联契约。以下输入只补读缺失或变化的部分，调用 `project-context` 时传入：
 
-- 任务：新建或修改 `proposal.md` 中实现单元的技术实现规范
+- 任务：新建或修改已确认单元的技术实现规范
 - 范围：变更名、实现单元 ID、涉及的功能模块
 - 来源：
   - `change`：当前变更的 `proposal.md`、同批已产出的关联单元 `spec.md`、当前变更的 `data-model.md`
@@ -49,13 +51,13 @@ description: |
 | 页面视觉与共用组件（`view` 单元） | `proposal.md` 5.5.3「设计稿对照」关联的 `.pen` 画板（通过 `pencil` MCP 读取节点树并导出截图查看）、`design-styles/manifest.json` 及激活风格 `usage` 字段指向的入口文件（或项目全局样式与组件目录）、相关模块的 `ui-wireframe.md` |
 
 
-**参考文件**（按类型与状态加载）。每种单元类型（`{type}` 取 `proposal.md` 5.1 中该单元的 DevType）由一份类型指南与一个审核子代理承载：
+**参考文件**（按类型与状态加载）。每种单元类型（`{type}` 取单元的实际类型，已有 proposal.md 时沿用其 5.1）由一份类型指南与一个审核子代理承载：
 
 
 | 参考文件                                        | 加载时机与职责                                                                                   |
 | :------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| `$SCHEMA_DIR/templates/impl.md`             | 新建单元时必读：`spec.md` 骨架，含 view、service 两个互斥块，填写方式见「产出文档规则」的「模板使用规则」                          |
-| `$SCHEMA_DIR/scripts/viewer/prototype.html` | 新建 `view` 单元的原型时读取：原型骨架，复制为 `prototype.html`                                              |
+| `templates/impl.md`             | 新建单元时必读：`spec.md` 骨架，含 view、service 两个互斥块，填写方式见「产出文档规则」的「模板使用规则」                          |
+| `$SKILL_DIR/scripts/viewer/prototype.html` | 新建 `view` 单元的原型时读取：原型骨架，复制为 `prototype.html`                                              |
 | `references/{type}-spec-guide.md`           | 设计、修改或规范化该类型单元时必读。各类型指南使用同一套章节：「spec.md 填写规则」「增量规范映射」「构建与检查」「设计步骤」「自检清单」「完整示例」，另加该类型特有的章节 |
 | `agents/{type}-spec-reviewer.md`            | 步骤 4 派发该类型单元的审核子代理；`view` 单元的 `view-spec-reviewer.md` 同时审核规范与原型                           |
 | `references/delta.md`                       | 实现单元已有主规范（核心约束 7）时必读（含章节标记、表格逐行合并、规则引用与增量原型）                                              |
@@ -69,7 +71,7 @@ description: |
 
 | 任务类型 | 说明                                          | 必需输入                                               |
 | :---- | :------------------------------------------- | :-------------------------------------------------- |
-| 新建   | 基于 `proposal.md` 生成规范文档                     | `proposal.md`                                      |
+| 新建   | 描述已确认的页面或服务行为 | 目标与约束、相关代码或需求说明 |
 | 修改   | 调整现有规范文档                                    | 现有规范文档 + 修改要求                                      |
 | 规范化  | 把"非标准格式的内容"转换为统一格式的单元规范；修改任务中遇到旧格式规范时也转入本任务 | 单元清单 + 变更目录（见 `references/normalize.md`「1. 必要参数」节） |
 | 同步   | `proposal.md` 修订后，找出已产出规范中失效的内容，确认后转入新建或修改任务 | 变更目录（见 `references/sync-from-proposal.md`「1. 输入」节） |
@@ -80,11 +82,11 @@ description: |
 执行一次准备脚本目录与依赖：
 
 ```bash
-SCRIPTS=$SCHEMA_DIR/scripts
+SCRIPTS="$SKILL_DIR/scripts"
 [ -d "$SCRIPTS/node_modules" ] || npm ci --prefix "$SCRIPTS"
 ```
 
-各参考文件中的 `$SCRIPTS` 均指此目录。`$SKILL_DIR` 取本技能 SKILL.md 所在目录的绝对路径。
+各参考文件中的 `$SCRIPTS` 均指此目录。
 
 仅在原型复用生产组件时读取[静态渲染说明](references/production.md)。
 
@@ -103,7 +105,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 | :------- | :------------------------------------------------------- | :--------------------------------------- |
 | 单元类型    | `{type}`                                                | 读取 `references/{type}-spec-guide.md`    |
 | 任务类型    | 新建 / 修改                                                 | 进入类型指南「设计步骤」的对应分支                       |
-| 是否已有主规范 | 步骤 1.1 探测到 `openspec/specs/features/*/units/{unit-id}/` | 叠加增量写法（见 2.4）：设计步骤中的「写 `spec.md`」一律指写增量 |
+| 是否已有主规范 | 步骤 1.1 探测到 `$ROOT/specs/features/*/units/{unit-id}/` | 叠加增量写法（见 2.4）：设计步骤中的「写 `spec.md`」一律指写增量 |
 
 
 规范化任务只处理归档技能交接的单元。已有主规范时仅写本次差异，保留未受影响的画面。按 `references/normalize.md` 执行，格式检查通过后按其「7. 返回结果」交接，跳过步骤 2.2～6。
@@ -112,7 +114,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 ### 2.2 共享契约锁定
 
-进入具体单元编写前，从 `proposal.md` 第三章「核心业务状态与规则」提取共享状态英文标识，从 5.3「数据实体概要」提取核心实体与字段英文标识（`proposal.md` 未写出英文标识时，动笔前先统一确定一套标准英文名），作为同批全部单元的唯一命名基准。
+进入具体单元编写前，从实际接口、代码类型和已确认的设计中统一实体、字段和状态标识。有 proposal.md 时对照其第三章与 5.3。来源冲突时说明差异并先确定有效依据，未命名的概念先确定名称。
 
 ### 2.3 问题澄清
 
@@ -151,7 +153,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 ### 3.3 跨文档一致性
 
-全部目标单元完成 3.2 后，先运行 `node "$SCRIPTS/impact.mjs" "<changeRoot>"`。修正 errors，逐项核实 unknown。同一 SVC 编号出现于多个服务时，后端能力写作 `服务单元ID:SVC-001`。下列语义检查完成后再派发审核。
+全部目标单元完成 3.2 后，执行以下跨文档语义一致性检查后再派发审核。同一 `SVC` 编号出现于多个服务时，后端能力写作 `服务单元ID:SVC-001`。
 
 - **字段与枚举逐字对齐**：本单元使用的字段名与状态枚举英文标识，与 `proposal.md` 5.3、同批其他单元逐字一致（判定标准见核心约束 5）
 - **上游规则引用对齐**：引用的 `变更名:CAP-x/BR-xx` 带有前缀、在该变更的 `proposal.md` 中真实存在，且未在本单元 `spec.md` 中重复抄写规则正文（判定标准见核心约束 4）
@@ -173,21 +175,21 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 ## 步骤 4：委派子代理审核 `[委派子代理]`
 
-单元通过格式检查（`view` 单元通过 `build-view-prototype.mjs` 与 `check-view-layout.mjs`，均返回 `ok: true`，构建输出含 `lines`、`annoIndex`、`hashes` 三个字段）后**立即**派发该单元的审核，不等待同批其他单元完成。宿主不支持后台派发时，退回为全部单元通过格式检查后并行派发。步骤 3.3 的跨文档检查仍在全部单元完成后执行，查出的问题并入步骤 5 修订。
+单元通过格式检查（交付原型时还需通过 `build-view-prototype.mjs` 与 `check-view-layout.mjs`，均返回 `ok: true`，构建输出含 `lines`、`annoIndex`、`hashes` 三个字段）后**立即**派发该单元的审核，不等待同批其他单元完成。宿主不支持后台派发时，退回为全部单元通过格式检查后并行派发。步骤 3.3 的跨文档检查仍在全部单元完成后执行，查出的问题并入步骤 5 修订。
 
 - **子代理文件**：`agents/{type}-spec-reviewer.md`（`{type}` 取该单元的 DevType）
-- **触发条件**：该实现单元通过格式检查；`view` 单元另需 `check-view-layout.mjs` 返回 `ok: true`，布局不成立时先在步骤 5 修好再派发，不把布局问题交给子代理去发现
+- **触发条件**：该实现单元通过格式检查；交付原型时另需 `check-view-layout.mjs` 返回 `ok: true`，布局不成立时先在步骤 5 修好再派发，不把布局问题交给子代理去发现
 - **并发与权限**：一个单元一个子代理，各单元并行；子代理只读文件，`view` 单元的审核子代理另允许渲染截图与 `pencil` MCP 只读导出
 - **传入槽位映射**：
   - `[SPEC_FILE_PATH]` ← 该单元 `spec.md` 真实路径
   - `[IMPLEMENTATION_UNIT_ID]` ← 具体实现单元 ID
-  - `[PROPOSAL_PATH]` ← 本变更 `proposal.md` 真实路径
+  - `[PROPOSAL_PATH]` ← 已确认的需求或设计依据路径，只有口头要求时附其原文。仅当存在 proposal.md 时按对应章节核实编号。
   - `[COMPARABLE_PATHS]` ← 与本单元直接关联的单元 `spec.md` 路径清单（`view` 单元：引用的 `SVC-xxx` 所在服务规范；`service` 单元：引用它的页面规范）
   - `[PROTOTYPE_PATH]` ← （仅 `view` 单元）该单元 `prototype.html` 真实路径
   - `[SCENE_LINES]` ← （仅 `view` 单元）构建输出的 `lines` 字段原样
   - `[STYLE_SPEC_PATH]` ← （仅 `view` 单元）风格规范入口文件路径
   - `[PEN_BOARD]` ← （仅 `view` 单元）关联 `.pen` 文件路径与画板名称，无关联时写「无」
-  - `[REVIEW_SCENES]` ← 仅在交付原型时传入。首轮写「全部」，修订时按步骤 5 确定画面编号。确认没有影响时写「无」。
+  - `[REVIEW_SCENES]` ← 仅审规范时将本项及原型相关槽位填「无」。交付原型时首轮写「全部」，修订时按步骤 5 确定画面编号。确认没有影响时写「无」。
   - `[LAYOUT_REPORT]` ← （仅 `view` 单元）`check-view-layout.mjs` 输出的 `scenes` 与 `clean`/`checked` 原样；已由此报告确认通过的布局事实（横向溢出、元素越界、同级重叠、控制台异常、图片与图标加载）不再要求审核子代理逐张截图判定
 - **状态闭环与主流程出口**：按 `agents/{type}-spec-reviewer.md` 第 3 节完成状态验收后，进入步骤 5 修订该单元。
 
@@ -233,9 +235,9 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 ## 模板使用规则
 
-`spec.md` 的骨架取自 `openspec instructions <工件ID> --change <变更名> --json` 的 `template`（取当前节点 `artifacts` 首项）。需要原型时另读 `$SCHEMA_DIR/scripts/viewer/prototype.html`。新建单元前读取。
+`spec.md` 的骨架取自本技能 `templates/impl.md`。需要原型时另读 `$SKILL_DIR/scripts/viewer/prototype.html`。新建单元前读取。
 
-1. **互斥块** — 模板含 view 与 service 两个顶层块，按 `proposal.md` 5.1 中该单元的 DevType 只保留对应的一块，另一块连同块首的标记注释整块删除。
+1. **互斥块** — 模板含 view 与 service 两个顶层块，按单元实际类型只保留对应的一块，另一块连同块首的标记注释整块删除。
 2. **占位符** — HTML 注释是待填占位符，填写后连同注释符号一并删除，成品中不残留 `<!-- -->`；代码块内的占位符同样替换。没有注释包裹的文字（章节标题、表头、固定说明句）原样保留，禁止改动，因为校验脚本按章节编号和表头列名定位内容。
 3. **可重复单元** — 表格行按实际数量重复；`view` 的 3.1 状态取值表按状态枚举数量重复；第 4 章组件树按页面实际结构展开；`service` 的 `### 3.N` 业务逻辑小节按业务逻辑数量重复，编号从 `SVC-001` 递增。
 4. **可删除行** — 第 1 章页面清单中的附属页（弹窗、抽屉）行只在存在附属页时保留；`service` 的「对外能力概要」按 `references/service-spec-guide.md`「spec.md 填写规则」节的省略条件处理。
@@ -247,7 +249,7 @@ SCRIPTS=$SCHEMA_DIR/scripts
 | 优先级 | 条件     | 路径                                                                                |
 | :---: | :------ | :--------------------------------------------------------------------------------- |
 | 1   | 用户显式指定 | 使用指定路径                                                                            |
-| 2   | 默认     | `openspec/changes/{变更名}/specs/{unit-id}/spec.md`；`view` 单元另有同目录的 `prototype.html` |
+| 2   | 默认     | 有变更时写其 `specs/{unit-id}/spec.md`，独立使用时写 `docs/specs/{unit-id}/spec.md`；需要原型时同目录写 `prototype.html` |
 
 
 文件已存在则覆盖；目录不存在则自动创建。`prototype.html` 的生成区域只由构建脚本写入。
@@ -258,9 +260,9 @@ SCRIPTS=$SCHEMA_DIR/scripts
 
 以下每项都必须在新建、修改与同步任务交付时成立，逐条判定。规范化任务不参与本表判定，只验收 `references/normalize.md`「2. 判断是否已是统一格式」与「6. 原型」节的脚本结果为 `ok: true`；同步任务的差异本身如何处理见「完成摘要」，本表逐条判定的是其转入新建或修改任务后的产出，即「规范化与同步以外」的产出结果：
 
-1. 涉及原型时，`view-spec-reviewer` 已审核当前版本。动态节点使用 `pipeline.mjs advance` 的本轮全量构建与布局结果，复用时核对同版本的通过记录。缺少全量结果时重新执行第 3 项。
+1. 涉及原型时，`view-spec-reviewer` 已审核当前版本，且第 3 项的全量构建与布局检查结果为 `ok: true`。
 2. 每个实现单元独立成文，未越界编写接口协议或数据库索引实现；已有主规范的单元只写增量且合并校验成功
-3. 每个实现单元运行 `node "$SCRIPTS/check-{type}-format.mjs" <实现单元目录>`，`view` 单元另运行 `node "$SCRIPTS/build-view-prototype.mjs" <实现单元目录> [--style <样式表路径或远程URL>]` 与 `node "$SCRIPTS/check-view-layout.mjs" <实现单元目录>`，结果均为 `ok: true`；`prototype.html` 只用视觉依据类名与 `@7xl:/@8xl:/@9xl:` 容器查询，无行内 `style` 与占位假数据，手写区标签闭合正确
+3. 每个实现单元运行 `node "$SCRIPTS/check-{type}-format.mjs" <实现单元目录>`；交付页面原型时另运行 `node "$SCRIPTS/build-view-prototype.mjs" <实现单元目录> [--style <样式表路径或远程URL>]` 与 `node "$SCRIPTS/check-view-layout.mjs" <实现单元目录>`，结果均为 `ok: true`；`prototype.html` 只用视觉依据类名与 `@7xl:/@8xl:/@9xl:` 容器查询，无行内 `style` 与占位假数据，手写区标签闭合正确
 4. 全部实现单元均经不带历史上下文的子代理审核，且 🔴 阻塞问题全部清零或已转入待澄清清单
 5. 本次读取中发现的冲突均已解决或已记入待澄清清单
 

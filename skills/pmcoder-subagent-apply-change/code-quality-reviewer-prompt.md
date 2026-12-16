@@ -26,7 +26,11 @@ Task tool (code-reviewer):
 
   {PLAN_REFERENCE}
 
-  ## Git Range to Review
+  ## Actual Scope
+
+  Include relevant staged, unstaged and new files. Compare against the supplied starting state; identify pre-existing user edits separately. If commits do not capture the work, inspect the actual file differences and report any unavailable baseline. An empty commit diff alone cannot establish approval.
+
+  ## Git Range to Review (when available)
 
   **Base:** {BASE_SHA}
   **Head:** {HEAD_SHA}

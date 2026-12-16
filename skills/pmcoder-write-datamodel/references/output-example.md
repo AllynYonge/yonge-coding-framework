@@ -1,6 +1,6 @@
 # 数据模型填写示例
 
-以下为已填写内容的节选，用于确认字段粒度与措辞；章节骨架以 schema 模板 `templates/data-model.md` 为准。
+以下为已填写内容的节选，用于确认字段粒度与措辞；章节骨架以本技能模板 `../templates/data-model.md` 为准。
 
 ````markdown
 ## 1. ER 关系图 (Mermaid)

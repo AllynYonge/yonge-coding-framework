@@ -37,7 +37,7 @@
 
 ## spec.md 填写规则
 
-`spec.md` 的模板骨架见 `$SCHEMA_DIR/templates/impl.md` 的 view 块（`$SCHEMA_DIR` 见 SKILL.md 步骤 1.1），填写方式见 SKILL.md「模板使用规则」。
+`spec.md` 的模板骨架见 本技能 `templates/impl.md` 的 view 块，填写方式见 SKILL.md「模板使用规则」。
 
 ### 全局约束
 
@@ -108,7 +108,7 @@
 
 ### 初始化
 
-从 `$SCHEMA_DIR/scripts/viewer/prototype.html` 复制一份为 `prototype.html`。模板通过 CDN 引入 Tailwind 浏览器运行时和 Iconify 图标组件，打开原型需要联网，否则画面没有样式和图标。
+从 `$SKILL_DIR/scripts/viewer/prototype.html` 复制一份为 `prototype.html`。模板通过 CDN 引入 Tailwind 浏览器运行时和 Iconify 图标组件，打开原型需要联网，否则画面没有样式和图标。
 
 - **手写区边界**：新建原型在 `<template id="scene-source">` 中编写公共布局与各状态变化；`#scenes` 由构建脚本展开，禁止手改。已有原型没有 `#scene-source` 时，继续在 `#scenes` 中编辑完整画面。`#viewer-style`、`#scene-fonts`、`#scene-style`、`#spec-data`、`#viewer-script` 五个元素均由脚本填充。
 - **旧版识别**：含 `#wireframe-style` 的旧版灰度线框不符合本结构，按本指南「修改已有页面规范」第 2 步转入规范化任务。
@@ -233,7 +233,7 @@ node "$SCRIPTS/check-view-layout.mjs" <实现单元目录> [--scene <画面编�
 3. 逐个单元写 `spec.md` 并绘制 `prototype.html`：
    1. `proposal.md` 5.5.3「设计稿对照」关联了 `.pen` 画板时，先按本指南「填充画面」节的方法通过 `pencil` MCP 读取画板，提取导航结构、区块分组、字段行列排布、控件形态与文案，作为「组件结构与分工」「界面元素」及 `prototype.html` 的共同基准。先写「阅读指引」「页面数据需求」「状态模型」「组件结构与分工」四章，确定状态画面清单与组件树；再写「界面元素」「操作与时序」两章
    2. 按「构建与检查」节运行 `check-view-format.mjs`，按输出的 `fix` 修改，直到 `ok: true`
-   3. 按「视觉依据规范」节确定视觉依据并读完风格规范。从 `$SCHEMA_DIR/scripts/viewer/prototype.html` 复制一份为 `prototype.html`，按本指南「公共布局复用」编写相同布局与状态差异，展开后每个状态都必须是完整的高保真画面，并按「界面元素」章为画面元素同步添加 `data-anno` 标注（每个画面至少包含一个标注）。画面布局优先以 `proposal.md` 5.5.3 关联的 `.pen` 画板为准；无画板时调用 `ux-architect` 得到 ASCII 草稿，不可用时参考 `references/design-principles.md`
+   3. 按「视觉依据规范」节确定视觉依据并读完风格规范。从 `$SKILL_DIR/scripts/viewer/prototype.html` 复制一份为 `prototype.html`，按本指南「公共布局复用」编写相同布局与状态差异，展开后每个状态都必须是完整的高保真画面，并按「界面元素」章为画面元素同步添加 `data-anno` 标注（每个画面至少包含一个标注）。画面布局优先以 `proposal.md` 5.5.3 关联的 `.pen` 画板为准；无画板时调用 `ux-architect` 得到 ASCII 草稿，不可用时参考 `references/design-principles.md`
    4. 绘制中发现 `spec.md` 漏写的元素、状态或事件时，直接补进 `spec.md` 对应章节
    5. 运行 `build-view-prototype.mjs`，按输出的 `fix` 及「标注与画面双向对齐」节修改，直到 `ok: true`。脚本输出的 `lines` 字段记录各画面起止行号，供审核子代理按行分段读取，不必整份读入原型；`annoIndex` 与本轮前后的 `hashes` 差集给出受影响的画面。脚本同时把同变更目录的 `proposal.md` 渲染为原型查看器的「业务方案」标签页，点击本变更的 `变更名:CAP-x/BR-xx` 会跳到该条规则
    6. 运行 `check-view-layout.mjs`，按输出的 `fix` 修正布局，直到 `ok: true`
