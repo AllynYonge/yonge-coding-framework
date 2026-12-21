@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import mimetypes
+import operator
 import os
 import platform
 import re
@@ -28,7 +29,7 @@ import yaml
 from dotenv import dotenv_values
 from markdown_it import MarkdownIt
 
-POC_ROOT = Path(__file__).resolve().parent
+POC_ROOT = Path(__file__).parent.resolve()
 CARDS = "cards.md"
 # 实验代码哈希与快照时跳过的依赖目录
 SKIP_DIRS = {"node_modules", "__pycache__", ".venv", "venv"}
@@ -976,7 +977,35 @@ def cmd_begin(args):
     emit(begin_round(args.topic, args.id, {"approach": args.approach, "basis": args.basis, "expected": args.expected, "method": args.method}))
 
 
+COMPARE = {"<": operator.lt, "<=": operator.le, "=": operator.eq, ">=": operator.ge, ">": operator.gt}
+
+
+def check_thresholds(summary, limits):
+    file = Path(summary["record"]).with_suffix(".files") / summary["run_id"] / "metrics.json"
+    if str(file) not in summary["attachments"] or file.is_symlink() or not file.is_file():
+        raise ValueError(f"本轮缺少指标附件 {file}")
+    metrics = json.loads(file.read_text(encoding="utf-8"))
+    checks = []
+    for rule in limits:
+        metric, op, limit = rule["metric"], rule["op"], rule["limit"]
+        if not isinstance(metrics, dict) or kind_of(metrics.get(metric)) != "number":
+            raise ValueError(f"{file} 中的 {metric} 必须是有限数值")
+        value = metrics[metric]
+        checks.append({"metric": metric, "op": op, "limit": limit, "value": value, "met": COMPARE[op](value, limit)})
+    return {"checks": checks, "met": all(c["met"] for c in checks), "requiresReview": True}
+
+
 def cmd_run(args):
+    if args.thresholds is not None:
+        if args.trial:
+            raise ValueError("试跑不能核对正式阈值")
+        limits = json.loads(args.thresholds)
+        if not isinstance(limits, list) or not limits:
+            raise ValueError("阈值须为非空数组")
+        for rule in limits:
+            if (not isinstance(rule, dict) or not isinstance(rule.get("metric"), str) or not rule["metric"].strip()
+                    or not isinstance(rule.get("op"), str) or rule["op"] not in COMPARE or kind_of(rule.get("limit")) != "number"):
+                raise ValueError("核对阈值中的 metric、op 和 limit")
     raw = {}
     for item in args.param:
         if "=" not in item:
@@ -998,6 +1027,8 @@ def cmd_run(args):
         sys.stderr.buffer.write(log.read())
         sys.stderr.flush()
     summary = finish_run(t, card, lock, result_text(proc.returncode), proc.returncode, secret_values)
+    if args.thresholds is not None and summary["exit_code"] == 0:
+        summary.update(check_thresholds(summary, limits))
     emit({"event": "run_finished", "topic": args.topic, "id": args.id, **summary, "next_step": next_step(summary)})
     sys.exit(0 if summary["exit_code"] == 0 else 5)
 
@@ -1043,6 +1074,7 @@ def main():
     run.add_argument("-p", "--param", action="append", default=[], help="覆盖参数，格式 名称=值，可重复")
     run.add_argument("-n", "--note", default="", help="本次运行说明：改了什么、为什么")
     run.add_argument("--purpose", required=True, help="本次运行的目的，写进文件名，如 冒烟、全量测量、修复解析")
+    run.add_argument("--thresholds", help="正式测量的阈值 JSON 数组，逐项核对本次输出的 metrics.json")
     run.add_argument("--trial", action="store_true", help="试跑：记入进行中轮次的记录并标为试跑，附件放在不提交的 trial.files/，不作为判定依据")
     record = sub.add_parser("record", help="把人工证据（评分表、截图等）登记到本轮")
     record.add_argument("topic")

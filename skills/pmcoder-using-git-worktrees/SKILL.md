@@ -1,7 +1,7 @@
 ---
 name: pmcoder-using-git-worktrees
 description: |
-  开始需要与当前工作区隔离的功能开发，或执行实现计划、OpenSpec 变更之前，创建独立的 git 工作树。
+  开始需要与当前工作区隔离的功能开发，或执行实现计划、本地变更之前，创建独立的 git 工作树。
   当用户说"开个 worktree""隔离开发""建个工作树""create a worktree"时使用。
   Orca 管理的工作树用 `orca-cli`；开发完成后收尾、清理分支用 `pmcoder-cleanup-development-branch`。
 ---

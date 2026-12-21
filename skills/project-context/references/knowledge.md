@@ -1,6 +1,6 @@
 # 知识库来源（knowledge）
 
-读取 `openspec/specs/knowledge/` 下的知识文档库（包括工程知识与业务知识）。来源包含 `knowledge` 时，按本文件执行。
+读取 `$ROOT/specs/knowledge/` 下的知识文档库（包括工程知识与业务知识）。来源包含 `knowledge` 时，按本文件执行。
 
 ## 触发场景
 
@@ -12,7 +12,7 @@
 根据用户意图或当前编码上下文，确定问题和过滤维度，按 [search.md](search.md) 检索。下方命令中的 `<本技能目录>` 替换为本技能所在目录的绝对路径。脚本报没有找到 EXTEND.md 或 `directories` 为空时，返回 `NEEDS_CONTEXT`，原因写明缺少检索配置。知识库目录不存在（`stage: config`，检索目录不存在）或不在检索目录中（`stage: scope`）时，退出码为 1，属于正常反馈，按该来源没有内容处理：
 
 ```bash
-uv run <本技能目录>/scripts/search.py "{问题}" --path openspec/specs/knowledge \
+uv run <本技能目录>/scripts/search.py "{问题}" --path "$ROOT/specs/knowledge" \
   [--filter domain={engineering|business}] \
   [--filter tags~={标签}] \
   [--filter component~={名称}] \

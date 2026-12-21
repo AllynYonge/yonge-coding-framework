@@ -1,6 +1,6 @@
 # 知识文档结构
 
-`openspec/specs/knowledge/` 下知识文档的 frontmatter 与正文结构。沉淀时按本文件填写，读取时按这里的字段做 `--filter` 过滤。
+`$ROOT/specs/knowledge/` 下知识文档的 frontmatter 与正文结构。沉淀时按本文件填写，读取时按这里的字段做 `--filter` 过滤。
 
 ## Frontmatter
 

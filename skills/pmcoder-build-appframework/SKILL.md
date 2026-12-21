@@ -15,11 +15,11 @@ context: fork
 
 ## 路径约定
 
-如果您独立调用本技能且未提供上下文约束，它将遵循以下基于 OpenSpec 规范的默认目录结构进行探索和生成：
+沿用已有架构目录。默认使用以下位置，`$ROOT` 取[工作区根目录](../pmcoder-write-plans/SKILL.md#本地跟踪)：
 
-- 项目架构目录：`openspec/specs/architecture/project/`
+- 项目架构目录：`$ROOT/specs/architecture/project/`
 - 项目架构文档：`项目架构目录/project-arch-spec.md`
-- 系统架构文档：`openspec/specs/architecture/system/system-arch-spec.md`
+- 系统架构文档：`$ROOT/specs/architecture/system/system-arch-spec.md`
 
 ## 项目上下文
 

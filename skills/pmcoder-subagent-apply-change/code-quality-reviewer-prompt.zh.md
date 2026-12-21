@@ -26,7 +26,11 @@ Task tool (superpowers:code-reviewer):
 
   {PLAN_REFERENCE}
 
-  ## Git 范围待审
+  ## 实际范围
+
+  核实相关的暂存、未暂存和新增文件，以提供的起始状态区分用户已有改动。提交未包含实际工作时检查真实文件差异，缺少基准时报告。不能仅凭空的提交差异判定通过。
+
+  ## Git 范围（有提交时）
 
   **Base:** {BASE_SHA}
   **Head:** {HEAD_SHA}

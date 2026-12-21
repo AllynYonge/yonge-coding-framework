@@ -15,6 +15,7 @@ from pathlib import Path
 import yaml
 
 RUNNER_DIR = Path(__file__).resolve().parent.parent / "assets" / "poc-runner"
+UV_CACHE_DIR = os.environ.get("UV_CACHE_DIR") or subprocess.check_output(["uv", "cache", "dir"], text=True).strip()
 
 # 实验脚本：按参数决定行为，便于构造各种运行结果
 EXPERIMENT = """
@@ -25,6 +26,8 @@ print("secret is", os.environ.get("API_KEY", ""))
 time.sleep(p["sleep"])
 open(os.path.join(out, "samples.jsonl"), "w").write(json.dumps({"key": os.environ.get("API_KEY", "")}) + "\\n")
 print("accuracy", p["accuracy"])
+if "metrics" in p:
+    open(os.path.join(out, "metrics.json"), "w").write(p["metrics"])
 sys.exit(p["exit"])
 """
 
@@ -66,7 +69,7 @@ class RunnerTest(unittest.TestCase):
         home = self.root.parent / "home"
         home.mkdir(exist_ok=True)
         base = {k: v for k, v in os.environ.items() if k != "PMCODER_POC_LIBRARY_DIR"}
-        p = subprocess.run(["uv", "run", "--quiet", "runner.py", *args], cwd=self.root, capture_output=True, text=True, env={**base, "HOME": str(home), **(env or {})})
+        p = subprocess.run(["uv", "run", "--quiet", "runner.py", *args], cwd=self.root, capture_output=True, text=True, env={**base, "HOME": str(home), "UV_CACHE_DIR": UV_CACHE_DIR, **(env or {})})
         out = json.loads(p.stdout) if p.stdout.strip() else None
         err = json.loads(p.stderr.strip().splitlines()[-1]) if p.returncode == 2 else None
         return p.returncode, out, err
@@ -105,6 +108,35 @@ class RunnerTest(unittest.TestCase):
         self.assertFalse((self.root / "demo" / "A-01" / "trial.md").exists())
         _, status, _ = self.cli("status", "demo", "A-01")
         self.assertEqual((status["cards"][0]["rounds_used"], status["cards"][0]["latest_round"]["status"]), (1, "open"))
+
+    def test_thresholds_only_use_successful_formal_run(self):
+        params = {**card_config()["params"], "metrics": '{"accuracy":0.9}'}
+        self.make_topic("demo", {"A-01": card_config(params=params)})
+        self.begin()
+        limits = [{"metric": "accuracy", "op": ">=", "limit": 0.9}, {"metric": "accuracy", "op": "<", "limit": 1}]
+        args = ["run", "demo", "A-01", "--purpose", "测量", "--thresholds", json.dumps(limits)]
+        self.assertEqual(self.cli(*args, "--trial")[0], 2)
+        code, result, _ = self.cli(*args)
+        self.assertEqual((code, result["met"], result["requiresReview"]), (0, True, True))
+        self.assertEqual(len(result["checks"]), 2)
+        self.assertIn("status: open", self.record())
+        code, result, _ = self.cli(*args, "-p", 'metrics={"accuracy":0.7}')
+        self.assertEqual((code, result["met"]), (0, False))
+        code, failed, _ = self.cli(*args, "-p", "exit=1")
+        self.assertEqual(code, 5)
+        self.assertNotIn("met", failed)
+        for value in ['"0.9"', 'true', 'null', '1e999']:
+            self.assertEqual(self.cli(*args, "-p", 'metrics={"accuracy":' + value + '}')[0], 2)
+
+    def test_thresholds_require_valid_rules_and_current_attachment(self):
+        self.begin()
+        args = ["run", "demo", "A-01", "--purpose", "测量", "--thresholds"]
+        for limits in ["[]", '[{"metric":"accuracy","op":"!=","limit":1}]', '[{"metric":"accuracy","op":">","limit":true}]']:
+            self.assertEqual(self.cli(*args, limits)[0], 2)
+        code, _, err = self.cli(*args, '[{"metric":"accuracy","op":"=","limit":1}]')
+        self.assertEqual(code, 2)
+        self.assertIn("metrics.json", err["error"])
+        self.assertEqual(self.run_card()[0], 0)
 
     def test_begin_requires_complete_plan(self):
         code, _, err = self.cli("begin", "demo", "A-01", "--approach", "x", "--basis", " ", "--expected", "y", "--method", "z")

@@ -22,7 +22,7 @@ inherit_context: false
 **允许传递（仅限填充以下具名槽位）**：
 1. `[SPEC_FILE_PATH]`：待审核 `spec.md` 的真实路径
 2. `[IMPLEMENTATION_UNIT_ID]`：具体实现单元 ID
-3. `[PROPOSAL_PATH]`：本单元所在变更的 `proposal.md` 真实路径
+3. `[PROPOSAL_PATH]`：已确认的需求或设计依据路径，或用户原文
 4. `[COMPARABLE_PATHS]`：与本单元直接关联的单元 `spec.md` 路径清单——本单元「用户操作」表引用的 `SVC-xxx` 所在的 `service` 单元，以及与本单元共用组件或互相导航的 `view` 单元；没有时写「无」
 5. `[PROTOTYPE_PATH]`：同目录 `prototype.html` 的真实路径
 6. `[SCENE_LINES]`：最近一次构建输出的 `lines` 字段原样（`#scenes` 手写区与每个画面的起止行号）；构建输出的 `annoIndex` 与之配套，主代理用它算画面范围，不传给子代理
@@ -69,7 +69,7 @@ inherit_context: false
     - 原型：[PROTOTYPE_PATH]
     - 本轮审核的画面：[REVIEW_SCENES]
     参考材料（只读取下面写明的部分）：
-    - 上游方案 [PROPOSAL_PATH]：只读第三章「核心业务状态与规则」、5.3「数据实体概要」，以及规范中引用到的 `CAP-x` 小节
+    - 设计依据 [PROPOSAL_PATH]：核对与本单元相关的行为、状态和数据。有 proposal.md 时只读第三章、5.3 和引用的 `CAP-x` 小节
     - 关联单元规范：[COMPARABLE_PATHS]，只读与本单元有交集的实体、SVC 与共用组件部分
     - 风格规范入口：[STYLE_SPEC_PATH]，只读画面中实际出现的控件的规则
     - 关联设计稿：[PEN_BOARD]，只导出该画板图片做对照

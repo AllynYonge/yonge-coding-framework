@@ -95,7 +95,7 @@
 
 ## 5. 规则引用
 
-规则引用一律写成 `变更名:CAP-x/BR-xx`，只引用能力时写 `变更名:CAP-x`。CAP、BR 编号只在各自的 `proposal.md` 内有效，不同变更的编号会重复，变更名指明出处。变更名取 `openspec/changes/` 下的目录名，归档后去掉目录名的日期前缀。本次变更的规则写本次变更名，引用更早已归档变更的规则写那次变更的名称（如 `local-video-mixer-mvp:CAP-1/BR-03`）。
+规则引用一律写成 `变更名:CAP-x/BR-xx`，只引用能力时写 `变更名:CAP-x`。CAP、BR 编号只在各自的 `proposal.md` 内有效，不同变更的编号会重复，变更名指明出处。变更名取 `$ROOT/changes/` 下的目录名，归档后去掉目录名的日期前缀。本次变更的规则写本次变更名，引用更早已归档变更的规则写那次变更的名称（如 `local-video-mixer-mvp:CAP-1/BR-03`）。
 
 脚本核对全文的规则引用：没有前缀报 `REF_UNPREFIXED`，变更不存在报 `REF_UNKNOWN_CHANGE`，同名目录不止一个报 `REF_AMBIGUOUS_CHANGE`，规则不在该变更的 `proposal.md` 中报 `REF_UNKNOWN_RULE`。合并时脚本把还不是链接的引用改写为指向该变更 `proposal.md` 中 CAP-x 章节的链接，链接文字保留完整引用。
 

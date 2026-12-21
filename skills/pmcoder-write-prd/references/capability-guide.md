@@ -48,7 +48,7 @@
 ## 命名流程
 
 1. **识别**：从需求文档中识别业务能力（若已提供结构化能力清单则直接使用）
-2. **扫描**：扫描 `feature-index.md`（OpenSpec 工作流默认路径：`openspec/specs/features/feature-index.md`）中的「实现单元 ID」；文件不存在时，所有实现单元均标记为 **新增**
+2. **扫描**：扫描 `feature-index.md`（[工作区](../../pmcoder-write-plans/SKILL.md#本地跟踪)路径：`$ROOT/specs/features/feature-index.md`）中的「实现单元 ID」；文件不存在时，所有实现单元均标记为 **新增**
 3. **匹配**：
    - 匹配成功 → 复用已有命名，标记类型为 **修改**
    - 无匹配 → 按三级结构新建命名，标记类型为 **新增**
