@@ -9,7 +9,7 @@
 - 多份 `status: active` 的文档讲同一主题 → 合并
 - 同一要点反复表述、篇幅冗长 → 精简
 - frontmatter 或正文不符合 [knowledge-schema.md](knowledge-schema.md) → 结构调整
-- 与当前代码或功能规范矛盾 → 更新或 supersede
+- 与当前代码或功能规范矛盾 → 更新或标记为已替代（superseded）
 
 发现的途径有三种：读取时顺带发现（来自「输出格式」中的「整理线索」）；沉淀时查重命中多份相互重叠的文档；用户要求整理知识库，这时先用 `search.py --filter status=active` 或列目录盘点 `$ROOT/specs/knowledge/` 下的全部有效文档。
 
@@ -32,7 +32,7 @@
 |---|---|
 | 精简、结构调整 | 原文件直接编辑，保留全部有效要点、代码与脚本，追加 `updated: YYYY-MM-DD` |
 | 合并 | 选内容最完整的一份作为主文档并入其余要点，追加 `updated`；其余文档加 `status: superseded` 与 `superseded-by: {主文档文件名}` |
-| 过时 | 按 [deposit.md](deposit.md) Step 3 更新或 supersede |
+| 过时 | 按 [deposit.md](deposit.md) Step 3 更新或标记为已替代（superseded） |
 
 执行完逐个告知改动的文件路径与一句话说明。
 

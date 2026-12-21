@@ -1,4 +1,4 @@
-import { existsSync, globSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -143,6 +143,61 @@ export function schedule(plan) {
 
 const inside = (dir, file) => file.startsWith(dir + path.sep);
 
+// 默认自动探测同级安装的 pmcoder-write-implspec 技能目录，减少调用方重复传参
+function defaultImplspecDir() {
+  const sibling = path.resolve(import.meta.dirname, '../../pmcoder-write-implspec');
+  return existsSync(path.join(sibling, 'scripts/merge-unit-spec.mjs')) ? sibling : '';
+}
+
+// 归档将变更目录移深一层（changes/<name> -> changes/archive/YYYY-MM-DD-<name>），基于 Markdown AST 重写变更内非 tasks.md 的相对路径链接
+export function rewriteArchivedLinks(oldDir, newDir, scopeDirs = []) {
+  const resolvedOld = path.resolve(oldDir);
+  const resolvedNew = path.resolve(newDir);
+  const scopes = scopeDirs.map((d) => path.resolve(d));
+  let rewritten = 0;
+  for (const rel of globSync('**/*.md', { cwd: resolvedNew }).sort()) {
+    if (rel === 'tasks.md') continue;
+    const file = path.join(resolvedNew, rel);
+    const source = readFileSync(file, 'utf8');
+    const oldFileDir = path.dirname(path.join(resolvedOld, rel));
+    const newFileDir = path.dirname(file);
+    const edits = [];
+    visit(markdown.parse(source), (node) => {
+      if ((node.type !== 'link' && node.type !== 'definition') || !node.url || !node.position) return;
+      const rawUrl = node.url;
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\/)/i.test(rawUrl)) return;
+      const hashIdx = rawUrl.indexOf('#');
+      const filePart = hashIdx >= 0 ? rawUrl.slice(0, hashIdx) : rawUrl;
+      const hashPart = hashIdx >= 0 ? rawUrl.slice(hashIdx) : '';
+      if (!filePart) return;
+      const decoded = decodeURI(filePart);
+      const beforeTarget = path.resolve(oldFileDir, decoded);
+      const afterTarget = path.resolve(newFileDir, decoded);
+      if (beforeTarget === resolvedNew || inside(resolvedNew, beforeTarget)) return;
+      if (!scopes.some((d) => inside(d, beforeTarget))) return;
+      if (!existsSync(beforeTarget) || existsSync(afterTarget)) return;
+      const nextFilePart = encodeURI(path.relative(newFileDir, beforeTarget).split(path.sep).join('/'));
+      const nextUrl = nextFilePart + hashPart;
+      if (nextUrl === rawUrl) return;
+      const start = node.position.start.offset;
+      const end = node.position.end.offset;
+      const snippet = source.slice(start, end);
+      const needle = node.type === 'link' ? `(${rawUrl}` : rawUrl;
+      const idx = snippet.lastIndexOf(needle);
+      if (idx < 0) return;
+      const urlStart = start + idx + (node.type === 'link' ? 1 : 0);
+      edits.push({ from: urlStart, to: urlStart + rawUrl.length, text: nextUrl });
+    });
+    if (!edits.length) continue;
+    edits.sort((a, b) => b.from - a.from);
+    let updated = source;
+    for (const e of edits) updated = updated.slice(0, e.from) + e.text + updated.slice(e.to);
+    writeFileSync(file, updated);
+    rewritten += edits.length;
+  }
+  return rewritten;
+}
+
 // 引用文档的锚点索引：Markdown 按标题或正文片段匹配锚点文字，原型按画面编号 data-scene
 // 活跃变更的增量规范先与主规范合并；已归档变更的增量已并入主规范，按原文读取
 async function loadDocument(file, archived, implspecDir) {
@@ -262,6 +317,7 @@ async function checkReferences(dir, tasks, errors, implspecDir) {
 }
 
 export async function checkTasks(changeDir, implspecDir) {
+  const resolvedImplspec = implspecDir === undefined ? defaultImplspecDir() : implspecDir;
   const dir = path.resolve(changeDir);
   const file = path.join(dir, 'tasks.md');
   if (!existsSync(file)) {
@@ -272,7 +328,7 @@ export async function checkTasks(changeDir, implspecDir) {
   checkDependencies(plan.groups, errors, false);
   checkDependencies(plan.tasks, errors, true);
   if (!errors.some((e) => e.code.startsWith('DEPENDENCY_'))) checkProgress(plan, errors);
-  const coverage = await checkReferences(dir, plan.tasks, errors, implspecDir);
+  const coverage = await checkReferences(dir, plan.tasks, errors, resolvedImplspec);
   const tasks = [...plan.tasks.values()];
   const result = {
     ok: errors.length === 0,

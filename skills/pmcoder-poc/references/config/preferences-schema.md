@@ -51,5 +51,5 @@ library_dir: ~/Documents/poc-library
 其它说明：
 
 - 未知字段会在命令输出的 `warnings` 中提示，并被忽略
-- front matter 之后的正文不参与解析
+- 开头 YAML 之后的正文不参与解析
 - 优先级：`--library` 参数 > EXTEND.md > 进程环境变量 > 项目 `.env` > 用户 `.env` > 默认值。EXTEND.md 写了 `library_dir` 时，环境变量 `PMCODER_POC_LIBRARY_DIR` 不生效

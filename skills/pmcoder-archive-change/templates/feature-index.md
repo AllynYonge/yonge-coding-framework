@@ -1,35 +1,15 @@
-# 功能模块索引
+# 项目规范
 
-> 本文件在变更归档时自动维护。新变更创建功能实现单元时应先查阅此索引，避免重复命名。
-> 最后更新：{{date}}
+{{架构、共享定义与变更日志的实际链接}}
 
-## {{module-1}}
+## {{业务能力}}
 
-{{module-description}}
+| 单元 ID | 说明 | 主规范 |
+|---|---|---|
+| `{{unit-id}}` | {{用户目标与结果}} | [{{名称}}]({{spec-path}}) |
 
-**目录**：[specs/features/{{module-1}}/](./{{module-1}}/)
-
-| 实现单元 ID | 类型 | 说明 | 来源变更 | 状态 | 链接 |
-|-------------|------|------|----------|------|------|
-| `{{unit-id}}` | {{view/service}} | {{one-line-description}} | {{change-name}} | active | [requirement.md#{{unit-id}}](./{{module-1}}/requirement.md#{{unit-id}}) |
-
----
-
-## {{module-2}}
-
-{{module-description}}
-
-**目录**：[specs/features/{{module-2}}/](./{{module-2}}/)
-
-| 实现单元 ID | 类型 | 说明 | 来源变更 | 状态 | 链接 |
-|-------------|------|------|----------|------|------|
-| `{{unit-id}}` | {{view/service}} | {{one-line-description}} | {{change-name}} | active | [requirement.md#{{unit-id}}](./{{module-2}}/requirement.md#{{unit-id}}) |
-
-<!--
-字段说明：
-- 实现单元 ID：格式 {domain}-{dev-type}-{feature}，用于跨变更去重和命名决策
-- 类型：view（页面）或 service（服务）
-- 来源变更：首次引入该实现单元的变更名称
-- 状态：active（当前有效）/ deprecated（已废弃）/ replaced-by:xxx（被替代）
-- 链接：指向 requirement.md 中对应章节的锚点
--->
+<!-- 单元表必需列为「单元 ID」（也接受「实现单元 ID」）和「主规范」。
+按需增加「类型」（view、service、module，省略时从 ID 推断）、
+「状态」（active、deprecated、replaced-by:目标ID，省略时为 active）、
+「原型」（HTML 文件链接，空白或 — 时使用主规范同目录同名 .html，如有）。
+仅有架构时直接链接相关文档。按需分组，保留已有有效列。 -->

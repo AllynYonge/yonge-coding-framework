@@ -1,4 +1,4 @@
-# 扩展注册表
+# 扩展清单
 
 本目录收录从 impeccable（技能版本 4.5.2，检测程序 0.1.14）迁移来的检查规则、调整手段和反模式检测。目录存在时，SKILL.md 末尾「Extensions」一节生效。
 
@@ -15,7 +15,7 @@
 | `references/motion.md` | 动效检查与调整 | 同上 |
 | `references/copy.md` | 文案检查与调整 | 同上 |
 | `references/boundary.md` | 边界情况（补充 design-principles.md 第五节） | 第 3 步第 3 条、第 6 步 |
-| `references/usability.md` | 认知负荷、人物测试、精简 | 第 3 步第 3 条、第 6 步；按反馈调整 |
+| `references/usability.md` | 认知负担、人物测试、精简 | 第 3 步第 3 条、第 6 步；按反馈调整 |
 | `references/intensity.md` | 整体强度：太平淡、太吵、太乱 | 第 3 步按反馈调整、derive.md 写改法选项 |
 | `references/surfaces/operate.md` | 后台/工具 | 第 2 步写理解时、第 3 步、第 6 步 |
 | `references/surfaces/persuade.md` | 落地页/营销、作品集/展示 | 同上 |

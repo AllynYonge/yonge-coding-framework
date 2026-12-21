@@ -1,1 +1,1 @@
-/Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/CLAUDE.md
+../CLAUDE.md

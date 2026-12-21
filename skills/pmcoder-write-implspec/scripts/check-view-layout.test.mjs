@@ -131,3 +131,25 @@ test('--scene 只测指定画面，未知画面报 LAYOUT_SCENE_UNKNOWN', { skip
   assert.ok(unknown.json.errors.some((e) => e.code === 'LAYOUT_SCENE_UNKNOWN'), JSON.stringify(unknown.json.errors));
   rmSync(dir, { recursive: true, force: true });
 });
+
+test('图标已创建空 shadowRoot 但未渲染 svg 时报 LAYOUT_ICON_MISSING', { skip: !browserUsable() && '没有可用的 Chromium 内核' }, () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'view-layout-'));
+  const html = PROTO(`<section class="scene" data-scene="PAGE-001@icons"><div class="vw-screen"><iconify-icon icon="lucide:ok"></iconify-icon><iconify-icon icon="lucide:bad"></iconify-icon></div></section>`)
+    .replace('<script>', `<script>
+  customElements.define('iconify-icon', class extends HTMLElement {
+    connectedCallback() {
+      const r = this.attachShadow({ mode: 'open' });
+      if (this.getAttribute('icon') === 'lucide:ok') r.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"></svg>';
+    }
+  });\n`);
+  writeFileSync(path.join(dir, 'prototype.html'), html);
+  try {
+    const r = run(['--proto', path.join(dir, 'prototype.html'), '--viewports', '1920']);
+    assert.equal(r.json.ok, false);
+    const iconErrors = r.json.errors.filter((e) => e.code === 'LAYOUT_ICON_MISSING');
+    assert.equal(iconErrors.length, 1, JSON.stringify(r.json.errors));
+    assert.match(iconErrors[0].message, /lucide:bad/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

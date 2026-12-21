@@ -10,7 +10,8 @@ import { toString as mdText } from 'mdast-util-to-string';
 import rehypeParse from 'rehype-parse';
 import { select, selectAll } from 'hast-util-select';
 import { toHtml } from 'hast-util-to-html';
-import { resolveRefs, linkRefs, ownChange, workspaceRoot } from './rule-refs.mjs';
+import { resolveRefs, linkRefs, ownChange, workspaceRoot, envWorkspaceRoot } from './rule-refs.mjs';
+import { readSpecIndex } from './spec-index.mjs';
 
 // 增量规范与基准规范合并：按章节标题键与表格行键定位，输出内容全部取自两份源文件的原文片段，不重新排版
 // 增量规范的格式见 pmcoder-write-implspec 技能的 references/delta.md
@@ -28,10 +29,16 @@ export const isDelta = (md) => {
   return !!h1 && DELTA_TITLE.test(mdText(h1));
 };
 
-// 章节键：行内 ID（SVC-003）> 编号（2、3.1）> 去掉标记后的标题全文
+const UNIT_ID = /[a-z][a-z0-9]*(?:-[a-z0-9]+)*-(?:view|service|module)-[a-z0-9]+(?:-[a-z0-9]+)*/g;
+export function titleUnitId(md) {
+  const title = parse(md).children.find(node => node.type === 'heading' && node.depth === 1);
+  return title ? mdText(title).match(UNIT_ID)?.[0] ?? '' : '';
+}
+
+// 章节键：行内 ID（SVC-003、MOD-001）> 编号（2、3.1）> 去掉标记后的标题全文
 function sectionKey(text) {
   const t = text.replace(MARK, '').trim();
-  return t.match(/\(ID:\s*([A-Z]+-\d+)\)/)?.[1] ?? t.match(/\bSVC-\d+\b/)?.[0] ?? t.match(/^(\d+(?:\.\d+)*)[.\s]/)?.[1] ?? t;
+  return t.match(/\(ID:\s*([A-Z]+-\d+)\)/)?.[1] ?? t.match(/\b(?:SVC|MOD)-\d+\b/)?.[0] ?? t.match(/^(\d+(?:\.\d+)*)[.\s]/)?.[1] ?? t;
 }
 
 // 把文档切成章节树：每个章节记录标题、自身区域（到第一个子标题为止）和子章节，区间为 [标题起点, 下一个同级或更高级标题起点)
@@ -86,7 +93,7 @@ export function mergeSpec(baseMd, deltaMd) {
   const delta = sectionTree(deltaMd);
 
   const h1 = delta.children.find((s) => s.depth === 1);
-  if (!h1 || !DELTA_TITLE.test(mdText(h1.heading))) fail('DELTA_TITLE_MISSING', '增量规范标题', '一级标题没有以「（增量）」结尾', '标题写作「# {页面名称} 页面实现规范({unit-id})（增量）」或「# {服务名称} 服务实现规范({unit-id})（增量）」');
+  if (!h1 || !DELTA_TITLE.test(mdText(h1.heading))) fail('DELTA_TITLE_MISSING', '增量规范标题', '一级标题没有以「（增量）」结尾', '标题只写单元名称和 ID，例如「# {页面名称} ({unit-id})（增量）」');
   const baseH1 = base.children.find((s) => s.depth === 1);
   if (!baseH1) fail('BASE_TITLE_MISSING', '基准规范标题', '基准规范没有一级标题', '基准规范必须是完整规范');
   if (errors.length) return { ok: false, md: '', stats, errors };
@@ -333,7 +340,7 @@ export function staleDelta(oldBase, newBase, delta) {
 
 // 项目中除 selfDir 外、改写同一单元的活跃增量：changes/{change}/specs/{unit-id}/，不含 archive/
 async function activeDeltas(outPath, unitId, selfDir) {
-  const root = workspaceRoot(outPath);
+  const root = workspaceRoot(outPath) ?? envWorkspaceRoot();
   if (!root) return [];
   const changes = path.join(root, 'changes');
   if (!existsSync(changes)) return [];
@@ -350,12 +357,26 @@ async function activeDeltas(outPath, unitId, selfDir) {
   return hits;
 }
 
-// 主规范中与基准规范配套的原型：specs/features/{module}/units/{unit-id}/{unit-id}.html
-export const baseProtoPath = (baseSpecPath) => path.join(path.dirname(baseSpecPath), `${path.basename(path.dirname(baseSpecPath))}.html`);
+function indexedUnit(file) {
+  const root = workspaceRoot(file);
+  if (!root || !path.resolve(file).startsWith(path.join(root, 'specs') + path.sep)) return;
+  const index = readSpecIndex(root);
+  if (index) return [...index.entries.values()].find(entry => entry.specPath === path.resolve(file));
+}
 
-// 在项目的主规范中查找实现单元当前的完整规范：specs/features/{module}/units/{unit-id}/spec.md
-export async function findBaseSpec(fromDir, unitId) {
-  const root = workspaceRoot(fromDir);
+export function specUnitId(file) {
+  return indexedUnit(file)?.id ?? path.basename(path.dirname(file));
+}
+
+export function baseProtoPath(file) {
+  const entry = indexedUnit(file);
+  if (entry?.protoPath) return entry.protoPath;
+  const dir = path.dirname(file);
+  const stem = path.basename(file) === 'spec.md' ? path.basename(dir) : path.parse(file).name;
+  return path.join(dir, stem + '.html');
+}
+
+async function legacyBases(root, unitId) {
   if (!root) return [];
   const features = path.join(root, 'specs', 'features');
   if (!existsSync(features)) return [];
@@ -367,23 +388,62 @@ export async function findBaseSpec(fromDir, unitId) {
   return hits;
 }
 
+async function lookupBase(fromDir, id) {
+  const root = workspaceRoot(fromDir) ?? envWorkspaceRoot();
+  const index = root && readSpecIndex(root);
+  if (!index) return { hits: await legacyBases(root, id), errors: [] };
+  const entry = index.entries.get(id);
+  const hits = !index.errors.length && entry?.status === 'active' ? [entry.specPath] : [];
+  return { hits, errors: index.errors, index: index.index, protoPath: entry?.protoPath };
+}
+
+export async function findBaseSpec(fromDir, unitId) {
+  return (await lookupBase(fromDir, unitId)).hits;
+}
+
+export async function mergeDelta(unitDir, md, explicitBase = '') {
+  const id = path.basename(unitDir);
+  const titledId = titleUnitId(md);
+  if (titledId && titledId !== id) {
+    return { ok: false, base: '', errors: [{ code: 'UNIT_ID_MISMATCH', where: path.join(unitDir, 'spec.md'), message: '增量标题中的单元 ID ' + titledId + ' 与目录 ' + id + ' 不一致', fix: '让增量目录和一级标题使用同一单元 ID' }] };
+  }
+  const lookup = explicitBase ? { hits: [path.resolve(explicitBase)], errors: [] } : await lookupBase(unitDir, id);
+  if (lookup.errors.length) return { ok: false, errors: lookup.errors, base: '' };
+  const [base] = lookup.hits;
+  if (!base || lookup.hits.length > 1 || !existsSync(base)) {
+    const ambiguous = lookup.hits.length > 1;
+    const error = {
+      code: ambiguous ? 'BASE_AMBIGUOUS' : 'BASE_NOT_FOUND',
+      where: lookup.index ?? (lookup.hits.join('、') || unitDir),
+      message: id + (ambiguous ? ' 有多个基准' : ' 找不到活跃基准'),
+      fix: '核对单元 ID 和主规范登记，独立文件可用 --base 指定基准',
+    };
+    return { ok: false, base: '', errors: [error] };
+  }
+  const source = await readFile(base, 'utf8');
+  return { ...mergeSpec(source, md), base, source, protoPath: lookup.protoPath };
+}
+
 export async function mergeUnit({ unitDir: unitArg, basePath: optBase = '', outPath = '', protoOutPath = '' }) {
   const unitDir = path.resolve(unitArg);
   const specPath = path.join(unitDir, 'spec.md');
   if (!existsSync(specPath)) return { ok: false, unit: path.basename(unitDir), errors: [{ code: 'FILE_MISSING', where: specPath, message: '文件不存在', fix: '确认实现单元目录下有 spec.md' }], written: false };
-  const progress = outPath ? archiveProgress(unitDir, outPath, protoOutPath) : null;
-  if (progress?.done) return progress.done;
   const deltaMd = await readFile(specPath, 'utf8');
   const delta = isDelta(deltaMd);
-  let result = { ok: true, md: deltaMd, stats: {}, errors: [] };
-  let basePath = '';
-  if (delta) {
-    const hits = optBase ? [path.resolve(optBase)] : await findBaseSpec(unitDir, path.basename(unitDir));
-    if (hits.length !== 1 || !existsSync(hits[0]))
-      return { ok: false, unit: path.basename(unitDir), mode: 'delta', errors: [{ code: hits.length > 1 ? 'BASE_AMBIGUOUS' : 'BASE_NOT_FOUND', where: hits.join('、') || `specs/features/*/units/${path.basename(unitDir)}/spec.md`, message: hits.length > 1 ? '多个功能模块下有同名实现单元' : '找不到基准规范', fix: '用 --base 显式指定基准 spec.md；尚未上线的实现单元写完整规范，标题不加（增量）' }], written: false };
-    basePath = hits[0];
-    result = mergeSpec(await readFile(basePath, 'utf8'), deltaMd);
+  const titledId = titleUnitId(deltaMd);
+  if (delta && titledId && titledId !== path.basename(unitDir)) {
+    return { ok: false, unit: path.basename(unitDir), mode: 'delta', base: '', errors: [{ code: 'UNIT_ID_MISMATCH', where: specPath, message: '增量标题中的单元 ID ' + titledId + ' 与目录 ' + path.basename(unitDir) + ' 不一致', fix: '让增量目录和一级标题使用同一单元 ID' }], written: false };
   }
+  const indexed = delta ? (optBase ? { hits: [path.resolve(optBase)], errors: [] } : await lookupBase(unitDir, path.basename(unitDir))) : null;
+  if (indexed?.errors.length) return { ok: false, unit: path.basename(unitDir), mode: 'delta', base: '', errors: indexed.errors, written: false };
+  const indexedBase = indexed?.hits.length === 1 ? indexed.hits[0] : '';
+  if (indexed && (!indexedBase || !existsSync(indexedBase))) {
+    return { ok: false, unit: path.basename(unitDir), mode: 'delta', base: '', errors: [{ code: indexed.hits.length > 1 ? 'BASE_AMBIGUOUS' : 'BASE_NOT_FOUND', where: indexed.index ?? unitDir, message: '找不到唯一的活跃单元基准：' + path.basename(unitDir), fix: '核对索引登记或通过 --base 指定真实主规范' }], written: false };
+  }
+  const progress = outPath ? archiveProgress(unitDir, outPath, protoOutPath, indexedBase) : null;
+  if (progress?.done) return progress.done;
+  const result = delta ? await mergeDelta(unitDir, deltaMd, optBase) : { ok: true, md: deltaMd, base: '', stats: {} };
+  const basePath = result.base;
   if (!result.ok) return { ok: false, unit: path.basename(unitDir), mode: 'delta', base: basePath, stats: result.stats, errors: result.errors, written: false };
   // 规则引用：核对合并后全文的引用，并把还不是链接的引用改写成指向各自 proposal.md 的链接（路径相对输出文件）
   const resolved = resolveRefs({ md: result.md, tree: parse(result.md), specPath, label: delta ? '合并后的 spec.md' : 'spec.md' });
@@ -399,7 +459,7 @@ export async function mergeUnit({ unitDir: unitArg, basePath: optBase = '', outP
   if (protoOutPath) {
     const protoIn = path.join(unitDir, 'prototype.html');
     if (!existsSync(protoIn)) return { ...r, ok: false, errors: [{ code: 'FILE_MISSING', where: protoIn, message: '文件不存在', fix: '页面单元必须有 prototype.html；服务单元不要传 --proto-out' }] };
-    const baseProto = basePath ? baseProtoPath(basePath) : '';
+    const baseProto = result.protoPath ?? (basePath ? baseProtoPath(basePath) : '');
     let html = await readFile(protoIn, 'utf8');
     if (baseProto && existsSync(baseProto)) {
       const m = mergePrototype(await readFile(baseProto, 'utf8'), html, result.md);
@@ -434,7 +494,7 @@ export async function mergeUnit({ unitDir: unitArg, basePath: optBase = '', outP
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 
 // 先记录待写入结果，再逐文件原子替换。中断后按摘要确认写入位置，避免重放增量。
-function archiveProgress(unitDir, outPath, protoOutPath) {
+function archiveProgress(unitDir, outPath, protoOutPath, basePath) {
   const change = ownChange(path.join(unitDir, 'spec.md'));
   if (!change || path.basename(path.dirname(change.dir)) !== 'archive') return null;
   const unit = path.basename(unitDir);
@@ -477,13 +537,18 @@ function archiveProgress(unitDir, outPath, protoOutPath) {
       pending[key] = { before: before === null ? null : sha256(before), after };
     }
     const staleDeltas = r.staleDeltas.map((d) => ({ ...d, dir: relative(d.dir) }));
-    const entry = { input, output: sha256(md), out: relative(out), protoOut: relative(protoOut), staleDeltas, pending };
+    const entry = { input, output: sha256(md), out: relative(out), protoOut: relative(protoOut), base: basePath ? path.resolve(basePath) : '', staleDeltas, pending };
     all.units[unit] = entry;
     save();
     return finish(entry, r);
   }
   const record = all.units[unit];
   if (!record) return { commit };
+  if (record.base === undefined && relative(basePath) === record.out) {
+    record.base = basePath ? path.resolve(basePath) : '';
+    save();
+  }
+  if ((record.base ?? '') !== (basePath ? path.resolve(basePath) : '')) return { done: conflict('索引中的主规范目标已变化') };
   if (record.input !== input) return { done: conflict('单元规范或原型来源在合并后改动过') };
   if (record.out !== relative(out) || record.protoOut !== relative(protoOut)) return { done: conflict('归档目标与原记录不符') };
   const staleDeltas = record.staleDeltas.map((d) => ({ ...d, dir: path.resolve(change.dir, d.dir) }));
@@ -495,7 +560,7 @@ function archiveProgress(unitDir, outPath, protoOutPath) {
 }
 
 // 用法：node merge-unit-spec.mjs <实现单元目录> [--base <基准 spec.md>] [--out <输出路径>] [--proto-out <原型输出路径>]
-// 实现单元目录下的 spec.md 是增量时与基准合并，是完整规范时原样输出；输出中「变更名:CAP-x/BR-yy」形式的规则引用统一改写成指向该变更 proposal.md 中 CAP-x 章节的相对链接，引用写法不合法或找不到来源时失败（REF_* 错误）
+// 实现单元目录下的 spec.md 是增量时与基准合并，是完整规范时原样输出；输出中「变更名:FEAT-x/BR-yy」形式的规则引用统一改写成指向该变更 proposal.md 中 FEAT-x 章节的相对链接，引用写法不合法或找不到来源时失败（REF_* 错误）
 // --out 覆盖已有主规范时，检查同一单元的其他活跃增量是否因本次写入而过时，结果在 staleDeltas 中，不影响本次写入
 // 归档写入记入归档目录的 archive-progress.json；重跑时命中记录返回 skipped: true 与当时的 staleDeltas，记录与文件不符时报 ARCHIVE_PROGRESS_CONFLICT
 // 输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1，不写入文件；未指定 --out 时 JSON 中带合并结果 md

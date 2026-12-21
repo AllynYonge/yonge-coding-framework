@@ -32,6 +32,84 @@ test('找不到修改对象时禁止把修改当成新增', () => {
   assert.ok(result.errors.length);
 });
 
+test('自定义原型目录与同名 HTML 均按画面合并，并保留其他活跃增量的冲突提示', async t => {
+  const root = mkdtempSync(path.join(tmpdir(), 'view-index-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const unitDir = path.join(root, 'changes/edit/specs/demo-view-home');
+  const other = path.join(root, 'changes/other/specs/demo-view-home');
+  const outPath = path.join(root, 'specs/home.md');
+  for (const dir of [unitDir, other, path.join(root, 'specs/art')]) mkdirSync(dir, { recursive: true });
+  const changes = delta.replace('1. 状态', '3.2 状态画面');
+  writeFileSync(path.join(unitDir, 'spec.md'), changes);
+  writeFileSync(path.join(other, 'spec.md'), changes.replace('当前', '另一版本'));
+  writeFileSync(path.join(unitDir, 'prototype.html'), '<section data-scene="A">当前</section>');
+  for (const file of ['home.html', 'art/preview.html']) {
+    const protoOutPath = path.join(root, 'specs', file);
+    const link = file === 'home.html' ? '—' : '[原型](art/preview.html)';
+    writeFileSync(path.join(root, 'specs/index.md'), '| 单元 ID | 主规范 | 原型 |\n|---|---|---|\n| demo-view-home | [首页](home.md) | ' + link + ' |');
+    writeFileSync(outPath, base.replace('服务', 'demo-view-home').replace('1. 状态', '3.2 状态画面'));
+    writeFileSync(protoOutPath, '<main id="scenes"><section data-scene="B">保留 ' + file + '</section></main>');
+    const result = await mergeUnit({ unitDir, outPath, protoOutPath });
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    assert.deepEqual(result.staleDeltas.map(item => item.change), ['other']);
+    const html = readFileSync(protoOutPath, 'utf8');
+    assert.match(html, /当前/);
+    assert.ok(html.includes('保留 ' + file));
+  }
+});
+
+test('增量单元身份必须与目录和索引一致', async t => {
+  const root = mkdtempSync(path.join(tmpdir(), 'unit-id-check-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const unitDir = path.join(root, 'changes/edit/specs/demo-module-target');
+  const target = path.join(root, 'specs/target.md');
+  mkdirSync(unitDir, { recursive: true });
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(target, '# 目标 (demo-module-target)\n\n## 1. 状态\n\n| ID | 值 |\n|---|---|\n| A | 原 |');
+  writeFileSync(path.join(root, 'specs/index.md'), '| 单元 ID | 类型 | 主规范 |\n|---|---|---|\n| demo-module-target | module | [目标](target.md) |');
+  const spec = path.join(unitDir, 'spec.md');
+  const delta = '# 目标 (demo-module-target)（增量）\n\n## 1. 状态\n\n| 变更 | ID | 值 |\n|---|---|---|\n| 修改 | A | 新 |';
+  writeFileSync(spec, delta);
+  assert.equal((await mergeUnit({ unitDir, outPath: target })).written, true);
+  assert.equal(readFileSync(target, 'utf8').includes('新'), true);
+  writeFileSync(spec, delta.replace('demo-module-target', 'demo-module-other'));
+  const mismatch = await mergeUnit({ unitDir, outPath: target });
+  assert.equal(mismatch.errors[0].code, 'UNIT_ID_MISMATCH');
+
+  writeFileSync(spec, delta);
+  writeFileSync(path.join(root, 'specs/index.md'), '| 单元 ID | 类型 | 主规范 |\n|---|---|---|\n| demo-module-target | view | [目标](target.md) |');
+  const typeConflict = await mergeUnit({ unitDir, outPath: target });
+  assert.equal(typeConflict.errors[0].code, 'UNIT_TYPE_CONFLICT');
+});
+
+test('归档接续重新核对索引，损坏链接返回结构化错误', async t => {
+  const root = mkdtempSync(path.join(tmpdir(), 'archive-index-resume-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const archive = path.join(root, 'changes/archive/2026-01-01-demo');
+  const unitDir = path.join(archive, 'specs/demo-module-resume');
+  const target = path.join(root, 'specs/resume.md');
+  mkdirSync(unitDir, { recursive: true });
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(path.join(unitDir, 'spec.md'), '# Resume (demo-module-resume)（增量）\n\n## 1. 状态\n\n| 变更 | ID | 值 |\n|---|---|---|\n| 新增 | C | 新行 |');
+  writeFileSync(target, '# Resume (demo-module-resume)\n\n## 1. 状态\n\n| ID | 值 |\n|---|---|\n| A | 原 |');
+  writeFileSync(path.join(root, 'specs/index.md'), '| 单元 ID | 类型 | 主规范 |\n|---|---|---|\n| demo-module-resume | module | [恢复](resume.md) |');
+  const options = { unitDir, outPath: target };
+  assert.equal((await mergeUnit(options)).written, true);
+  const state = JSON.parse(readFileSync(path.join(archive, 'archive-progress.json'), 'utf8'));
+  const current = readFileSync(target, 'utf8');
+  const after = createHash('sha256').update(current).digest('hex');
+  const updated = current + '\n新版本';
+  state.units['demo-module-resume'].pending = { spec: { before: after, after: createHash('sha256').update(updated).digest('hex') } };
+  writeFileSync(path.join(archive, 'archive-progress.json'), JSON.stringify(state));
+  const staged = target + '.pmcoder-' + state.units['demo-module-resume'].pending.spec.after;
+  writeFileSync(staged, updated);
+  writeFileSync(path.join(root, 'specs/index.md'), '| 单元 ID | 类型 | 主规范 |\n|---|---|---|\n| demo-module-resume | module | [恢复](other.md) |');
+  const stopped = await mergeUnit(options);
+  assert.equal(stopped.errors[0].code, 'UNIT_BASE');
+  assert.equal(readFileSync(target, 'utf8'), current);
+  assert.equal(existsSync(staged), true);
+});
+
 test('归档中断后重跑：已合并的单元直接跳过并返回当时的 staleDeltas，改动过的主规范不被覆盖', async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'merge-progress-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

@@ -7,9 +7,10 @@
     "test:workflow": "node --test workflow.integration.mjs",
     "check:view": "node check-view-format.mjs",
     "check:service": "node check-service-format.mjs",
+    "check:module": "node check-module-format.mjs",
     "check:layout": "node check-view-layout.mjs",
     "build": "node build-view-prototype.mjs",
-    "test": "node --test"
+    "test": "node --test *.test.mjs workflow.integration.mjs"
   },
   "dependencies": {
     "github-slugger": "2.0.0",

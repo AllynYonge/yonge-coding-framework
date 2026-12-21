@@ -3,8 +3,8 @@
   const annoById = new Map(data.annotations.map((a) => [a.id, a]));
   const sceneById = new Map(data.scenes.map((s) => [s.id, s]));
   const known = new Set([...data.pages.map((p) => p.id), ...sceneById.keys(), ...Object.keys(data.rules), ...Object.keys(data.events)]);
-  const ID_RE = /((?:[a-z0-9][a-z0-9-]*:)?CAP-\d+\/BR-\d+|E-[A-Z]+-\d+|PAGE-\d+(?:-\d+)*(?:@[a-z][a-z0-9-]*)?|待确认)/;
-  // 规则编号写作「变更名:CAP-x/BR-yy」；只有本单元所在变更的规则能跳到「业务方案」标签页，其他变更的规则只显示悬停说明
+  const ID_RE = /((?:[a-z0-9][a-z0-9-]*:)?FEAT-\d+\/BR-\d+|E-[A-Z]+-\d+|PAGE-\d+(?:-\d+)*(?:@[a-z][a-z0-9-]*)?|待确认)/;
+  // 规则编号写作「变更名:FEAT-x/BR-yy」；只有本单元所在变更的规则能跳到「业务方案」标签页，其他变更的规则只显示悬停说明
   const isOwnRule = (id) => !!data.ownChange && id.startsWith(`${data.ownChange}:`);
 
   const h = (tag, attrs = {}, ...kids) => {

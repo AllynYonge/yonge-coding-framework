@@ -6,13 +6,13 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import { toString as mdText } from 'mdast-util-to-string';
-import { isDelta, mergeSpec, findBaseSpec } from './merge-unit-spec.mjs';
+import { isDelta, mergeDelta, specUnitId } from './merge-unit-spec.mjs';
 import { resolveRefs } from './rule-refs.mjs';
 
 // 用法：node check-service-format.mjs <实现单元目录>
 //      node check-service-format.mjs --spec <spec.md>
-// 读取服务单元 <目录>/spec.md，核对三章结构、概述字段、容错表、SVC-xxx 小节与表格，以及全文的规则引用（一律写成「变更名:CAP-x/BR-yy」，须能在该变更的 proposal.md 中找到）
-// spec.md 是增量规范时，先与主规范 specs/features/*/units/<目录名>/spec.md 合并，核对基于合并结果
+// 读取服务单元 <目录>/spec.md，核对三章结构、概述字段、容错表、SVC-xxx 小节与表格，以及全文的规则引用（一律写成「变更名:FEAT-x/BR-yy」，须能在该变更的 proposal.md 中找到）
+// 增量规范按单元 ID 查找基准，核对合并结果
 // 输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1
 const RE = {
   svcId: /\(ID:\s*(SVC-\d+)\)/,
@@ -21,7 +21,7 @@ const RE = {
 const SEC = { '1': '服务概述', '2': '触发、调度与全局容错', '3': '核心业务逻辑' };
 const sec = (num) => `spec.md 第 ${num} 章「${SEC[num]}」`;
 
-export async function checkServiceSpec({ unitDir, specPath }) {
+export async function checkServiceSpec({ unitDir, specPath, unitId }) {
   const resolvedSpec = specPath ? path.resolve(specPath) : path.join(path.resolve(unitDir), 'spec.md');
   const resolvedUnitDir = path.dirname(resolvedSpec);
 
@@ -35,13 +35,11 @@ export async function checkServiceSpec({ unitDir, specPath }) {
   let md = await readFile(resolvedSpec, 'utf8');
   let basePath = '';
   if (isDelta(md)) {
-    const hits = await findBaseSpec(resolvedUnitDir, path.basename(resolvedUnitDir));
-    const merged = hits.length === 1 ? mergeSpec(await readFile(hits[0], 'utf8'), md) : null;
-    if (!merged?.ok) {
-      const errs = merged?.errors ?? [{ code: hits.length > 1 ? 'BASE_AMBIGUOUS' : 'BASE_NOT_FOUND', where: hits.join('、') || `specs/features/*/units/${path.basename(resolvedUnitDir)}/spec.md`, message: hits.length > 1 ? '多个功能模块下有同名实现单元' : '找不到增量规范的基准', fix: '尚未上线的实现单元写完整规范，标题不加（增量）；已上线的单元确认主规范中存在 units/{unit-id}/spec.md' }];
-      return { ok: false, mode: 'delta-merge', unit: path.basename(resolvedUnitDir), base: hits[0] ?? '', errors: errs, written: false };
+    const merged = await mergeDelta(resolvedUnitDir, md);
+    if (!merged.ok) {
+      return { ok: false, mode: 'delta-merge', unit: path.basename(resolvedUnitDir), base: merged.base, errors: merged.errors, written: false };
     }
-    basePath = hits[0];
+    basePath = merged.base;
     md = merged.md;
   }
 
@@ -148,7 +146,7 @@ if (sec3.length) {
         if (!flowTable.cols.includes(col)) fail('COLUMN_MISSING', `${where}「处理流程」表`, `表格缺少「${col}」列`, '处理流程表头必须包含：步骤、处理内容、输入、输出、校验/约束');
       }
       if (!flowTable.cols.some((c) => c.startsWith('校验/约束'))) {
-        fail('COLUMN_MISSING', `${where}「处理流程」表`, '表格缺少「校验/约束」列', '处理流程表头第 5 列必须为「校验/约束」（或「校验/约束（含异常分支与变更名:CAP-x/BR-xx 引用）」）');
+        fail('COLUMN_MISSING', `${where}「处理流程」表`, '表格缺少「校验/约束」列', '处理流程表头第 5 列必须为「校验/约束」（或「校验/约束（含异常分支与变更名:FEAT-x/BR-xx 引用）」）');
       }
     }
 
@@ -165,7 +163,7 @@ if (sec3.length) {
   return {
     ok: errors.length === 0,
     mode: 'check',
-    unit: path.basename(resolvedUnitDir),
+    unit: unitId ?? specUnitId(resolvedSpec),
     ...(basePath ? { base: basePath } : {}),
     stats: { svcs: svcIds.size, steps: totalSteps, capabilities: totalCaps, rules: new Set(resolved.refs.filter((r) => r.key).map((r) => r.key)).size },
     errors,

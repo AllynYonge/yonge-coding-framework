@@ -6,216 +6,69 @@ description: |
   Orca 管理的工作树用 `orca-cli`；开发完成后收尾、清理分支用 `pmcoder-cleanup-development-branch`。
 ---
 
-# Using Git Worktrees
+# 创建隔离的 Git 工作树
 
-## Overview
+Git 工作树让多个分支在独立目录中并行开发，共享同一仓库历史且互不干扰。核心顺序：选定目录 → 安全核验 → 创建工作树 → 安装依赖 → 验证基线测试。
 
-Git worktrees create isolated workspaces sharing the same repository, allowing work on multiple branches simultaneously without switching.
+## 1. 选择工作树目录
 
-**Core principle:** Systematic directory selection + safety verification = reliable isolation.
+按以下优先级确定目录位置：
 
-**Announce at start:** "I'm using the using-git-worktrees skill to set up an isolated workspace."
+1. **检查仓库内已有目录**：依次检查 `.worktrees/` 与 `worktrees/`；两者都存在时优先使用 `.worktrees/`。
+2. **检查 `CLAUDE.md` / `AGENTS.md` 约定**：若项目文档已指定工作树目录，直接采用。
+3. **询问用户**：以上均无约定时，让用户二选一：
+   - `.worktrees/`（项目内隐藏目录）
+   - `~/.local/share/pmcoder/worktrees/<项目名>/`（项目外全局目录）
 
-## Directory Selection Process
+## 2. 安全核验（仅项目内目录）
 
-Follow this priority order:
-
-### 1. Check Existing Directories
-
-```bash
-# Check in priority order
-ls -d .worktrees 2>/dev/null     # Preferred (hidden)
-ls -d worktrees 2>/dev/null      # Alternative
-```
-
-**If found:** Use that directory. If both exist, `.worktrees` wins.
-
-### 2. Check CLAUDE.md
+使用第 1 步选定的项目内工作树目录（如 `.worktrees/`、`worktrees/` 或项目文档指定目录）前，必须确认该目录已被 Git 忽略：
 
 ```bash
-grep -i "worktree.*director" CLAUDE.md 2>/dev/null
+git check-ignore -q "<目标目录>"
 ```
 
-**If preference specified:** Use it without asking.
+若未被忽略，将对应目录写入 `.gitignore` 后继续创建工作树，并在汇报中提醒用户自行决定何时提交 `.gitignore` 变更；未经用户明确授权禁止自动执行 `git commit`。使用项目外全局目录时跳过本步。
 
-### 3. Ask User
+## 3. 创建工作树
 
-If no directory exists and no CLAUDE.md preference:
-
-```
-No worktree directory found. Where should I create worktrees?
-
-1. .worktrees/ (project-local, hidden)
-2. ~/.config/superpowers/worktrees/<project-name>/ (global location)
-
-Which would you prefer?
-```
-
-## Safety Verification
-
-### For Project-Local Directories (.worktrees or worktrees)
-
-**MUST verify directory is ignored before creating worktree:**
+使用项目外全局目录时，`<项目名>` 取 `basename "$(git rev-parse --show-toplevel)"`；工作树目录名建议用短标识或将分支名中的 `/` 替换为 `-`，避免生成多余嵌套目录：
 
 ```bash
-# Check if directory is ignored (respects local, global, and system gitignore)
-git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
+git worktree list
+git worktree add "<工作树路径>" -b "<分支名>" "<base-branch>"
 ```
 
-**If NOT ignored:**
+从当前 `HEAD` 切出时可省略 `<base-branch>`。目标分支已存在时先确认未被其他工作树占用，再省略 `-b` 与 `<base-branch>` 直接检出。
 
-Per Jesse's rule "Fix broken things immediately":
-1. Add appropriate line to .gitignore
-2. Commit the change
-3. Proceed with worktree creation
+## 4. 初始化项目依赖
 
-**Why critical:** Prevents accidentally committing worktree contents to repository.
+进入新建工作树目录，按项目实际配置文件自动安装依赖：
 
-### For Global Directory (~/.config/superpowers/worktrees)
+| 检测到文件 | 初始化命令 |
+|---|---|
+| `package.json` | 按锁文件选择 `npm install` / `pnpm install` / `bun install` |
+| `Cargo.toml` | `cargo build` |
+| `pyproject.toml` / `requirements.txt` | 按项目工具选择 `uv sync` / `poetry install` / `pip install -r requirements.txt` |
+| `go.mod` | `go mod download` |
 
-No .gitignore verification needed - outside project entirely.
+未检测到依赖声明时跳过本步。
 
-## Creation Steps
+## 5. 验证基线测试
 
-### 1. Detect Project Name
+在新建工作树中运行项目测试套件，确认开工前基线干净：
 
-```bash
-project=$(basename "$(git rev-parse --show-toplevel)")
-```
+- **测试全部通过**：汇报工作树完整路径、分支名及通过数量，准备开工。
+- **测试存在失败**：如实列出失败项并暂停，由用户决定先排查基线问题或继续开发。
+- **无测试套件**：项目未配置测试套件时，在汇报中如实注明无可用基线测试，禁止静默跳过。
 
-### 2. Create Worktree
+## 关键约束
 
-```bash
-# Determine full path
-case $LOCATION in
-  .worktrees|worktrees)
-    path="$LOCATION/$BRANCH_NAME"
-    ;;
-  ~/.config/superpowers/worktrees/*)
-    path="~/.config/superpowers/worktrees/$project/$BRANCH_NAME"
-    ;;
-esac
+- 项目内工作树目录必须通过 `git check-ignore` 校验后才能创建。
+- 存在测试套件时禁止跳过基线测试，也禁止在基线失败时未经确认直接开始实现。
+- 未经用户授权禁止自动提交 `.gitignore` 或其他文件。
 
-# Create worktree with new branch
-git worktree add "$path" -b "$BRANCH_NAME"
-cd "$path"
-```
+## 协作衔接
 
-### 3. Run Project Setup
-
-Auto-detect and run appropriate setup:
-
-```bash
-# Node.js
-if [ -f package.json ]; then npm install; fi
-
-# Rust
-if [ -f Cargo.toml ]; then cargo build; fi
-
-# Python
-if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-if [ -f pyproject.toml ]; then poetry install; fi
-
-# Go
-if [ -f go.mod ]; then go mod download; fi
-```
-
-### 4. Verify Clean Baseline
-
-Run tests to ensure worktree starts clean:
-
-```bash
-# Examples - use project-appropriate command
-npm test
-cargo test
-pytest
-go test ./...
-```
-
-**If tests fail:** Report failures, ask whether to proceed or investigate.
-
-**If tests pass:** Report ready.
-
-### 5. Report Location
-
-```
-Worktree ready at <full-path>
-Tests passing (<N> tests, 0 failures)
-Ready to implement <feature-name>
-```
-
-## Quick Reference
-
-| Situation | Action |
-|-----------|--------|
-| `.worktrees/` exists | Use it (verify ignored) |
-| `worktrees/` exists | Use it (verify ignored) |
-| Both exist | Use `.worktrees/` |
-| Neither exists | Check CLAUDE.md → Ask user |
-| Directory not ignored | Add to .gitignore + commit |
-| Tests fail during baseline | Report failures + ask |
-| No package.json/Cargo.toml | Skip dependency install |
-
-## Common Mistakes
-
-### Skipping ignore verification
-
-- **Problem:** Worktree contents get tracked, pollute git status
-- **Fix:** Always use `git check-ignore` before creating project-local worktree
-
-### Assuming directory location
-
-- **Problem:** Creates inconsistency, violates project conventions
-- **Fix:** Follow priority: existing > CLAUDE.md > ask
-
-### Proceeding with failing tests
-
-- **Problem:** Can't distinguish new bugs from pre-existing issues
-- **Fix:** Report failures, get explicit permission to proceed
-
-### Hardcoding setup commands
-
-- **Problem:** Breaks on projects using different tools
-- **Fix:** Auto-detect from project files (package.json, etc.)
-
-## Example Workflow
-
-```
-You: I'm using the using-git-worktrees skill to set up an isolated workspace.
-
-[Check .worktrees/ - exists]
-[Verify ignored - git check-ignore confirms .worktrees/ is ignored]
-[Create worktree: git worktree add .worktrees/auth -b feature/auth]
-[Run npm install]
-[Run npm test - 47 passing]
-
-Worktree ready at /Users/jesse/myproject/.worktrees/auth
-Tests passing (47 tests, 0 failures)
-Ready to implement auth feature
-```
-
-## Red Flags
-
-**Never:**
-- Create worktree without verifying it's ignored (project-local)
-- Skip baseline test verification
-- Proceed with failing tests without asking
-- Assume directory location when ambiguous
-- Skip CLAUDE.md check
-
-**Always:**
-- Follow directory priority: existing > CLAUDE.md > ask
-- Verify directory is ignored for project-local
-- Auto-detect and run project setup
-- Verify clean test baseline
-
-## Integration
-
-**Called by:**
-- **brainstorming** (Phase 4) - REQUIRED when design is approved and implementation follows
-- **subagent-driven-development** - REQUIRED before executing any tasks
-- **executing-plans** - REQUIRED before executing any tasks
-- Any skill needing isolated workspace
-
-**Pairs with:**
-- **finishing-a-development-branch** - REQUIRED for cleanup after work complete
+- 开发前由 `pmcoder-subagent-apply-change` 或用户主动调用以建立隔离目录。
+- 开发完成后配合 `pmcoder-cleanup-development-branch` 合入分支并清理工作树。

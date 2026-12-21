@@ -187,7 +187,7 @@
   - `low-contrast`（反模式检测规则，只限禁用状态）：禁用控件的文字用 `color-border-strong`，对比度约 3.7:1，低于正文的 4.5:1。WCAG 不要求禁用控件达到对比度，压低对比度正是为了让禁用和可用一眼分开；可用状态的文字和占位文字都达到 4.5:1。
 - 命中区域低于 44px：`size-control` 28px、`size-row` 32px，低于触屏的 44px 下限。本产品是鼠标和键盘操作的桌面应用，高频长时间编辑需要一屏看到完整的卡槽列表，所以不把命中区域撑到 44px；移植到触屏设备时需要重新定义这两个尺寸。
 - 输入框静止轮廓：输入框描边用 `color-border`，对 `color-surface-sunken` 约 1.4:1，低于承载含义的边界所需的 3:1；输入框底色 `color-surface-sunken` 与窗格面 `color-surface` 约 1.1:1。悬停时描边升到 `color-border-strong`（约 4:1），聚焦时有 `color-focus-ring` 外描边，静止状态的轮廓较弱，换来的是整体保持低对比的分层观感。
-- 单步撤销：本产品版本不纳入多步撤销与重做（见 `openspec/changes/archive/2026-10-25-local-video-mixer-mvp/proposal.md` 1.3），本风格只对最近一次可恢复的移除提供单步撤销，以满足低自由度「能恢复的操作提供撤销」的底线。
+- 单步撤销：本产品版本不纳入多步撤销与重做（见 `examples/video-mixer/openspec/changes/archive/2026-10-25-local-video-mixer-mvp/proposal.md` 1.3），本风格只对最近一次可恢复的移除提供单步撤销，以满足低自由度「能恢复的操作提供撤销」的底线。
 - 网页自检脚本无法悬停只在行或块被悬停、聚焦时出现的图标按钮（卡槽行操作、工程块的删除按钮），这类按钮的状态在 `icon-btn` 所属的 `button` 预览和 `sidebar`、`table`、`card` 预览的静态样张中检查。
 
 ## 修改记录

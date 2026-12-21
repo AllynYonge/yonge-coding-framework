@@ -7,7 +7,7 @@
 1. **定位页面设计稿与设计规范画板**：读取页面 `.pen` 文件：从调用方的设计稿同步流程进入时，使用刚同步过的文件；调用方或用户指定了文件时，使用指定的文件；都没有时，询问用户。设计规范画板按 SKILL.md「加载项目设计规范」定位（`ui-guidelines.pen` 不存在时，以那一节检索到的规范文件作为检查基准）
 2. **先比对版本，再检查一致性并判定处理方向**：读页面 `.pen` 的 `ds-version` 和 `ds-hash-<英文名>` 变量（SKILL.md「加载项目设计规范」末段复制规范组件时写入），与 `design-styles/<active>/build/index.json` 对照：
    - `ds-version` 等于 index.json 的 `version`：规范自上次复制后没变，从页面复制来的规范组件不用逐项比对，只检查页面自己新画的部分。
-   - 不相等：逐个比对 `ds-hash-<英文名>` 与 index.json 里同名组件的 `hash`，hash 变了的组件直接列为不一致项（处理方式：按规范重新复制），hash 没变的组件不用逐项比对；设计变量照常按下面的方法全量比对。
+   - 不相等：逐个比对 `ds-hash-<英文名>` 与 index.json 里同名组件的 `hash`，hash 变了的组件直接列为不一致项（处理方式：按规范重新复制），hash 没变的组件不用逐项比对；设计变量照常按下面的方法全部比对。
    - 页面里没有这些变量：说明还没记录过，全部按下面的方法检查。
 
    对照设计规范，逐维度检查页面 `.pen` 文件是否存在不一致：
@@ -24,8 +24,8 @@
 
    两份清单都为空时告诉用户并结束
 4. **执行画板对齐**：
-   - **调整页面兼容设计规范**：按 SKILL.md 第 1 步切换到页面 `.pen` 文件并检查锚点，把不一致节点的颜色、字号、圆角、间距、图标或布局结构改成规范的定义。规范组件按 SKILL.md「加载项目设计规范」末段的方法补写变量、复制控件样式，并更新 `ds-version` 和重新复制过的组件的 `ds-hash-<英文名>`
-   - **修改设计规范画板兼容新页面**：按 SKILL.md 第 1 步切换并确认 Pencil 当前激活路径为 `design-styles/<active>/pencil/ui-guidelines.pen`，按变更维度更新画板对应区域（颜色、字号、圆角、间距等设计变量通过 `SetVariables` 写入，`Overview` 区样张由 tokens 生成，不手画，交给下一步的 `design-style-generator --sync` 重新生成；图标与组件设为 `reusable: true` 写入 `Components` 区对应分类；通用模块排版写入 `Cases` 区；页面框架写入 `Frameworks` 区）
-   - **同步新增组件**：按 SKILL.md 第 1 步切换并确认 Pencil 当前激活路径为 `design-styles/<active>/pencil/ui-guidelines.pen`，把用户确认的组件从页面 `.pen` 读出结构与属性，作为 `reusable: true` 写入 `Components` 区对应分类。用户没有选择同步的组件保持在页面中不动
+   - **调整页面兼容设计规范**：按 SKILL.md 第 1 步切换到页面 `.pen` 文件并核对固定标识，把不一致节点的颜色、字号、圆角、间距、图标或布局结构改成规范的定义。规范组件按 SKILL.md「加载项目设计规范」末段的方法补写变量、复制控件样式，并更新 `ds-version` 和重新复制过的组件的 `ds-hash-<英文名>`
+   - **修改设计规范画板兼容新页面**：按 SKILL.md 第 1 步切换并确认 Pencil 当前打开的文件路径为 `design-styles/<active>/pencil/ui-guidelines.pen`，按变更维度更新画板对应区域（颜色、字号、圆角、间距等设计变量通过 `SetVariables` 写入，`Overview` 区样张由 tokens 生成，不手画，交给下一步的 `design-style-generator --sync` 重新生成；图标与组件设为 `reusable: true` 写入 `Components` 区对应分类；通用模块排版写入 `Cases` 区；页面框架写入 `Frameworks` 区）
+   - **同步新增组件**：按 SKILL.md 第 1 步切换并确认 Pencil 当前打开的文件路径为 `design-styles/<active>/pencil/ui-guidelines.pen`，把用户确认的组件从页面 `.pen` 读出结构与属性，作为 `reusable: true` 写入 `Components` 区对应分类。用户没有选择同步的组件保持在页面中不动
 5. **说明对齐结果并衔接下游同步**：向用户说明已调整的页面节点清单、已同步的新增组件清单与 `ui-guidelines.pen` 画板的更新内容，并提示页面中按规范组件复制的控件不会随规范组件自动更新；若修改了 `ui-guidelines.pen` 画板，询问用户是否立即调用 `design-style-generator --sync` 将画板改动同步至设计规范的其他产物（入口文件 `DESIGN.md`、单元规则、`tokens.json`、`build/`、网页预览）
 

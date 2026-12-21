@@ -71,7 +71,7 @@ directories:
 
 ### A4 验证
 
-用新目录中某份文档的主题做一次 hybrid 检索：
+用新目录中某份文档的主题做一次混合检索（hybrid）：
 
 ```bash
 uv run <本技能目录>/scripts/search.py "{新目录中某份文档的主题}" --max-results 3

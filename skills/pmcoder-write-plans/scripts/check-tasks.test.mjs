@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -160,10 +160,14 @@ test('缺少合并工具时阻止活跃增量放行；归档后按原文定位�
   const delta = '# u（增量）\n\n## 1. 状态\n\n| 变更 | ID | 值 |\n|---|---|---|\n| 新增 | NEW-ROW | 新 |\n';
   const tasks = (anchor) => '## 1. 服务\n' + task('1.1', 'a.ts', { verb: '实现', extra: `  引用：specs/u/spec.md :: "${anchor}"\n` });
   const active = change(t, { 'specs/u/spec.md': delta, '/openspec/specs/features/m/units/u/spec.md': base, 'tasks.md': tasks('A') });
-  const result = await checkTasks(active);
+  const result = await checkTasks(active, null);
   assert.equal(result.ready, undefined);
   assert.equal(result.errors[0].code, 'REF_DELTA');
   assert.match(result.errors[0].message, /--implspec-dir/);
+
+  const autoResult = await checkTasks(active);
+  assert.equal(autoResult.ok, true, JSON.stringify(autoResult.errors));
+  assert.deepEqual(autoResult.ready, ['1.1']);
 
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'check-tasks-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -174,4 +178,28 @@ test('缺少合并工具时阻止活跃增量放行；归档后按原文定位�
   writeFileSync(path.join(root, 'openspec/specs/features/m/units/u/spec.md'), base.replace('| A | 原文 |', '| A | 原文 |\n| NEW-ROW | 新 |'));
   writeFileSync(path.join(dir, 'tasks.md'), tasks('NEW-ROW'));
   assert.deepEqual(await codes(dir), []);
+});
+
+test('workspace archive 自动重写变更内非 tasks.md 的相对路径链接且跳过代码块', (t) => {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'ws-archive-links-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const ws = path.join(here, 'workspace.mjs');
+  const run = (...args) => spawnSync(process.execPath, [ws, ...args], { cwd: root, encoding: 'utf8' });
+
+  assert.equal(run('create', 'rename-copy').status, 0);
+  mkdirSync(path.join(root, 'openspec/specs/features/m'), { recursive: true });
+  writeFileSync(path.join(root, 'openspec/specs/features/m/data-model.md'), '# 模型\n\n## 实体\n');
+  const changeDir = path.join(root, 'openspec/changes/rename-copy');
+  writeFileSync(path.join(changeDir, 'tasks.md'), '- [x] 1. 完成验证\n');
+  writeFileSync(
+    path.join(changeDir, 'data-model.md'),
+    '基准：[模型](../../specs/features/m/data-model.md#实体)\n\n```md\n[示例](../../specs/features/m/data-model.md)\n```\n',
+  );
+
+  const archived = JSON.parse(run('archive', 'rename-copy').stdout);
+  assert.equal(archived.ok, true, JSON.stringify(archived.errors));
+  assert.equal(archived.rewrittenLinks, 1);
+  const content = readFileSync(path.join(archived.path, 'data-model.md'), 'utf8');
+  assert.match(content, /\(\.\.\/\.\.\/\.\.\/specs\/features\/m\/data-model\.md#实体\)/);
+  assert.match(content, /```md\n\[示例\]\(\.\.\/\.\.\/specs\/features\/m\/data-model\.md\)\n```/);
 });

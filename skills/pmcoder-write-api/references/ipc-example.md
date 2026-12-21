@@ -7,7 +7,7 @@
 
 ## 范围
 
-- **目标能力：** note-basic:CAP-1 笔记的列表、创建与本地导出
+- **目标能力：** note-basic:FEAT-1 笔记的列表、创建与本地导出
 - **不在本规约范围内：** 云端同步、多窗口协同编辑
 - **进程边界：** renderer 只负责展示与交互；preload 暴露 `window.noteApi` 白名单方法；main 负责文件读写与导出任务
 
@@ -33,9 +33,9 @@ type IpcResult<T> =
 | code | 含义 | retryable | 关联规则 |
 | :--- | :--- | :--- | :--- |
 | `VALIDATION_FAILED` | 参数未通过 main 进程 schema 校验 | 否 | — |
-| `NOTE_TITLE_DUPLICATED` | 同一笔记本下标题重复 | 否 | note-basic:CAP-1/BR-02 |
+| `NOTE_TITLE_DUPLICATED` | 同一笔记本下标题重复 | 否 | note-basic:FEAT-1/BR-02 |
 | `NOTE_NOT_FOUND` | 笔记不存在或已删除 | 否 | — |
-| `EXPORT_WRITE_FAILED` | 导出文件写入失败 | 是 | note-basic:CAP-1/BR-05 |
+| `EXPORT_WRITE_FAILED` | 导出文件写入失败 | 是 | note-basic:FEAT-1/BR-05 |
 
 ### 事件推送约定
 
@@ -101,7 +101,7 @@ type NoteSummary = {
 - **类型：** Command
 - **调用语义：** 用户在新建弹窗点击确认时调用，写入笔记文件；note-view-list E-LIST-02，SVC-002
 - **幂等性：** 非幂等
-- **业务规则：** note-basic:CAP-1/BR-02
+- **业务规则：** note-basic:FEAT-1/BR-02
 - **preload 暴露：** `window.noteApi.create(input)`
 
 **输入：**
@@ -131,7 +131,7 @@ type NoteSummary = {
 - **类型：** Command
 - **调用语义：** 用户点击导出时调用，立即返回任务 ID，导出在 main 进程后台执行；note-view-list E-LIST-03，SVC-003
 - **幂等性：** 非幂等
-- **业务规则：** note-basic:CAP-1/BR-05
+- **业务规则：** note-basic:FEAT-1/BR-05
 - **preload 暴露：** `window.noteApi.exportStart(input)`
 
 **输入：**

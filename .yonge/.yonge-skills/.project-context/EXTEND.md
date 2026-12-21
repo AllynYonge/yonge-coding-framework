@@ -2,6 +2,7 @@
 version: 1
 directories:
   - openspec/specs
+  - docs
   - poc
 ---
 

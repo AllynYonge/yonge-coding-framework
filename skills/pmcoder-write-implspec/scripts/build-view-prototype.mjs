@@ -403,7 +403,7 @@ const sceneLines = (text) => {
 };
 report.lines = sceneLines(html);
 
-// 共享样式和字体变化会影响所有画面，远程资源无法仅凭地址证明内容一致。
+// 共享样式和远程样式表变化会影响所有画面；单画面内的图标与图片变更已体现在该画面的 hashes 中。
 report.visualHash = createHash('sha256').update(sceneStyle).update(JSON.stringify(remoteSheets)).digest('hex');
 report.externalAssets = remoteSheets.length > 0 || /url\(\s*['"]?(?!data:)[^'"\s]/i.test(sceneStyle) ||
   selectAll('#scenes [src], #scenes [srcset], #scenes iconify-icon', htmlTree).some((el) =>
@@ -430,7 +430,6 @@ for (const key of changedComponents) {
 report.diff = {
   comparable: Boolean(previous?.ok && previous.hashes && previous.annoIndex && report.unit &&
     previous.unit === report.unit && previous.visualHash === report.visualHash &&
-    previous.externalAssets === false && !report.externalAssets &&
     changedComponents.every((key) => Object.hasOwn(previous.annoIndex, key) || Object.hasOwn(report.annoIndex, key))),
   changed: ids.filter((id) => previous?.hashes?.[id] !== report.hashes[id]),
   removed: Object.keys(previous?.hashes ?? {}).filter((id) => !Object.hasOwn(report.hashes, id)),
@@ -477,19 +476,19 @@ const docHtml = String(
   await unified().use(remarkParse).use(remarkGfm).use(remarkRehype, { allowDangerousHtml: true }).use(rehypeSlug).use(rowAnchors).use(wrapTables).use(rehypeStringify, { allowDangerousHtml: true }).process(md),
 );
 
-// 本变更的 proposal.md 渲染为「业务方案」标签页：给第四章各 CAP 小节下的 BR 列表项加锚点 rule-CAP-x-BR-yy，供本变更的规则链接跳转；其他变更的规则只在悬停说明中显示
+// 本变更的 proposal.md 渲染为「业务方案」标签页：给第四章各 FEAT 小节下的 BR 列表项加锚点 rule-FEAT-x-BR-yy，供本变更的规则链接跳转；其他变更的规则只在悬停说明中显示
 const ruleAnchors = () => (tree) => {
-  let cap = '';
+  let feat = '';
   visit(tree, 'element', (node) => {
     if (/^h[1-6]$/.test(node.tagName)) {
-      const m = hastText(node).trim().match(/^(CAP-\d+)/);
-      if (node.tagName === 'h3') cap = m ? m[1] : '';
-      else if (/^h[12]$/.test(node.tagName)) cap = '';
+      const m = hastText(node).trim().match(/^(FEAT-\d+)/);
+      if (node.tagName === 'h3') feat = m ? m[1] : '';
+      else if (/^h[12]$/.test(node.tagName)) feat = '';
       return;
     }
-    if (node.tagName !== 'li' || !cap) return;
+    if (node.tagName !== 'li' || !feat) return;
     const br = hastText(node).trim().match(/^(BR-\d+)[：:]/);
-    if (br && rules[`${own.name}:${cap}/${br[1]}`]) node.properties.id = `rule-${cap}-${br[1]}`;
+    if (br && rules[`${own.name}:${feat}/${br[1]}`]) node.properties.id = `rule-${feat}-${br[1]}`;
   });
 };
 const proposalHtml = own?.proposalFile

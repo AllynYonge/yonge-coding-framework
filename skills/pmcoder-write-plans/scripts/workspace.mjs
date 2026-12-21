@@ -2,7 +2,6 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkTasks } from './check-tasks.mjs';
 
 const datePrefix = /^\d{4}-\d{2}-\d{2}-/;
 const step = process.argv[2] ?? 'workspace';
@@ -46,6 +45,7 @@ async function run() {
     return { ok: true, changeRoot };
   }
   if (!active.includes(name)) return fail('MISSING', name, history.length ? '核对归档目录：' + history.join('、') : '运行 list 核对变更名');
+  const { checkTasks, rewriteArchivedLinks } = await import('./check-tasks.mjs');
   const plan = await checkTasks(changeRoot, values['implspec-dir']);
   if (step === 'status' || !plan.ok) return { ...plan, changeRoot };
   if (!plan.total || plan.done !== plan.total) return fail('INCOMPLETE', name, '完成并验证所有任务后再归档');
@@ -54,7 +54,8 @@ async function run() {
   if (history.length || lstatSync(target, { throwIfNoEntry: false })) return fail('CONFLICT', name, '核对同名历史，保留已有目录');
   mkdirSync(archive, { recursive: true });
   renameSync(changeRoot, target);
-  return { ok: true, archivedAs, path: target };
+  const rewrittenLinks = rewriteArchivedLinks(changeRoot, target, [root, process.cwd()]);
+  return { ok: true, archivedAs, path: target, rewrittenLinks };
 }
 
 try {

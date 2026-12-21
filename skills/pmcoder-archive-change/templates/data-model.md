@@ -4,14 +4,6 @@
 <!-- 此文件描述模块的当前全貌，每次同步时补充缺失或更新变更的部分 -->
 <!-- 章节与变更目录 data-model.md 一一对应（由 pmcoder-write-datamodel 产出），按章节完整搬入，不删减栏位 -->
 
-## 变更历史
-
-<!-- 每次同步时追加一条记录，记录来源变更和日期 -->
-
-| 日期 | 来源变更 | 变更说明 |
-|------|----------|----------|
-| {{date}} | [{{change-name}}]({{data-model-path}}) | {{本次整合的内容概要}} |
-
 ## 实体关系
 
 <!-- 沿用来源的 Mermaid erDiagram -->
@@ -26,7 +18,7 @@
 
 | 字段 | 类型 | 约束 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| {{field}} | {{type}} | {{constraints}} | {{default 或 —}} | {{description，含关联规则 CAP-x/BR-xx}} |
+| {{field}} | {{type}} | {{constraints}} | {{default 或 —}} | {{description，含关联规则 FEAT-x/BR-xx}} |
 
 **索引：**
 

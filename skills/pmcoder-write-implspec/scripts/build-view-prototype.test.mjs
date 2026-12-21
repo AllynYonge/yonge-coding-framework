@@ -11,7 +11,7 @@ import { chromium } from 'playwright-core';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const build = path.join(here, 'build-view-prototype.mjs');
 
-const SPEC = `# 工程列表 页面实现规范(list-view)
+const SPEC = `# 工程列表 (list-view)
 
 ## 1. 阅读指引
 
@@ -109,7 +109,7 @@ function unit({ scenes = SCENE_OK, spec = SPEC, source = '' } = {}) {
   mkdirSync(dir, { recursive: true });
   // build-view-prototype.mjs 向上找 .git 确定项目根，临时目录需要占位
   mkdirSync(path.join(root, '.git'), { recursive: true });
-  writeFileSync(path.join(root, 'openspec/changes/alpha/proposal.md'), '# 变更\n\n## 四、各能力详述\n\n### CAP-1：列表\n\n#### 业务规则\n\n- BR-01：可以打开工程\n');
+  writeFileSync(path.join(root, 'openspec/changes/alpha/proposal.md'), '# 变更\n\n## 四、各能力详述\n\n### FEAT-1：列表\n\n#### 业务规则\n\n- BR-01：可以打开工程\n');
   writeFileSync(path.join(dir, 'spec.md'), spec);
   writeFileSync(path.join(dir, 'prototype.html'), proto(scenes).replace('<main id="scenes">', `${source}\n<main id="scenes">`));
   return { root, dir };
@@ -223,7 +223,7 @@ test('画面内容变化只改变该画面的 hash', () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test('复审对照新旧组件与删除项，外部资源或共享样式变化时不能仅凭画面摘要判断', (t) => {
+test('复审对照新旧组件与删除项，共享样式或单元变化时不能仅凭画面摘要判断', (t) => {
   const { root, dir } = unit();
   t.after(() => rmSync(root, { recursive: true, force: true }));
   styleDir(root);
@@ -238,10 +238,39 @@ test('复审对照新旧组件与删除项，外部资源或共享样式变化�
   const old = { hashes: { ...first.hashes, deleted: 'old' }, annoIndex: { OldCard: ['PAGE-001@ready'] } };
   assert.deepEqual(compare(old, '--component', 'OldCard', '--component', 'ProjectCard'),
     { comparable: true, changed: [], removed: ['deleted'], related: ['PAGE-001@ready'] });
-  for (const change of [{ ok: false }, { visualHash: 'old' }, { unit: 'other' }, { externalAssets: true }]) {
+  for (const change of [{ ok: false }, { visualHash: 'old' }, { unit: 'other' }]) {
     assert.equal(compare(change).comparable, false);
   }
   assert.equal(compare({}, '--component', 'Unknown').comparable, false);
+});
+
+test('含 iconify-icon 与固定外链图的高保真原型仍支持局部画面复审', (t) => {
+  const { root, dir } = unit({
+    scenes: `<section class="scene" data-scene="PAGE-001@ready">
+  <div class="vw-screen">
+    <div data-anno="ProjectCard"><iconify-icon icon="lucide:film"></iconify-icon><img src="https://picsum.photos/seed/demo/400/300" alt="cover">就绪</div>
+  </div>
+</section>
+<section class="scene" data-scene="PAGE-001@empty">
+  <div class="vw-screen">
+    <div data-anno="ProjectCard"><iconify-icon icon="lucide:film"></iconify-icon>空</div>
+  </div>
+</section>`,
+    spec: SPEC.replace('| PAGE-001@ready | 就绪 | `READY` |', '| PAGE-001@ready | 就绪 | `READY` |\n| PAGE-001@empty | 空 | `READY` |'),
+  });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  styleDir(root);
+  const first = run([dir], { cwd: root }).json;
+  assert.equal(first.ok, true, JSON.stringify(first.errors));
+  assert.equal(first.externalAssets, true);
+  const changed = readFileSync(path.join(dir, 'prototype.html'), 'utf8').replace('>空</div>', '>暂无数据</div>');
+  writeFileSync(path.join(dir, 'prototype.html'), changed);
+  const previous = path.join(root, 'previous.json');
+  writeFileSync(previous, JSON.stringify(first));
+  const second = run([dir, '--previous', previous], { cwd: root }).json;
+  assert.equal(second.ok, true, JSON.stringify(second.errors));
+  assert.equal(second.externalAssets, true);
+  assert.deepEqual(second.diff, { comparable: true, changed: ['PAGE-001@empty'], removed: [], related: [] });
 });
 
 test('组件名索引覆盖标注的元素键形式', () => {

@@ -18,13 +18,13 @@
 ```markdown
 # 统一配置来源
 
-依据：design.md。保持命令行参数与输出兼容。
+共享约束：保持命令行参数、配置文件格式与退出码兼容（关联模式：`cli-automation-contract`）；公共读取器统一维护在 `src/config.ts`，按「CLI 参数 > 环境变量 > 配置文件 > 默认值」优先级合并。
 
 ## 1. 公共读取器
 
 - [ ] 1.1 实现并测试读取器
   文件：src/config.ts, tests/config.test.ts
-  引用：design.md :: "配置优先级"
+  验证：运行 `npm test -- tests/config.test.ts`，覆盖四级优先级、引号内 `#` 保留与缺必填项报错。
 
 ## 2. 接入 [依赖: 1]
 

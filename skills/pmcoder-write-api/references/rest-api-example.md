@@ -7,7 +7,7 @@
 
 ## 范围
 
-- **目标能力：** note-basic:CAP-1 笔记的列表、创建与删除
+- **目标能力：** note-basic:FEAT-1 笔记的列表、创建与删除
 - **不在本规约范围内：** 笔记分享、附件上传
 - **基础路径：** `/api/v1`
 
@@ -45,9 +45,9 @@
 | code | 含义 | HTTP 状态码 | 关联规则 |
 | :--- | :--- | :--- | :--- |
 | `unauthorized` | 未登录或 Token 过期 | 401 | — |
-| `forbidden` | 不是笔记本的成员 | 403 | note-basic:CAP-1/BR-01 |
+| `forbidden` | 不是笔记本的成员 | 403 | note-basic:FEAT-1/BR-01 |
 | `not_found` | 笔记本或笔记不存在 | 404 | — |
-| `title_duplicated` | 同一笔记本下标题重复 | 409 | note-basic:CAP-1/BR-02 |
+| `title_duplicated` | 同一笔记本下标题重复 | 409 | note-basic:FEAT-1/BR-02 |
 | `validation_error` | 字段校验失败 | 422 | — |
 
 ### 分页与过滤约定
@@ -82,7 +82,7 @@
 - **类型：** Query
 - **调用语义：** 页面初始化、翻页或搜索时调用，只读无副作用；note-view-list E-LIST-01，SVC-001
 - **幂等性：** 幂等
-- **业务规则：** note-basic:CAP-1/BR-01
+- **业务规则：** note-basic:FEAT-1/BR-01
 - **认证：** Bearer
 
 **路径参数：**
@@ -122,7 +122,7 @@
 - **类型：** Command
 - **调用语义：** 用户在新建弹窗点击确认时调用；note-view-list E-LIST-02，SVC-002
 - **幂等性：** 非幂等
-- **业务规则：** note-basic:CAP-1/BR-01、BR-02
+- **业务规则：** note-basic:FEAT-1/BR-01、BR-02
 - **认证：** Bearer
 
 **路径参数：**
@@ -163,7 +163,7 @@
 - **类型：** Command
 - **调用语义：** 用户在删除确认后调用，软删除笔记；note-view-list E-LIST-04，SVC-004
 - **幂等性：** 幂等，重复删除返回 `204`
-- **业务规则：** note-basic:CAP-1/BR-01
+- **业务规则：** note-basic:FEAT-1/BR-01
 - **认证：** Bearer
 
 **路径参数：**

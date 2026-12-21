@@ -116,7 +116,7 @@ export async function checkViewLayout({ unitDir, protoPath, onlyScenes = [], vie
         }
       }
       const images = [...screen.querySelectorAll('img')].filter((i) => i.naturalWidth === 0).map((i) => i.getAttribute('src')?.slice(0, 80) ?? '(无 src)');
-      const icons = [...screen.querySelectorAll('iconify-icon')].filter((i) => !i.shadowRoot).map((i) => i.getAttribute('icon') ?? '(无 icon 属性)');
+      const icons = [...screen.querySelectorAll('iconify-icon')].filter((i) => !i.shadowRoot?.querySelector('svg')).map((i) => i.getAttribute('icon') ?? '(无 icon 属性)');
       return { clientWidth: screen.clientWidth, scrollWidth: screen.scrollWidth, escape: escape.slice(0, 8), overlap: overlap.slice(0, 8), images, icons };
     }, sceneId);
 
@@ -145,7 +145,7 @@ export async function checkViewLayout({ unitDir, protoPath, onlyScenes = [], vie
           fail('LAYOUT_ESCAPE', where, `元素越出画面边界：${r.escape.map((e) => `${e.el} 超出 ${e.over}px`).join('、')}`, '调整该元素的宽度、定位或改用容器查询变体，使它在当前视口内不越界');
         }
         for (const o of r.overlap) fail('LAYOUT_OVERLAP', where, `同级元素重叠：${o.parent} 下 ${o.a} 与 ${o.b} 重叠 ${o.ox}×${o.oy}px`, '检查间距与负外边距，或把重叠的元素改为绝对定位并注明层级');
-        for (const src of r.images) fail('LAYOUT_IMAGE_FAILED', where, `图片加载失败：${src}`, '改用可访问的图片地址；断网环境下也要用 https://picsum.photos/seed/{词}/{宽}/{高} 这类稳定地址');
+        for (const src of r.images) fail('LAYOUT_IMAGE_FAILED', where, `图片加载失败：${src}`, '改用可访问的图片地址（如 https://picsum.photos/seed/{词}/{宽}/{高}）；离线环境改用内联 data:image/svg+xml');
         for (const icon of r.icons) fail('LAYOUT_ICON_MISSING', where, `图标未解析：${icon}`, '确认图标名存在于该图标集，且打开原型时能访问 CDN');
         scenesReport.push({ scene: id, viewport: vw, clientWidth: r.clientWidth, scrollWidth: r.scrollWidth, escape: r.escape.length, overlap: r.overlap.length });
         if (shotDir) {

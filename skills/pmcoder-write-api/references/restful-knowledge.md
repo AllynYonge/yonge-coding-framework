@@ -50,7 +50,7 @@ POST   /api/v1/auth/refresh
 | PATCH | 否* | 否 | 部分更新资源 |
 | DELETE | 是 | 否 | 移除资源 |
 
-*PATCH 可以通过正确的实现使其具有幂等性
+*幂等指同一请求重复发送产生的结果一致；PATCH 可以通过正确的实现使其具有幂等性
 
 ### 状态码参考
 
@@ -217,7 +217,7 @@ LIMIT 21;  -- 多获取一个以确定是否有下一页 (has_next)
 ```
 
 **优点:** 无论位置如何，性能保持一致，在并发插入时保持稳定
-**缺点:** 无法跳转到任意页面，游标不透明
+**缺点:** 无法跳转到任意页面，游标含义无法直接看出
 
 ### 何时使用哪种方式
 
@@ -267,7 +267,7 @@ GET /api/v1/products?q=wireless+headphones
 GET /api/v1/users?email=alice
 ```
 
-### 稀疏字段集 Sparse Fieldsets
+### 按需返回字段（Sparse Fieldsets）
 
 ```
 # 仅返回指定字段（减小负载）
@@ -309,7 +309,7 @@ app.delete("/api/v1/users/:id", requireRole("admin"), async (req, res) => {
 
 ## 速率限制
 
-### 标头
+### 响应头
 
 ```
 HTTP/1.1 200 OK
@@ -349,7 +349,7 @@ Retry-After: 60
 **优点:** 明确，易于路由，可缓存
 **缺点:** 版本之间 URL 会发生变化
 
-### 标头版本化
+### 请求头版本化
 
 ```
 GET /api/users

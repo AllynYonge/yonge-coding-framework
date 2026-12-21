@@ -9,13 +9,13 @@ import { toString as mdText } from 'mdast-util-to-string';
 import { toHast } from 'mdast-util-to-hast';
 import { toHtml } from 'hast-util-to-html';
 import { visit } from 'unist-util-visit';
-import { isDelta, mergeSpec, findBaseSpec, requiredScenes, baseProtoPath } from './merge-unit-spec.mjs';
+import { isDelta, mergeDelta, specUnitId, requiredScenes, baseProtoPath } from './merge-unit-spec.mjs';
 import { resolveRefs } from './rule-refs.mjs';
 
 // 用法：node check-view-format.mjs <实现单元目录>
 //      node check-view-format.mjs --spec <spec.md>
-// 读取页面单元 <目录>/spec.md，核对章节结构、表格列、组件树、状态枚举、标注与事件双向引用，以及全文的规则引用（一律写成「变更名:CAP-x/BR-yy」，须能在该变更的 proposal.md 中找到）
-// spec.md 是增量规范时，先与主规范 specs/features/*/units/<目录名>/spec.md 合并，核对基于合并结果并输出 requiredScenes
+// 读取页面单元 <目录>/spec.md，核对章节结构、表格列、组件树、状态枚举、标注与事件双向引用，以及全文的规则引用（一律写成「变更名:FEAT-x/BR-yy」，须能在该变更的 proposal.md 中找到）
+// 增量规范按单元 ID 查找基准，核对合并结果并输出 requiredScenes
 // 只读校验，不读取也不写入 prototype.html；输出一个 JSON：ok=false 时 errors 中每条带 code / where / message / fix，退出码为 1
 
 export const RE = {
@@ -35,9 +35,9 @@ const cellHtml = (cell) =>
 const extraFields = (row, skip) =>
   row.cols.filter((c) => !skip.includes(c) && !['', '—', '-'].includes(row.text(c))).map((c) => [c, cellHtml(row.cell(c))]);
 
-export async function checkViewSpec({ specPath }) {
+export async function checkViewSpec({ specPath, unitId }) {
   const unitDir = path.dirname(specPath);
-  const unit = path.basename(unitDir);
+  const unit = unitId ?? specUnitId(specPath);
   const mode = 'check';
   const errors = [];
   const fail = (code, where, message, fix) => errors.push({ code, where, message, fix });
@@ -53,25 +53,23 @@ export async function checkViewSpec({ specPath }) {
   let basePath = '';
   let delta = null;
   if (isDelta(md)) {
-    const hits = await findBaseSpec(unitDir, unit);
-    const merged = hits.length === 1 ? mergeSpec(await readFile(hits[0], 'utf8'), md) : null;
-    if (!merged?.ok) {
-      const errs = merged?.errors ?? [{ code: hits.length > 1 ? 'BASE_AMBIGUOUS' : 'BASE_NOT_FOUND', where: hits.join('、') || `specs/features/*/units/${unit}/spec.md`, message: hits.length > 1 ? '多个功能模块下有同名实现单元' : '找不到增量规范的基准', fix: '尚未上线的实现单元写完整规范，标题不加（增量）；已上线的单元确认主规范中存在 units/{unit-id}/spec.md' }];
+    const merged = await mergeDelta(unitDir, md);
+    if (!merged.ok) {
       return {
-        report: { ok: false, mode: 'delta-merge', unit, base: hits[0] ?? '', errors: errs, written: false },
+        report: { ok: false, mode: 'delta-merge', unit, base: merged.base, errors: merged.errors, written: false },
         parsed: null,
       };
     }
-    basePath = hits[0];
-    const baseProto = baseProtoPath(basePath);
+    basePath = merged.base;
+    const baseProto = merged.protoPath ?? baseProtoPath(basePath);
     const baseHtml = existsSync(baseProto) ? await readFile(baseProto, 'utf8') : null;
-    delta = requiredScenes(await readFile(basePath, 'utf8'), merged.md, baseHtml);
+    delta = requiredScenes(merged.source, merged.md, baseHtml);
     md = merged.md;
   }
 
   if (/^###\s+3\.3\s/m.test(md) || /^##\s+7\.\s/m.test(md)) {
     return {
-      report: { ok: false, mode, unit, errors: [{ code: 'SPEC_OLD_FORMAT', where: specPath, message: 'spec.md 仍是旧版 7 章结构（含 3.3「状态画面」、第 4 章「业务规则」、第 7 章「操作与时序」）', fix: '按 templates/impl.md 的 view 块转换为统一格式：删除 2.2「只在页面运行时存在的数据」、3.2「状态流转」、第 4 章「业务规则」，其余章节前移（组件结构与分工 5→4、界面元素 6→5、操作与时序 7→6），规则引用写成「变更名:CAP-x/BR-xx」' }], written: false },
+      report: { ok: false, mode, unit, errors: [{ code: 'SPEC_OLD_FORMAT', where: specPath, message: 'spec.md 仍是旧版 7 章结构（含 3.3「状态画面」、第 4 章「业务规则」、第 7 章「操作与时序」）', fix: '按 templates/impl.md 的 view 块转换为统一格式：删除 2.2「只在页面运行时存在的数据」、3.2「状态流转」、第 4 章「业务规则」，其余章节前移（组件结构与分工 5→4、界面元素 6→5、操作与时序 7→6），规则引用写成「变更名:FEAT-x/BR-xx」' }], written: false },
       parsed: null,
     };
   }

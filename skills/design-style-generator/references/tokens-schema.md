@@ -128,7 +128,7 @@
 - 已定义的每个间距都按自身数值映射；数值可以不等差。未定义的数字间距由 `space.1` 作为步长计算。
 - 额外分组只要使用受支持的 `$type`，都会导出完整 CSS 变量。例如 `semantic.component.navigation.gutter` → `--ds-component-navigation-gutter`，可用 `var()` 或 Tailwind 的自定义值语法引用。
 - 每个基础 token 都接受与语义 token 相同的类型、别名和模式校验，包括未被引用的基础值。`build/report.md` 列出数量、每个 token 的来源、CSS 变量及 Tailwind 映射；存在冲突或无效值时生成失败。标准输出末尾提供 JSON 结果，包含 `step`、`outcome`、已生成文件、导出数量、错误与警告，供自动化调用方判断结果。
-- 转换回归测试：在技能的 `scripts/` 目录运行 `npm ci`，再运行 `npm test`。测试使用 Tailwind v4 真实编译和本机 Chrome；可通过 `CHROME_PATH` 指定浏览器可执行文件。
+- 转换回归测试：在技能的 `scripts/` 目录运行 `npm install --no-package-lock`，再运行 `npm test`。测试使用 Tailwind v4 真实编译和本机 Chrome；可通过 `CHROME_PATH` 指定浏览器可执行文件。
 
 ## 完整示例
 

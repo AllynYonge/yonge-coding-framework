@@ -58,7 +58,7 @@ Overrides to the rest of this skill:
   detected. Run `/qa` without `--report-only` to bootstrap one and enable
   regression test generation."
 - Tier selects which severities to report instead of which to fix.
-- `TODOS.md`: read only to shape the test plan and report coverage. Never edit it.
+- Use project todos and `TODOS.md` only to shape the test plan and report coverage. Never edit them.
 - Skip Fix Loop and Regression Test entirely.
 - Final Report: report a single health score, and replace the fix-related fields
   (fixes, commit SHAs, changed files, before/after evidence, regression tests) with
@@ -258,7 +258,7 @@ flows where the next step needs prior state.
 1. Create `.qa/reports/screenshots`.
 2. Use the final report fields in this skill as the report scaffold.
 3. Start timer and record branch, commit, scope, tier, and mode.
-4. Check `TODOS.md` if it exists for known bugs related to the target scope.
+4. Check active project todos via [pmcoder-todo](../pmcoder-todo/SKILL.md) when available and any existing `TODOS.md` for known bugs in scope. Reuse items supplied by the orchestrator. In report-only mode read the Markdown directly.
 5. Determine target URL. If no URL is given on a feature branch, use diff-aware mode.
 
 ### Phase 2: Target Readiness and Diff-Aware Targeting
@@ -448,7 +448,7 @@ The report must include:
 - per-issue repro steps and screenshot evidence
 - fixes applied, commit SHAs, changed files, and before/after evidence
 - regression tests committed, skipped, or deferred
-- known `TODOS.md` items covered, if any
+- known project todo IDs and `TODOS.md` items covered, with verification evidence for the orchestrator to assess completion
 - regression comparison when applicable
 - ship-readiness assessment
 
