@@ -46,7 +46,7 @@ MUST 只关注业务层面、产品功能层面和架构方案层面。Never 混
 
 结合用户目标、当前实现与主规范核实模板是否合适。主流程传入 `--template` 时沿用已确认的选择。直接调用时按用户指定、上表或已有文档结构选择。若发现范围超出模板，先说明差异并保留已确认的信息。
 
-选定模板后，先读 `references/workflow-{模板 ID}.md` 的「入口」和适用条件。按标题只取当前步骤，生成文档时再读「输出模板」中相关的规则与章节。修订时从「编辑模式」和受影响的原文开始。
+选定模板后，先读 `references/{模板 ID}.md` 的「入口」和适用条件。按标题只取当前步骤，生成文档时再读「输出模板」中相关的规则与章节。修订时从「编辑模式」和受影响的原文开始。
 
 ### 2. 意图判断与路由
 
@@ -139,7 +139,7 @@ MUST 只关注业务层面、产品功能层面和架构方案层面。Never 混
 
 ### 文档编写规范
 
-所有模板通用；各模板另外的写作要求见其 `references/workflow-{模板 ID}.md`（含「输出模板」章节）。
+所有模板通用；各模板另外的写作要求见其 `references/{模板 ID}.md`（含「输出模板」章节）。
 
 - MUST 使用明确、可验证的业务语言；Never 出现"支持部分情况""适当处理"等模糊措辞
 - 优先使用条目、表格、编号
@@ -155,13 +155,13 @@ MUST 只关注业务层面、产品功能层面和架构方案层面。Never 混
 >
 > 本技能所有文件中的路径（含链接）一律以技能根目录为基准。
 
-- `references/workflow-{模板 ID}.md` — 选定模板的工作流与「输出模板」（「诉求判断与路由」选定模板后读取）
+- `references/{模板 ID}.md` — 选定模板的工作流与「输出模板」（「诉求判断与路由」选定模板后读取）
 - `references/requirement-challenge.md` — 需求挑战流程（输入类型为需求挑战型，或工作流中要求挑战时读取）
 - `agents/fact-finder.md` — 事实查询子代理（追问中需要查证事实时读取）
 - `agents/{value-auditor,solution-prosecutor,logic-stress-tester}.md` — 需求挑战三个维度的子代理（按 `references/requirement-challenge.md`「维度路由与触发」表只读取要执行的维度）
 - `scripts/check-proposal.mjs` — 文档格式与内容覆盖校验脚本（首次使用或缺少 `scripts/node_modules` 时执行 `npm install --no-package-lock --no-audit --no-fund --prefix "<本技能目录>/scripts"`，或运行 `node "<pmcoder 目录>/scripts/sync-skills.mjs" --install`）
 
-其余参考文件由各模板的 `references/workflow-{模板 ID}.md` 在对应步骤引用。
+其余参考文件由各模板的 `references/{模板 ID}.md` 在对应步骤引用。
 
 ---
 
