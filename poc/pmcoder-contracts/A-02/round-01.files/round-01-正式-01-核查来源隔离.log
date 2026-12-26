@@ -1,0 +1,50 @@
+{
+  "node": "v24.16.0",
+  "files": [
+    "changes/archive/2026-10-25-local-video-mixer-mvp/specs/mixer-service-project/spec.md",
+    "changes/archive/2026-10-25-project-rename-copy/specs/mixer-service-project/spec.md",
+    "specs/features/video-mixer/units/mixer-service-project/spec.md"
+  ],
+  "first": {
+    "active": [
+      {
+        "file": "specs/features/video-mixer/units/mixer-service-project/spec.md",
+        "heading": "3.5 重命名工程 (ID: SVC-008)",
+        "line": 59
+      }
+    ],
+    "tasks": [
+      {
+        "file": "changes/archive/2026-10-25-project-rename-copy/specs/mixer-service-project/spec.md",
+        "heading": "3.5 重命名工程 (ID: SVC-008)（新增）",
+        "line": 27
+      }
+    ]
+  },
+  "removed": {
+    "active": [],
+    "tasks": [
+      {
+        "file": "changes/archive/2026-10-25-project-rename-copy/specs/mixer-service-project/spec.md",
+        "heading": "3.5 重命名工程 (ID: SVC-008)（新增）",
+        "line": 27
+      }
+    ]
+  },
+  "rebuilt": {
+    "active": [
+      {
+        "file": "specs/features/video-mixer/units/mixer-service-project/spec.md",
+        "heading": "3.5 重命名工程 (ID: SVC-008)",
+        "line": 59
+      }
+    ],
+    "tasks": [
+      {
+        "file": "changes/archive/2026-10-25-project-rename-copy/specs/mixer-service-project/spec.md",
+        "heading": "3.5 重命名工程 (ID: SVC-008)（新增）",
+        "line": 27
+      }
+    ]
+  }
+}

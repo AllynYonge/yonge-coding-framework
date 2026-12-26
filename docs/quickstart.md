@@ -1,51 +1,23 @@
-# 从一个真实任务开始
+# 从一个任务开始
 
-完成[技能注册](../README.md#如何接入与迁移)后，直接说目标。只需要一份方案时可以这样问：
+在项目根目录运行 `pmcoder init`。普通修改可以直接运行 `pmcoder impact` 和 `pmcoder check --run`。持续跟踪的工作按名称保存。
 
-> pmcoder 分析当前框架中重复维护的状态，给出重构方案。保留现有业务规范和历史记录。
+已有 `npm test` 的项目可以用以下流程记录一次功能交付。
 
-AI 会检查实际入口和调用链，区分已验证的问题与假设，说明如何迁移和验证。讨论可以到这里结束。
-
-## 跨会话推进重构
-
-> 采用方案，跟踪实施进度。保留技术决策和测试结果。
-
-在项目根目录下，纯内部重构任务只需要一份工作文件：
-
-```text
-openspec/changes/refactor-framework/
-└── tasks.md     # 共享约束、交付要求、进度和验证依据
+```sh
+pmcoder task create search --goal '搜索支持前后空格'
+pmcoder task stage search --spec search.md
 ```
 
-`tasks.md` 可以这样写：
+在返回的 draft 文件中写入目标规则，完成代码及测试。用 `pmcoder context --task search` 核对设计。Git 项目需要对比集成分支时，在创建任务时指定 `--base main`。
 
-```markdown
-# 统一任务进度来源
-
-共享约束：保留已有归档目录与主规范结构不变。
-
-- [ ] 1. 让跟踪工具直接读取任务清单。
-- [ ] 2. 验证中途关闭会话后仍能定位未完成项。
-- [ ] 3. 更新命令示例并核对使用说明。
-
-## 验证
-
-在临时项目勾选第一项后重新查询，确认只剩两项；全部勾选后验证归档目录与设计文档完整。
+```sh
+pmcoder impact --task search
+pmcoder check --task search --run
+pmcoder check --task search
+pmcoder task finish search
+pmcoder context --source spec 搜索
+pmcoder status search
 ```
 
-> pmcoder status
-
-只读展示当前进度。换会话后说 `继续 --change refactor-framework`，AI 会核对已完成项、工作区和验证结果。目标改变时只重开受影响的任务。
-
-> 验收并归档
-
-核对交付与验证证据，按授权保存历史并同步 `$ROOT/specs/` 长期规范与变更日志。
-
-## 其他起点
-
-- **直接修复**：`修复配置中带引号的字段，补一个回归测试。` 可以直接完成，无需创建变更。
-- **开发 CLI / 库 / Agent 模块**：`先设计命令行参数、输出格式和退出码。` 直接使用 `pmcoder-write-implspec` 编写 `module` 单元实现规范。
-- **业务功能**：`设计订单退款流程，包含页面原型、服务规范和接口。` 明确要求的设计资料都要交付并验证。
-- **技术验证**：`验证本机实时转写能否达到指定延迟。` 直接运行 POC 并说明实测条件和结论。
-
-[查看脚本与验证方法](pmcoder-workflow.md)
+若结果有 unresolved 或检查未通过，根据返回的原因处理并复验。独立复核的记录方式见 [验收说明](pmcoder-workflow.md)。任务结项后规则出现在当前规范查询中。

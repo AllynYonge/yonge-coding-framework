@@ -1,9 +1,10 @@
-// 零第三方依赖的技能池管理脚本（Node.js 24）：支持软链同步、预设与引用校验、独立装依赖、跨项目部署与全仓回归。
+// 框架源码仓库的宿主注册与技能校验。
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { inspectSkills, install } from '../../../lib/hosts.mjs';
 
 const SKILL_LINK_DIRS = ['.agents/skills', '.claude/skills'];
 const MANAGED_SYMLINKS = [
@@ -208,9 +209,52 @@ function validatePatterns({ skillsDir, errors }) {
   return actual.size;
 }
 
+function syncCatalog(root, check) {
+  const errors = [];
+  const changes = [];
+  const catalog = JSON.parse(readFileSync(path.join(root, 'domains/catalog.json'), 'utf8'));
+  for (const { id, file } of catalog) {
+    if (!existsSync(path.join(root, 'domains', file))) {
+      errors.push({ code: 'METHOD_MISSING', where: file, message: id, fix: '核对专业方法清单和文件' });
+    }
+  }
+  for (const [host, folder] of [['codex', '.agents/skills'], ['claude', '.claude/skills']]) {
+    const dir = path.join(root, folder);
+    if (existsSync(dir)) {
+      for (const link of readdirSync(dir, { withFileTypes: true })) {
+        const file = path.join(dir, link.name);
+        if (link.name === 'project-context' || !link.isSymbolicLink() || readlinkSync(file) !== '../../skills/' + link.name) continue;
+        if (check) errors.push({ code: 'SKILL_LINK', where: file, fix: '运行技能同步命令' });
+        else {
+          rmSync(file);
+          changes.push({ action: 'unlinked', where: file });
+        }
+      }
+    }
+    const context = path.join(dir, 'project-context');
+    ensureSymlink(context, '../../skills/project-context', { check, errors, changes, where: context });
+    if (check) {
+      for (const file of inspectSkills(root, host)) {
+        if (file.status !== 'current') errors.push({ code: 'SKILL_ENTRY', where: file.path, message: file.status, fix: '核对受管入口并同步技能' });
+      }
+    } else {
+      changes.push(...install(root, { host }).files.filter(file => file.status !== 'current'));
+    }
+  }
+  for (const [where, target] of [...MANAGED_SYMLINKS, ...OPTIONAL_SYMLINKS]) {
+    const file = path.join(root, where);
+    if (MANAGED_SYMLINKS.some(([name]) => name === where) || lstatSync(file, { throwIfNoEntry: false })) {
+      ensureSymlink(file, target, { check: true, errors, changes, where });
+    }
+  }
+  return { ok: !errors.length, step: 'sync-skills', mode: check ? 'check' : 'sync', environment: 'framework-repo',
+    skillsCount: catalog.length + 1, changes, errors, warnings: [] };
+}
+
 export function syncSkills(opts = {}) {
   const { repo, skillsDir, check = false, strict = false } = opts;
   const ctx = resolveContext({ repo, skillsDir });
+  if (ctx.isFrameworkRepo && existsSync(path.join(ctx.repoRoot, 'domains/catalog.json'))) return syncCatalog(ctx.repoRoot, check);
   const skills = listSkills(ctx.skillsDir);
   const skillSet = new Set(skills);
   const errors = [];

@@ -1,85 +1,66 @@
 # PMCoder 工作方式与脚本参考
 
-## 从目标到结果
+## 接入与分发
 
-只需要一份产物时，直接点名[对应技能](../README.md#能力入口)。需要推进多个环节时，告诉 [pmcoder](../skills/pmcoder/SKILL.md) 目标和本轮交付范围。已有文档或代码可以直接交给它接续。
+在项目根目录运行命令，也可用 `--root <目录>` 指向项目。`init --host codex|claude|pi|opencode|all` 建立受管指引，默认依据项目目录识别，空项目使用 AGENTS.md。`install` 与 `update` 分发或刷新方法入口。`--skills api,review` 选择动作或领域，`id:architecture` 精确选择同名动作。`--global` 用于用户级技能安装与诊断。`doctor` 只读报告入口状态。定制文件冲突会报告具体位置。
 
-| 场景 | 可选依据 | 验证重点 |
-|---|---|---|
-| 脚本修复 | 报错、现有测试 | 复现与回归 |
-| 内部重构与跨模块迁移 | `tasks.md` 顶部共享约束、既有主规范锚点与工程契约模式 | 接口兼容、迁移、恢复 |
-| CLI、代码库、底座组件与 Agent（预设 `spec-driven-feature`） | `module` 单元实现规范（`spec.md`）、工程契约模式 | 对外入口、不变式、错误与退出语义 |
-| 业务功能（预设 `spec-driven-feature`） | `proposal.md`、页面/服务/模块规范、原型、数据与接口规约 | 业务规则、调用契约、交互、主规范同步 |
-| 技术验证 | 假设、阈值与实验记录 | 真实依赖、样本和结果可复核 |
+默认更新范围取自每个宿主的已安装入口。项目内的 `doctor` 与 `update` 默认覆盖所有已有受管指引，可用 `--host` 限定宿主。项目内指引别名按真实目标合并写入，首次初始化可创建别名指向的项目内文件。
 
-查看[框架运行关系图](../openspec/specs/architecture/system/system-arch-spec.md#整个架构的运行关系)或按[功能索引](../openspec/specs/features/feature-index.md)查找各技能的职责与实现入口。
+全局诊断检查主入口记录的安装范围。新增动作使用 `install --skills`。全局安装支持链接到 dotfiles 的宿主目录和技能目录。单个技能的链接目标须位于用户主目录或该宿主的实际技能目录内，外部维护的技能软链显示 external。
 
-## 工程模式的使用与迭代
+## 知识定位
 
-遇到可复用的工程问题，可以直接调用 [pmcoder-engineering](../skills/pmcoder-engineering/SKILL.md)。例如，写入中断后需要安全重试时，可查阅 [safe-retry](../skills/pmcoder-engineering/patterns/execution/safe-retry.md)。
+`pmcoder context [关键词] --path src/orders/refund.ts --limit 5` 按路径与意图动态读取原文。`--source spec|knowledge|project|task|all` 选择来源。默认查询生效规范、项目知识、可见的 README 与 docs、handbook、adr 文档。`--task <name>` 读取指定任务资料。接口结构、类型、数据模型直接引用工程里的权威定义。
 
-| 手动请求 | 预期行为 |
-|---|---|
-| `查找工程模式：写入后中断，怎样避免重复生效？` | 返回适用模式及本次可执行的验证建议 |
-| `复盘本次任务` | 只给出已有覆盖、缺口及建议 |
-| `提炼工程模式` | 从实测材料提炼可复用方法，已有覆盖时结束 |
-| `更新工程模式 safe-retry，依据本次复验结果` | 核实证据，修订对应模式并报告依据和复验结果 |
+在 `.pmcoder/knowledge/` 写有依据的经验。以下 YAML 文件头字段可按需填写。依赖版本按根 package.json 中声明的字符串精确核对，依据文件相对项目根定位。needsReview 为真时先核实变更后的实际条件。
 
-## 迭代与演进工作流框架
-
-把遇到的问题、复现材料或参考方案交给 `pmcoder`。确认方案与影响范围后，按[框架迭代与扩展规范](../skills/pmcoder/references/extending.md)实施。手动维护时可查阅[项目架构](../openspec/specs/architecture/project/project-arch-spec.md)和[编排与交接规则](../openspec/specs/features/framework-orchestration/feature-arch.md)，完成后运行[维护者回归](#维护者回归)。
-
-## 跟踪和恢复
-
-[项目待办](../skills/pmcoder-todo/SKILL.md) 存在工作区的 `todos/`。开发前按目标查找相关事项，明确延期时随手记录，交付后按验证结果核销。要求「开始处理某条待办」时，`pmcoder` 读取待办原文并接续相关变更或选择开发路径。
-
-[本地工作区](../skills/pmcoder-write-plans/scripts/workspace.mjs) 从项目根目录运行。`PMCODER_ROOT` 指向项目内的工作区子目录，默认 `openspec`。更名时将原目录整体移到新位置，在项目环境中设置一次该变量，所有会话沿用。目标、交付承诺与验证依据写在 `tasks.md` 或其引用的设计中。
-
-[规划技能](../skills/pmcoder-write-plans/SKILL.md)统一维护格式、示例和校验工具。将 `PLANS` 设为已安装的 `pmcoder-write-plans` 目录，`list` 与 `create` 零依赖直接可用；运行 `status` / `archive` 前先按需安装依赖（`node "<pmcoder 目录>/scripts/sync-skills.mjs" --install` 或 `npm install --no-package-lock --prefix "$PLANS/scripts"`）。
-
-```sh
-node "$PLANS/scripts/workspace.mjs" list
-node "$PLANS/scripts/workspace.mjs" create "<name>"
-# 在返回的 changeRoot 下编写 tasks.md 后查询
-node "$PLANS/scripts/workspace.mjs" status "<name>"
+```yaml
+---
+title: 退款金额舍入
+paths: [src/orders/**]
+tags: [refund]
+dependencies: {sdk: '^1.1.0'}
+evidence: [test/payment.js]
+---
 ```
 
-引用活跃增量规范时，脚本自动探测同级安装的 `pmcoder-write-implspec`；异目录安装时追加 `--implspec-dir "<pmcoder-write-implspec 目录>"`。
+## 声明验收要求
 
-[计划示例](../skills/pmcoder-write-plans/references/examples.md)包含普通和分组格式。任务检查报告 `ok`、`errors`、`total`、`done` 和 `groups`，并计算可并行批次 `ready` 与等待原因 `blocked`。仅在已声明写入文件和前置依赖时允许并行。`coverage.unmapped` 列出未引用的用例，`sceneCoverage` 按原型列出画面引用和遗漏。批次选择、阻塞处置、复审及跨会话证据见 [执行协议](../skills/pmcoder-subagent-apply-change/references/execution.md)。
+在 `.pmcoder/config.yaml` 按项目实际命令配置检查。命令按参数数组运行。Git 任务创建时记录起始提交，验收覆盖任务期间的提交、工作区修改和未跟踪文件。指定 `--base main` 时同时检查目标分支，目标前进后须整合最新内容再验收。即时检查按工作树和分支缓存比较起点，失败后沿用该起点。首次验收已提交的多次变更时，用 `--base <起始提交>` 明确范围。首次检查干净工作区默认检查最近一次提交。
 
-## 资产同步和归档
-
-验收后，告诉 [pmcoder-archive-change](../skills/pmcoder-archive-change/SKILL.md) 要归档的变更名。它会核对任务、独立审查和验证证据，将已完成的变更移入 `changes/archive/`，更新 `specs/` 中的规范与索引。公开用法发生变化时同步更新使用文档。
-
-新项目从 `specs/index.md` 查阅规范。按业务选择目录和文件名，每个单元在索引中直链一份主规范。架构和共享规则按需组织，历史集中记入变更日志。已有功能索引的项目可原位使用。参见[归属与索引约定](../skills/pmcoder-archive-change/references/artifact-scope.md#长期规范的组织与定位)。
-
-若中途停止，提供变更名或归档路径并说「继续中断的归档」。需要只读检查时使用 `--validation-only`。各阶段如何恢复见[项目资产管理](../openspec/specs/features/project-assets/feature-arch.md)。
-
-## 工具位置
-
-下表命令使用 Node.js 24，随所属技能目录独立迁移。依赖安装见[运行环境与脚本依赖](../README.md#运行环境与脚本依赖)。
-
-| 工具 | 所在技能 | 用途 |
-|---|---|---|
-| `doctor.mjs [--root <项目>]` | `pmcoder/scripts/` | 零依赖检查运行环境、工作区、已安装技能与依赖就绪状态 |
-| `sync-skills.mjs [--check\|--install\|--deploy\|--test]` | `pmcoder/scripts/` | 零依赖软链同步、预设与引用校验、一键独立装依赖、跨项目部署与全仓回归 |
-| `check-proposal.mjs` | `pmcoder-write-prd/scripts/` | 基于 Markdown AST 校验业务与方案设计文档的结构、编号覆盖与残留标记 |
-| `workspace.mjs`、`check-tasks.mjs` | `pmcoder-write-plans/scripts/` | 管理变更生命周期、归档外链重写、校验任务依赖/引用/覆盖并计算并行批次 |
-| [todo.mjs](../skills/pmcoder-todo/references/commands.md) | `pmcoder-todo/scripts/` | 查询、维护项目待办及变更关联，支持完成、取消与重启 |
-| `check-view-format.mjs`、`check-service-format.mjs`、`check-module-format.mjs` | `pmcoder-write-implspec/scripts/` | 检查页面、服务与模块单元规范结构、增量与规则引用 |
-| `build-view-prototype.mjs`、`check-view-layout.mjs` | `pmcoder-write-implspec/scripts/` | 构建高保真原型，实测多画面与多视口布局 |
-| `merge-unit-spec.mjs`、`rule-refs.mjs` | `pmcoder-write-implspec/scripts/` | 合并单元增量、定位业务规则、报告受影响活跃增量 |
-| [check-baseline.mjs](../skills/pmcoder-init-codebase/scripts/check-baseline.mjs) `[--root <工作区>] [单元 ID ...]` | `pmcoder-init-codebase/scripts/` | 按初始化清单检查索引链接、唯一基准及类型格式。省略 ID 时检查全部活跃单元 |
-| `check-specs.mjs [--root <工作区>]` | `pmcoder-archive-change/scripts/` | 基于 Markdown AST 校验主规范与归档目录的站内链接、标题锚点与索引一致性 |
-
-[生产组件渲染](../skills/pmcoder-write-implspec/references/production.md) 与 [POC](../skills/pmcoder-poc/SKILL.md) 使用各自的工具和输入。业务主规范模板由归档和代码库初始化共用，位于 [pmcoder-archive-change/templates/](../skills/pmcoder-archive-change/templates/)。
-
-## 维护者回归
-
-在框架仓库根目录运行一条命令即可自动补齐各技能独立依赖并跑完全量回归（浏览器测试需要可用的 Chrome/Chromium，POC 测试需要 `uv` 与 Python，配置单测需要 `bun`）：
-
-```sh
-node skills/pmcoder/scripts/sync-skills.mjs
-node skills/pmcoder/scripts/sync-skills.mjs --test
+```yaml
+rules:
+  refunds:
+    paths: [src/refund/**]
+    contracts: [api/refund.openapi.yaml]
+    consumers: [clients/v1/**]
+    checks: [legacy, amounts]
+    review: true
+checks:
+  legacy:
+    command: [node, --test, test/legacy.test.mjs]
+  amounts:
+    command: [node, --test, test/rounding.test.mjs]
 ```
+
+变动路径按任一匹配计算要求。CLI 合并基线与候选规则，检查同名命令变化。未映射的公共契约列入 unresolved。普通项目可通过 package.json 的 test 脚本验收。首次检查只有根提交的干净仓库时，按全部文件计算影响。
+
+检查默认覆盖所有候选输入。声明 `inputs` 后，检查依据指定路径、本检查规则命中的变动文件、项目配置、任务目标与设计、待发布规范及基线核验证据。其他检查单独命中的文件变化时，可复用本检查的有效证据。
+
+`check` 只读，`check --run` 执行已授权命令，退出码 0 表示全部通过。失败时查看 results 中的 status、evidence.log、unresolved 和 errors。没有检查映射的项目应先声明真实验收命令。原始日志保存在 Git 公共目录下的工作树专属缓存，普通目录使用用户缓存。跨机器接续时按任务中的证据核对实际输入并重跑必要检查。
+
+## 复核与发布
+
+使用 `check --task <name> --run --review` 或 `--base <ref>` 追加持久要求。只读查询收到新增约束时返回 `READ_ONLY`。创建任务或追加基线时，CLI 在写入前验证 Git 引用。任务正文、设计资料与待发布规范参与验收版本计算。结项字段、机器回执及任务的 `evidence/` 目录用于记录结果。将验收输入放在该目录外。
+
+每次 `check --run` 都会生成新的 `reviewVersion`，绑定本次执行、候选版本和实测结果。提交过期回执会返回 `STALE_REVIEW`。
+
+遇到 `CONFLICT` 时运行 `task stage <name> --spec <file.md>`，对照 dest 的生效原文与 draft 合并设计。将该次返回的 current 传给同一命令的 `--refresh <current>`，再运行 `check --task <name> --run`。原文再次变化时重新核对。
+
+`task create <name> --goal <目标> --review` 要求独立复核。即时变更在检查命令中使用 `--review`。复核者读取目标、实际候选差异、有效契约和原始测试结果，提供以下 JSON 文件，存放在工作区外或任务证据目录。
+
+```json
+{"version":"检查输出中的 reviewVersion","reviewer":"复核者身份","verdict":"PASS","findings":"复核范围、结论和证据引用"}
+```
+
+`pmcoder check --task <name> --receipt <文件>` 核验版本、字段和已有检查结果。复核人的身份及独立性由宿主和团队验证。重跑检查后重新取得复核。任务设计文件在 `.pmcoder/tasks/<name>/`，通过 `task stage <name> --spec <相对路径.md>` 登记并编辑草稿。验收在包含候选规范的临时目录执行，项目根 node_modules 共享，依赖 Git 元数据或忽略文件的检查须提供可独立运行的测试环境。`task finish <name>` 在锁内重新核对证据和规范基线，逐文件原子发布到 `.pmcoder/specs/` 并更新 Task。中断后核对已写入内容并重试。多工作树在集成入口对最终候选重复验收。
