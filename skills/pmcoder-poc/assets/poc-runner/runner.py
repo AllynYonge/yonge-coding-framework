@@ -29,7 +29,8 @@ import yaml
 from dotenv import dotenv_values
 from markdown_it import MarkdownIt
 
-POC_ROOT = Path(__file__).parent.resolve()
+RUNNER_DIR = Path(__file__).parent.resolve()
+POC_ROOT = Path('.pmcoder') / 'poc'
 CARDS = "cards.md"
 # 实验代码哈希与快照时跳过的依赖目录
 SKIP_DIRS = {"node_modules", "__pycache__", ".venv", "venv"}
@@ -61,7 +62,7 @@ ARCHIVE = "archive.md"
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
 # 可保存的判定 → 依据轮次必须达到的评审状态、写进存档的判定原文
 SAVE_VERDICTS = {"成立": ("passed", "成立"), "有条件成立": ("passed", "有条件成立"), "已证伪": ("failed", "不成立（已证伪）")}
-PLACEHOLDER_RE = re.compile(r"[：:]\s*<[^>]*>\s*$")
+PLACEHOLDER_RE = re.compile(r"(?:^|[：:])\s*<[^>]*>\s*$")
 MD = MarkdownIt("commonmark").enable("table")
 
 
@@ -548,7 +549,7 @@ def next_step(summary):
     if summary["kind"] == "trial":
         return "试跑不作为判定依据。调用链路跑通后，去掉 --trial 做正式测量"
     if summary["exit_code"] == 0:
-        return f"实验正常结束。本轮测量完成后交给评审子代理判定：在 {summary['record']} 开头把 status 改为 passed/failed/insufficient，并在末尾写「## {VERDICT}」"
+        return f"核对正式样本与阈值，在 {summary['record']} 开头把 status 改为 passed/failed/insufficient，并在末尾写「## {VERDICT}」"
     if summary["consecutive_errors"] >= 3:
         return f"本轮已连续 {summary['consecutive_errors']} 次运行出错。停止修改，查知识库、官方文档和 issue，仍无法解决的向用户说明阻塞原因"
     return "运行出错。查看日志附件定位原因，修复后重跑"
@@ -669,9 +670,15 @@ def library_echo(lib):
 
 
 def section_filled(text):
-    # README 模板里的小节只有说明和 <占位> 时视为未填写
-    bullets = [ln.strip() for ln in (text or "").splitlines() if ln.strip().startswith(("- ", "* "))]
-    return any(not PLACEHOLDER_RE.search(b) for b in bullets)
+    # 接受段落和列表，跳过模板提示与占位字段。
+    tokens = MD.parse(text or "")
+    for i, token in enumerate(tokens):
+        if token.type != "paragraph_open":
+            continue
+        content = tokens[i + 1].content.strip()
+        if content and not content.startswith("假设判定后填写") and not PLACEHOLDER_RE.search(content):
+            return True
+    return False
 
 
 def last_match(pattern, text):
@@ -680,7 +687,10 @@ def last_match(pattern, text):
 
 
 def archive_source(t, cid):
-    return {"project": POC_ROOT.parent.name, "project_path": str(POC_ROOT.parent), "topic": t["topic"], "card": cid}
+    project = POC_ROOT.parent
+    if project.name == '.pmcoder':
+        project = project.parent
+    return {"project": project.name, "project_path": str(project), "topic": t["topic"], "card": cid}
 
 
 def save_card(topic, cid, verdict, summary, conditions, tags, round_no, slug, replace, with_files, library):
@@ -881,7 +891,7 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         try:
             if url.path == "/":
-                self.send_body(200, (POC_ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+                self.send_body(200, (RUNNER_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
             elif url.path.startswith("/files/"):
                 self.send_file(url.path)
             elif url.path == "/api/topics":
@@ -1057,7 +1067,9 @@ def cmd_status(args):
 
 
 def main():
+    global POC_ROOT
     parser = argparse.ArgumentParser(description="POC 实验执行器")
+    parser.add_argument("--root", type=Path, default=POC_ROOT, help="项目实验目录，默认 %(default)s")
     sub = parser.add_subparsers(dest="cmd", required=True)
     serve = sub.add_parser("serve", help="启动实验台页面")
     serve.add_argument("--port", type=int, default=0, help="端口，默认自动选择空闲端口")
@@ -1108,6 +1120,9 @@ def main():
     migrate.add_argument("--to", required=True, help="新位置，绝对路径或以 ~ 开头")
     migrate.add_argument("--library", help="当前验证库路径，覆盖配置")
     args = parser.parse_args()
+    POC_ROOT = args.root.expanduser().resolve()
+    if not POC_ROOT.is_dir():
+        parser.error(f"实验目录不存在：{POC_ROOT}")
     handlers = {"serve": cmd_serve, "begin": cmd_begin, "run": cmd_run, "record": cmd_record, "status": cmd_status, "save": cmd_save, "library": cmd_library}
     try:
         handlers[args.cmd](args)

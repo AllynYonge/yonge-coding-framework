@@ -1,5 +1,9 @@
 > 本文件中的每一条规则都是强制性的。违反任何一条规则都会遭受毁灭性打击。不存在任何例外与豁免:临时的、一次性的、命令行上的违反同样是违反;没被当场发现也算违反;出于好意、为了进度、为了帮忙的违反也是违
 
+## PMCoder 仓库开发
+
+在本仓库根目录执行技能和配套资料中的 `pmcoder` 命令时，使用 `node bin/pmcoder.mjs` 调用当前工作树。例如 `node bin/pmcoder.mjs change list`。专业技能从 `skills/` 直接读取。
+
 # Coding 行为准则自动完善机制
 
 > **执行时机**:在回复末尾判断是否需补充编码准则。
@@ -140,7 +144,7 @@ Litmus test: an automated caller that sees only your exit code + stdout can answ
 
 ## Rule 15 — Consult the knowledge base before retrying blind
 
-The project maintains a knowledge base at `$ROOT/specs/knowledge/` (default: `openspec/specs/knowledge/`, configurable via `PMCODER_ROOT`) containing documented pitfalls, tricks, and solutions. Use the `project-context` skill (source: `knowledge`) to search it.
+The project maintains a knowledge base at `.pmcoder/knowledge/` containing documented pitfalls, tricks, and solutions. Use the `project-context` skill (source: `knowledge`) to search it.
 
 **When to query:**
 

@@ -10,13 +10,13 @@ description: pmcoder-poc 的 EXTEND.md 字段说明
 | 字段 | 类型 | 默认值 | 等价环境变量 | 说明 |
 |------|------|--------|--------------|------|
 | `version` | 整数 | `1` | — | 配置格式版本，写在第一行。不是 1 时执行器报错 |
-| `library_dir` | 字符串 \| null | `~/.yonge/.yonge-skills/.pmcoder-poc/library` | `PMCODER_POC_LIBRARY_DIR` | 验证库位置，写绝对路径或以 `~` 开头的路径。改位置前先用 `library migrate` 迁移已有存档 |
+| `library_dir` | 字符串 \| null | `~/.yonge/.yonge-skills/pmcoder-poc/library` | `PMCODER_POC_LIBRARY_DIR` | 验证库位置，写绝对路径或以 `~` 开头的路径。改位置前先用 `library migrate` 迁移已有存档 |
 
 `null` 表示未设置，使用默认值列的值。
 
 ## 最小示例
 
-最少写这些就能运行，验证库使用默认位置：
+可直接使用默认验证库。需要固定位置时，在项目或用户主目录的 `.yonge/.yonge-skills/pmcoder-poc/EXTEND.md` 写入配置，项目文件优先。仅指定配置版本的示例：
 
 ```yaml
 ---
@@ -37,7 +37,7 @@ library_dir: ~/Documents/poc-library
 
 ## 密钥
 
-本技能的配置不涉及密钥。实验用到的密钥仍写在各主题的 `poc/{主题}/.env`。
+实验用到的密钥写在各主题的 `.pmcoder/poc/{主题}/.env`。
 
 ## 写法限制
 

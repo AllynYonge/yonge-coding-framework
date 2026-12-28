@@ -43,16 +43,16 @@ description: |
 
 ### 来源表
 
-优先使用调用方给出的实际路径。本文及参考文件中的 `$ROOT` 是[本地跟踪](../pmcoder-write-plans/SKILL.md#本地跟踪)返回的 root，命令中替换为实际路径。独立使用时沿用项目已确认的资料目录或 PMCODER_ROOT。各来源独立判断是否存在。
+本文及参考文件中的 `$ROOT` 指项目的 `.pmcoder/` 目录，调用方指定资料目录时使用指定路径。各来源独立判断是否存在。
 
 | 来源 | 路径 | 按路径读取时怎么读 |
 |---|---|---|
 | `project` | 用户指定路径、项目 README、docs/、源码、测试和项目自定义规范目录 | 按任务定位实际文件，补查直接调用方与验证入口；不要求模块索引 |
-| `change` | `$ROOT/changes/{变更名}/` 下的 `tasks.md` 与本次实际存在的需求、接口、数据、测试或单元规范 | 先 `ls`，只读范围内的文件；同批产物优先于主规范。需要排查并行变更时，在同级目录中排除 archive，读取与范围重叠的变更资料 |
+| `change` | `$ROOT/changes/{变更名}/` 下的 `plan.md` 与本次实际存在的需求、接口、数据、测试或单元规范 | 先 `ls`，只读范围内的文件；同批产物优先于主规范。需要排查并行变更时，在同级目录中排除 archive，读取与范围重叠的变更资料 |
 | `feature` | `$ROOT/specs/index.md`，文件缺失时沿 `features/feature-index.md` → 需求章节 → 主规范读取 | 按单元 ID 和实际链接定位主规范、原型与共享定义。原型列省略时查同名 HTML。涉及实现细节时核对源码入口。漏登、重名或断链报告具体位置与缺口 |
 | `architecture` | 规范索引链接的架构章节及项目实际架构说明 | 存在才读，读与任务有关的章节 |
-| `poc` | `$ROOT/specs/poc/{主题}/poc-report.md` 或项目独立的 `docs/poc/{主题}/poc-report.md`（验证报告）；`poc/{主题}/` 下的 `cards.md` 与 `{假设编号}/README.md`（踩过的坑、正式开发参考、结论的适用条件） | 列目录后按技术主题定位 |
-| `knowledge` | `$ROOT/specs/knowledge/` | 按 [references/knowledge.md](references/knowledge.md) 执行 |
+| `poc` | `$ROOT/poc/{主题}/` | 先读 `poc-report.md`，按需查 `cards.md`、`{假设编号}/README.md` 与报告引用的轮次记录 |
+| `knowledge` | `$ROOT/knowledge/` | 按 [references/knowledge.md](references/knowledge.md) 执行 |
 
 ### 读取方式
 
@@ -144,4 +144,4 @@ uv run <本技能目录>/scripts/search.py "{问题}" [--path {来源路径}] [-
 
 ---
 
-再强调：默认由主代理直接执行；只有原文量大、且调用方还有较长后续工作时才委派 `context-searcher` 子代理；两种方式都只返回足以回答问题的回答与引用；读取时不修改被读取的文档，只维护 `.yonge/.yonge-skills/.project-context/` 下的配置与检索索引；沉淀时只写 `$ROOT/specs/knowledge/` 下的知识文档，每次写入都告知用户；整理会改动已有文档，必须先经用户同意。
+再强调：默认由主代理直接执行；只有原文量大、且调用方还有较长后续工作时才委派 `context-searcher` 子代理；两种方式都只返回足以回答问题的回答与引用；读取时不修改被读取的文档，只维护 `.yonge/.yonge-skills/.project-context/` 下的配置与检索索引；沉淀时只写 `$ROOT/knowledge/` 下的知识文档，每次写入都告知用户；整理会改动已有文档，必须先经用户同意。

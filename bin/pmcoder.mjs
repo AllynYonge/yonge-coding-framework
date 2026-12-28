@@ -1,47 +1,59 @@
 #!/usr/bin/env node
-import { readFileSync, realpathSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import catalog from '../domains/catalog.json' with { type: 'json' };
-import { init, install, update, doctor } from '../lib/hosts.mjs';
+import { runTool } from '../lib/skills.mjs';
+import { init, install, doctor } from '../lib/hosts.mjs';
 import { context } from '../lib/context.mjs';
-import { bindTask, tasks } from '../lib/tasks.mjs';
-import { impact, check } from '../lib/gate.mjs';
+import { bindChange, changes, checkChange } from '../lib/changes.mjs';
+import { impact } from '../lib/gate.mjs';
 import { project, fail, locked, comparison } from '../lib/project.mjs';
 
 const string = { type: 'string' };
 const flag = { type: 'boolean' };
-const commands = ['init', 'install', 'update', 'doctor', 'skill [id]', 'context [query]', 'task list|create|stage|show|finish [name]', 'status [name]', 'impact', 'check'];
+const commands = ['init', 'install', 'doctor', 'tool <id> <name> [args...]', 'context [query]', 'change list|create|schema|show|scope|stage|publish [name]', 'impact', 'check'];
 let step = 'pmcoder';
 async function main() {
+  if (process.argv[2] === 'tool') {
+    step = 'tool';
+    return runTool(process.argv[3], process.argv[4], process.argv.slice(5));
+  }
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-    root: string, host: string, skills: string, global: flag, path: string, source: string, task: string, limit: string,
-    spec: string, refresh: string, goal: string, base: string, run: flag, review: flag, receipt: string, help: flag,
+    root: string, host: string, skills: string, global: flag, path: string, source: string, change: string, limit: string,
+    include: string, exclude: string, file: string, revision: string,
+    rule: string, unit: string, to: string, refresh: string, goal: string, schema: string, base: string, run: flag, review: flag, receipt: string, help: flag,
   } });
   const [command, action, name] = positionals;
-  if (!command || values.help) return { commands };
+  if (!command || values.help) return { commands, create: 'change create <name> --goal <目标> [--schema <名称>] [--include <产物ID列表>] [--base <Git引用>] [--review]',
+    schema: 'change schema [name --file <yaml> [--revision <schemaRevision>]]',
+    scope: 'change scope <name> [--include <产物ID列表>] [--exclude <产物ID列表>]' };
   step = command;
+  if ((values.file !== undefined || values.revision !== undefined) &&
+      (command !== 'change' || action !== 'schema' || !name || !values.file)) {
+    fail('ARGUMENT', '--file', '使用 change schema <name> --file <yaml> [--revision <schemaRevision>]');
+  }
+  if (values.include !== undefined && (command !== 'change' || !['create', 'scope'].includes(action))) {
+    fail('ARGUMENT', '--include', '在 change create 或 change scope 时选择产物');
+  }
+  if (values.exclude !== undefined && (command !== 'change' || action !== 'scope')) {
+    fail('ARGUMENT', '--exclude', '使用 change scope 调整可选产物');
+  }
+  if (values.schema !== undefined && (command !== 'change' || action !== 'create')) {
+    fail('ARGUMENT', '--schema', '在 change create 时选择 Schema');
+  }
   const root = realpathSync(values.root || process.cwd());
   switch (command) {
     case 'init': return init(root, values);
-    case 'update': return update(root, values);
     case 'install': return install(root, values);
     case 'doctor': return doctor(root, values);
-    case 'skill': {
-      if (!action) return { skills: catalog };
-      const skill = catalog.find(item => item.id === action);
-      if (!skill) fail('SKILL', action, '用 pmcoder skill 查看动作');
-      return { ...skill, method: readFileSync(new URL('../domains/' + skill.file, import.meta.url), 'utf8') };
-    }
     case 'context': return context(root, { ...values, query: positionals.slice(1).join(' ') });
-    case 'task': return tasks(project(root), action, name, values);
-    case 'status': return tasks(project(root), action ? 'show' : 'list', action, values);
+    case 'change': return changes(project(root), action, name, values);
     case 'impact': {
       const workspace = project(root);
-      return impact(workspace, comparison(workspace, bindTask(workspace, { ...values, run: false }))).report;
+      return impact(workspace, comparison(workspace, await bindChange(workspace, { ...values, run: false }))).report;
     }
     case 'check': {
       const workspace = project(root);
-      const verify = () => check(workspace, comparison(workspace, bindTask(workspace, values)));
+      const verify = async () => checkChange(workspace, comparison(workspace, await bindChange(workspace, values)));
       return values.run || values.receipt ? locked(workspace, verify) : verify();
     }
     default: fail('COMMAND', command, '使用 pmcoder --help');
@@ -50,8 +62,8 @@ async function main() {
 
 try {
   const output = await main();
-  console.log(JSON.stringify({ ok: true, ...output, step }));
-  if (output.ok === false) process.exitCode = 1;
+  if (output) console.log(JSON.stringify({ ok: true, ...output, step }));
+  if (output?.ok === false) process.exitCode = 1;
 } catch (error) {
   const { code = 'INVALID', message } = error;
   const fix = code === 'ELOCKED' ? '等待当前写入结束，再重试同一命令' : error.fix ?? '核对命令、配置、路径与运行环境后重试';

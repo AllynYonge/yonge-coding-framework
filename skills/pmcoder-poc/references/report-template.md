@@ -2,7 +2,7 @@
 
 ## cards.md 模板
 
-步骤 4 和「追加验证卡」使用。每个主题一个 `poc/{主题}/cards.md`，每张卡一节，追加卡在末尾加一节。用户直接阅读和编辑这个文件；执行器也只读它，不需要转换。
+每个主题一个 `.pmcoder/poc/{主题}/cards.md`，每张卡一节，追加卡在末尾加一节。执行器直接读取此文件。
 
 ```markdown
 ---
@@ -38,11 +38,11 @@ cards:
 - [已知经验] <以前试过的做法、踩过的坑>
 ```
 
-- 开头 YAML 放执行器要读的字段，由你按正文写好，用户确认：
+- 开头 YAML 放执行器要读的字段，与正文中的试验条件逐项核对。
   - `title`：主题标题
   - `cards.{编号}.max_rounds`：尝试上限（必填，≥ 1 的整数）
   - `cards.{编号}.command`：入口命令（必填，字符串数组，在 `{A-xx}/` 下执行，不经过 shell）
-  - `cards.{编号}.env`：运行前必须存在的环境变量名，可来自 `poc/{主题}/.env` 或当前环境，它们的值会从记录和附件中脱敏
+  - `cards.{编号}.env`：运行前必须存在的环境变量名，可来自 `.pmcoder/poc/{主题}/.env` 或当前环境，它们的值会从记录和附件中脱敏
   - `cards.{编号}.params`：可调参数及默认值，值只能是字符串、数字或布尔值，实验台按值的类型显示输入框
   - `cards.{编号}.depends_on`：前置卡编号
 - 每个 `cards` 里的编号都要有对应的「## 编号 名称」小节和 `{A-xx}/` 目录；执行器每次读取都会校验，写错时报出具体字段
@@ -52,7 +52,7 @@ cards:
 
 ## 轮次记录格式
 
-步骤 5 使用。每轮一份 `poc/{主题}/{A-xx}/round-NN.md`，由 `runner.py begin` 创建：
+每轮一份 `.pmcoder/poc/{主题}/{A-xx}/round-NN.md`，由 `runner.py begin` 创建：
 
 ```markdown
 ---
@@ -92,7 +92,7 @@ plan_sha256: <由 begin 写入>
 
 ## 实验输出约定
 
-步骤 5 使用。执行器启动实验时提供三个环境变量：`POC_PARAMS` 是本次参数文件（JSON）的路径，`POC_OUTPUT_DIR` 是本次运行的产出目录 `round-NN.files/{运行编号}/`，`POC_RUN_ID` 是运行编号。`poc/{主题}/.env` 中的变量也会传给实验。
+执行器启动实验时提供三个环境变量。`POC_PARAMS` 是本次参数文件（JSON）的路径，`POC_OUTPUT_DIR` 是本次运行的产出目录 `round-NN.files/{运行编号}/`，`POC_RUN_ID` 是运行编号。`.pmcoder/poc/{主题}/.env` 中的变量也会传给实验。
 
 - 原始材料写入 `$POC_OUTPUT_DIR`，每次运行的目录独立，文件名不必带运行编号。文件名写清内容和格式：名称说明是哪个样本、哪类材料，扩展名与实际格式一致（`hotsearch-01.json`、`hotsearch-01.headers.txt`），同一批样本的序号从 01 开始。原始材料包括：每个样本的输入标识、结果、依赖返回的原始错误、耗时分解、关键响应摘录、生成的图片或视频
 - 结束前在日志里打印汇总：测得的指标、样本数、实际加载的依赖版本。日志末尾 20 行会写进记录
@@ -103,14 +103,14 @@ plan_sha256: <由 begin 写入>
 
 ## 评审任务说明
 
-步骤 5 派发评审子代理时使用，把花括号换成实际路径：
+需要独立评审时，向复核者提供以下依据，把花括号换成实际路径。
 
 ```markdown
 你是 POC 评审，负责判定 {主题} 的 {A-xx} 第 {N} 轮。你没有参与实验，只根据文件判定。
 
 阅读：
-- 验证卡：poc/{主题}/cards.md 中「## {A-xx}」一节（含补充信息）
-- 本轮记录：poc/{主题}/{A-xx}/round-{NN}.md，以及其中引用的 round-{NN}.files/ 附件
+- 验证卡：.pmcoder/poc/{主题}/cards.md 中「## {A-xx}」一节（含补充信息）
+- 本轮记录：.pmcoder/poc/{主题}/{A-xx}/round-{NN}.md，以及其中引用的 round-{NN}.files/ 附件
 - 之前各轮记录的「## 判定」
 
 逐项检查：
@@ -136,7 +136,7 @@ plan_sha256: <由 begin 写入>
 
 ## 实验目录 README 模板
 
-步骤 5 使用。写在 `poc/{主题}/A-xx/README.md`。
+写在 `.pmcoder/poc/{主题}/A-xx/README.md`。
 
 ```markdown
 # A-xx <一句话假设名>
@@ -144,7 +144,7 @@ plan_sha256: <由 begin 写入>
 ## 复现方式
 <执行器命令之外的前置步骤：系统依赖、账号开通等；没有则写"无"。所需环境变量见 cards.md 的 env>
 
-运行：`uv run poc/runner.py run {主题} A-xx --purpose 全量测量`，或在 `uv run poc/runner.py serve` 打开的实验台中运行。每轮记录在 `round-NN.md`，附件在 `round-NN.files/`。
+将 `runner` 设为技能内 assets/poc-runner/runner.py 的绝对路径。在项目根目录用 `uv run "$runner" run {主题} A-xx --purpose 全量测量`，或在 `uv run "$runner" serve` 打开的实验台中运行。每轮记录在 `round-NN.md`，附件在 `round-NN.files/`。
 
 ## 踩过的坑
 每轮关闭后追加。每个坑只写在这里，其他小节不重复。
@@ -169,7 +169,7 @@ plan_sha256: <由 begin 写入>
 
 ## 可行性报告模板
 
-步骤 6 使用。只写已经验证或已经确认的内容。
+每个主题一份 `.pmcoder/poc/{主题}/poc-report.md`。只写已经验证或已经确认的内容，用相对链接引用同目录的验证卡、各假设的轮次记录与复现说明。
 
 ```markdown
 # <主题> 技术可行性报告
@@ -184,7 +184,7 @@ plan_sha256: <由 begin 写入>
 
 | ID | 假设 | 维度 | 致命程度 | 已有证据 | 验证方式 | 判定 | 证据位置 |
 |:---|:---|:---|:---:|:---:|:---|:---|:---|
-| A-01 | ... | 核心能力 | 高 | 少 | 实验 | 有条件成立 | `poc/{主题}/A-01/` |
+| A-01 | ... | 核心能力 | 高 | 少 | 实验 | 有条件成立 | `A-01/` |
 | A-02 | ... | 第三方依赖 | 高 | 多 | 查资料 | 成立 | <URL> |
 
 ## 3. 逐条验证记录
@@ -193,10 +193,10 @@ plan_sha256: <由 begin 写入>
 - **判定标准**：...
 - **结果**：<测得指标，与标准对比>
 - **判定**：<判定>；<有条件成立时写明条件>
-- **证据**：<轮次记录 `poc/{主题}/A-01/round-NN.md` 及其中的运行编号、运行环境与依赖版本；或资料 URL + 原文要点；或引用的验证库存档路径；已保存到验证库的，补上存档路径>
+- **证据**：<轮次记录 `A-01/round-NN.md` 及其中的运行编号、运行环境与依赖版本；或资料 URL + 原文要点；或引用的验证库存档路径；已保存到验证库的，补上存档路径>
 - **实验轮次**：<已用轮次 / 上限>
 - **各轮判定**：<每轮一行：轮次 → 做法 → 评审判定与原因 → 下一轮改了什么；一轮达标写"无">
-- **正式开发参考**：`poc/{主题}/A-01/README.md`
+- **正式开发参考**：`A-01/README.md`
 
 ## 4. 替代做法与方案调整
 <不成立假设的替代做法、验证情况、对方案的影响；无则写"无">
@@ -211,13 +211,13 @@ plan_sha256: <由 begin 写入>
 
 | 移交内容 | 接收技能 | 具体条目 |
 |:---|:---|:---|
-| 技术选型结论与证据 | pmcoder-build-appframework / pmcoder-design-sys-arch | ... |
-| 能力受限、需要缩小的范围 | pmcoder-write-prd / pmcoder-grilling | ... |
-| 有条件成立的条件 | pmcoder-write-plans | ... |
-| 正式开发参考 | pmcoder-write-plans | ... |
+| 技术选型结论与证据 | pmcoder-architecture | ... |
+| 能力受限、需要缩小的范围 | pmcoder-prd / pmcoder-grilling | ... |
+| 有条件成立的条件 | pmcoder | ... |
+| 正式开发参考 | pmcoder | ... |
 | 踩坑记录与技巧 | project-context（沉淀） | ... |
-| 验证中提出的产品问题 | pmcoder-grilling / pmcoder-write-prd | ... |
+| 验证中提出的产品问题 | pmcoder-grilling / pmcoder-prd | ... |
 
 ## 7. 复现方式
-实验代码位于 `poc/{主题}/`，验证卡见 `poc/{主题}/cards.md`，各假设目录的 README.md 含复现命令，`round-NN.md` 含每轮的计划、运行记录与判定。浏览和手动运行：`uv run poc/runner.py serve`。所需环境变量：<变量名列表>
+实验代码位于 `.pmcoder/poc/{主题}/`，验证卡见同目录的 `cards.md`，各假设目录的 README.md 含复现命令，`round-NN.md` 含每轮的计划、运行记录与判定。浏览和手动运行见[实验操作](experiment.md)。所需环境变量为 <变量名列表>。
 ```

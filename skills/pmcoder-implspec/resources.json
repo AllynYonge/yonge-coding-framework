@@ -1,0 +1,6 @@
+{
+  "tools": [
+    "production", "check-module-format", "check-service-format", "check-view-format",
+    "check-view-layout", "merge-unit-spec", "build-view-prototype"
+  ]
+}

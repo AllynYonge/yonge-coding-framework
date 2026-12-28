@@ -1,0 +1,625 @@
+# PMCoder 使用手册
+
+PMCoder 给编程 Agent 提供三样东西，分别是按需加载的专业方法、项目原文的检索入口和交付前的确定性验收。Agent 负责理解需求、规划、读写代码和执行命令，CLI 负责分发、检索、影响分析和证据核对。
+
+第一次使用时，先[安装并接入宿主](#环境与安装)，然后跟着[从空目录完成一次交付](#从空目录完成一次交付)操作。已接入的项目可以直接用自然语言描述目标。
+
+| 我想做什么 | 从哪里开始 |
+|---|---|
+| 请 Agent 设计接口、写计划或接续开发 | [向 Agent 提出任务](#向-agent-提出任务) · [专业能力](#专业能力) |
+| 查有效规范、实验结论或一份历史变更 | [项目资料与检索](#项目资料与检索) |
+| 修复一个问题并核实影响范围 | [日常小修](#日常小修) · [配置验收规则](#配置验收规则) |
+| 从上一次开发进度继续、调整需求 | [跨会话变更](#跨会话变更) · [声明产物依赖与修订](#声明产物依赖与修订) |
+| 自定义工作流 Schema，安排产物先后顺序 | [自定义产物依赖教程](custom-schema.md) |
+| 交给另一位评审者复核、发布规范 | [独立复核](#独立复核) · [登记发布目标](#登记发布目标) · [验收与发布](#验收与发布) |
+| 编写自动化脚本、处理失败 | [命令总览](#命令总览) · [排查问题](#排查问题) · [常见返回码](#常见返回码) |
+
+下文的 `pmcoder` 命令在目标项目根目录执行。`<name>`、`<目录>` 等尖括号表示应替换的参数。示例中的 `search` 和 `refund` 分别代表两个独立的变更。
+
+## 环境与安装
+
+CLI 需要 Node.js 24 及以上。`pmcoder doctor` 的 `environment` 报告 Node 版本、浏览器和 uv 的检测结果。Node 版本是必需项，`.pmcoder` 存在却不是真实目录时也会作为必需项报告，浏览器和 uv 只提示缺失。此时 `pmcoder context` 读到 `.pmcoder` 下的软链路径会返回 `LINK`。
+
+在 PMCoder 源码仓库执行一次安装。先确认 `node -v` 输出的主版本至少为 24。在使用 nvm 的环境中，也要核实 Agent 启动终端时选中的版本。
+
+```sh
+node -v
+npm install --no-package-lock
+npm install --global .
+pmcoder --help
+```
+
+`--help` 应列出八个顶层命令。本地目录的全局安装通常链接到这份源码，保留源码目录和依赖。需要独立安装时，在源码仓库执行 `npm pack`，再用 `npm install --global <生成的tgz文件>` 安装。安装包内的手册位于全局 npm 模块目录下的 `pmcoder/docs/usage.md`，可用 `npm root --global` 查看模块目录。
+
+进入目标项目，按宿主接入。项目级路径相对项目根，全局路径相对当前用户主目录。
+
+| 宿主 | 指引文件 | 项目级技能目录 | 全局技能目录 |
+|---|---|---|---|
+| codex | `AGENTS.md` | `.agents/skills/` | `.agents/skills/` |
+| claude | `CLAUDE.md` | `.claude/skills/` | `.claude/skills/` |
+| pi | `AGENTS.md` | `.pi/skills/` | `.pi/agent/skills/` |
+| opencode | `AGENTS.md` | `.opencode/skills/` | `.config/opencode/skills/` |
+
+```sh
+cd /path/to/project
+pmcoder init --host codex
+pmcoder install --host codex
+pmcoder doctor --host codex
+```
+
+首次接入完成后检查 `doctor` 的 `ok`、`skills`、`files` 和 `environment`。在宿主重新加载技能或打开新会话，再尝试下方提示词。Claude Code、Pi、OpenCode 分别把 `codex` 换成 `claude`、`pi`、`opencode`。同一项目使用全部宿主时可指定 `--host all`。
+
+### 选装、跨项目使用与更新
+
+下列命令按需要选择。第一组为当前项目的 Codex 增加接口设计、计划与实施能力。第二组将技能放到用户目录，各目标项目分别执行 `init` 接入指引。
+
+```sh
+pmcoder install --host codex --skills api-data,plan,apply
+pmcoder doctor --host codex --skills id:apply
+```
+
+```sh
+pmcoder install --global --host claude
+pmcoder doctor --global --host claude
+pmcoder init --host claude
+```
+
+选装会同时交付主技能 `pmcoder`。`--skills architecture` 选择整个架构领域，`--skills id:architecture` 只选择架构设计动作。新增选装会保留此前已装的技能。升级 CLI 后，在原安装范围重跑 `install` 和 `doctor`。项目级安装使用目标项目目录，用户级安装继续带 `--global`。
+
+`init` 在指引文件里写入 `<!-- pmcoder:start -->` 与 `<!-- pmcoder:end -->` 之间的受管段落，内容取自主技能正文里第一个二级标题之前的部分。`install` 首次默认安装主技能和全部专业技能，重跑时按各宿主已有范围刷新技能和受管指引。`--skills contracts,testing` 按领域或动作选装，`id:architecture` 精确选择与领域同名的动作。`--global` 在用户主目录安装或刷新技能，多个项目共用。`doctor` 只读，返回入口状态、已安装动作和运行环境。
+
+宿主可以直接读安装后的技能正文，Agent 按需打开正文里链接的相对路径。技能目录下的 `.pmcoder-files.json` 记录受管资料的内容摘要，`install` 据此刷新，摘要不一致的定制文件报告 `conflict` 且整批不写入。
+
+在 PMCoder 源码仓库内，`.agents/skills/` 和 `.claude/skills/` 是指向 `skills/` 的软链接，编辑正文即时生效。此时用 `node bin/pmcoder.mjs` 调用工作树 CLI，用 `node skills/pmcoder/scripts/sync-skills.mjs` 注册新增技能和共享资料。
+
+## 向 Agent 提出任务
+
+把下面的句子发给宿主对话框。可以直接描述结果，也可以指定 `pmcoder-<动作>`。主技能处理跨阶段交接和项目管理，单项请求可直接使用已安装的专业技能。
+
+| 期望结果 | 可直接使用的请求 |
+|---|---|
+| 明确需求 | 用 pmcoder-grilling 梳理退款需求，先确认部分退款、权限与失败恢复的规则。 |
+| 设计契约 | 用 pmcoder-api-data 设计退款接口和数据模型，核对重复提交与历史记录迁移，交付设计和样例。 |
+| 生成计划 | 根据 refund 的提案、接口和现有代码，用 pmcoder-plan 写出可并行执行的计划并校验。 |
+| 查询进度 | 只读查看 refund 做到哪了，列出阻塞、下一批任务和已有验收证据。 |
+| 继续实施 | 用 pmcoder-apply 继续 refund，逐项验证并更新任务，完成后停在验收结果。 |
+| 修改需求 | refund 现在允许多次部分退款。核对受影响的规范、任务和测试，先交付修订后的计划。 |
+| 完整交付 | 继续 refund，完成实施、测试及必要的独立复核，通过后发布规范并归档。 |
+
+**交付边界由请求决定。** 只要求方案、计划或进度时，交付相应结果即可。完整交付一个受跟踪的变更时，Agent 在检查通过后调用 `change publish`。这里的发布作用于项目内的规范和变更记录。Git 提交、远端推送及生产部署各自遵循项目流程和用户授权。
+
+## 从空目录完成一次交付
+
+这个练习只依赖 Node.js 和已安装的 CLI。用一个独立空目录，给搜索词添加首尾空白处理，验证行为并把规则发布到项目规范库。示例检查只执行 Node 原生测试。
+
+### 第一步　建立项目和检查入口
+
+```sh
+mkdir pmcoder-demo
+cd pmcoder-demo
+pmcoder init --host codex
+pmcoder install --host codex --skills plan,apply,testing
+pmcoder doctor --host codex
+```
+
+打开初始化生成的 `.pmcoder/config.yaml`，保留 `schema: auto`，追加以下检查和规则。它们将实现、测试和目标规范关联到同一条检查。本例创建时显式选用要求计划的 `default` 模板。
+
+```yaml
+checks:
+  search-test:
+    command: [node, --test, search.test.mjs]
+rules:
+  search:
+    paths: [search.mjs, search.test.mjs, .pmcoder/specs/search.md]
+    checks: [search-test]
+```
+
+### 第二步　登记目标与编写计划
+
+```sh
+pmcoder change create search --goal '搜索词去掉首尾空白，保留中间空格' --schema default
+pmcoder change stage search --rule search.md
+```
+
+打开 `stage` 返回的 `draft`，即 `.pmcoder/changes/search/rules/search.md`，填写以下正文。首次登记时 `current` 为 `absent`。
+
+```markdown
+# 搜索词处理
+
+搜索前移除首尾空白，保留词间的空格。全空白输入得到空字符串。
+```
+
+在 `.pmcoder/changes/search/plan.md` 中写入下列任务。也可以请 `pmcoder-plan` 根据草稿生成。`文件` 相对项目根，`引用` 相对本次变更目录。
+
+```markdown
+# 搜索词处理
+
+- [ ] 1. 实现搜索词标准化
+  文件：search.mjs
+  依赖：无
+  引用：rules/search.md :: "搜索词处理"
+  验证：调用 normalizeQuery，核对两端空白和词间空格。
+- [ ] 2. 覆盖普通输入和全空白输入
+  文件：search.test.mjs
+  依赖：1
+  验证：运行 node --test search.test.mjs，断言全部通过。
+```
+
+```sh
+pmcoder tool plan check-plan .pmcoder/changes/search
+pmcoder change show search
+```
+
+预期 `state` 是 `implementing`，`progress.remaining` 为 2，`plan.ready` 为 `["1"]`。任务 2 等待任务 1 完成。此时关闭会话，之后仍可用 `change show search` 找回进度。
+
+### 第三步　实现并逐项验证
+
+创建项目根目录的 `search.mjs`。
+
+```js
+export function normalizeQuery(value) {
+  return value.trim();
+}
+```
+
+运行下面的命令，输出应为 `red  tea`，中间有两个空格。核实任务 1 原文，将它的 `[ ]` 改为 `[x]`，再次查询应看到 `plan.ready` 为 `["2"]`。
+
+```sh
+node --input-type=module -e "import { normalizeQuery } from './search.mjs'; console.log(normalizeQuery('  red  tea  '))"
+```
+
+创建项目根目录的 `search.test.mjs`。
+
+```js
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { normalizeQuery } from './search.mjs';
+
+test('保留词间空格，去掉首尾空白', () => {
+  assert.equal(normalizeQuery('  red  tea  '), 'red  tea');
+  assert.equal(normalizeQuery('   '), '');
+});
+```
+
+执行 `node --test search.test.mjs`。通过后勾选任务 2，保存计划。此时 `change show search` 应返回 `verifying`，任务进度为 2/2。计划内容会参与证据版本计算，最后一次修改计划后再运行整体验收。
+
+### 第四步　验收、发布与回查
+
+```sh
+pmcoder impact --change search
+pmcoder check --change search --run
+pmcoder change show search
+```
+
+确认 `requiredChecks` 包含 `search-test`，`unresolved` 为空，`check` 返回 `ok: true`，变更进入 `publishable`。如果出现独立复核要求，先按[独立复核](#独立复核)完成回执。
+
+```sh
+pmcoder change publish search
+pmcoder change list
+pmcoder change show search
+pmcoder context --source spec 搜索词
+pmcoder context --change search 搜索词
+```
+
+发布成功后，`dir` 指向 `.pmcoder/changes/archive/<日期>-search`，`state` 为 `archived`。第一条检索命中 `.pmcoder/specs/search.md`，第二条检索可追溯当时的计划和草稿。再次修改同一条规则时使用新的变更名，通过 `--rule search.md` 取得当前正文与基线。
+
+## 命令总览
+
+常规命令默认以当前目录为项目根，可用 `--root <已存在目录>` 指定项目。自动化调用同时读取退出码和 JSON 中的 `ok`、`step`。失败时优先查看 `errors[].code`、`message`、`fix` 与已完成项 `completed`。`doctor` 通过 `files`、`environment` 和 `handoffs` 报告诊断。`tool` 将工具名后的参数原样传给脚本，脚本决定工作区参数、输出格式和退出码。
+
+| 命令 | 用途 |
+|---|---|
+| `pmcoder init` | 写入宿主受管指引，准备项目配置、五种场景预设和通用模板 |
+| `pmcoder install` | 安装或刷新选定技能、配套资料和已有受管指引 |
+| `pmcoder doctor` | 报告入口状态、已装动作和运行环境 |
+| `pmcoder tool <id> <name> [args...]` | 在当前目录运行某个技能声明的专项工具 |
+| `pmcoder context [query]` | 按关键词和路径检索项目原文 |
+| `pmcoder change list\|create\|schema\|show\|scope\|stage\|publish [name]` | 变更登记、产物定义、查看、范围调整、准备和发布 |
+| `pmcoder impact` | 按实际改动计算受影响规则、必检项和待澄清项 |
+| `pmcoder check` | 读取已有证据，`--run` 执行检查，`--receipt` 核验复核回执 |
+
+### 参数速查
+
+```text
+pmcoder --help
+pmcoder init [--host <宿主>]
+pmcoder install [--host <宿主>] [--skills <逗号分隔列表>] [--global]
+pmcoder doctor [--host <宿主>] [--skills <逗号分隔列表>] [--global]
+pmcoder context [关键词] [--source <来源>] [--change <名称>] [--path <文件>] [--limit <正整数>]
+pmcoder change create <名称> --goal <目标> [--schema <名称>] [--include <产物ID列表>] [--base <Git引用>] [--review]
+pmcoder change schema
+pmcoder change schema <名称> --file <定义文件> [--revision <schemaRevision>]
+pmcoder change scope <名称> [--include <产物ID列表>] [--exclude <产物ID列表>]
+pmcoder change list
+pmcoder change show <名称> [--path <变更内文件>]
+pmcoder change stage <名称> --rule <文件> [--refresh <当前指纹>]
+pmcoder change stage <名称> --unit <单元ID> --to <目标路径>
+pmcoder change publish <名称>
+pmcoder impact [--change <名称>] [--base <Git引用>] [--review]
+pmcoder check [--change <名称>] [--base <Git引用>] [--review] [--run | --receipt <回执文件>]
+pmcoder tool <动作ID> <工具名> [工具参数...]
+```
+
+变更名以小写字母或数字开头，其余字符允许小写字母、数字和连字符。`archive` 是保留目录。已归档的变更仍可按原名查询。带空格的目标、路径和关键词用引号包裹。
+
+## 专业能力
+
+宿主按已安装技能的描述匹配请求。动作按六个领域归组。
+
+| 领域 | 动作 | 提供的判断 |
+|---|---|---|
+| product | `grilling` | 逐轮追问模糊需求，拷问设计或重构计划 |
+| product | `prd` | 产品简报、PRD、增量需求提案，核查价值和验收标准 |
+| architecture | `architecture` | 服务拆分与系统边界，新建工程骨架，从既有代码梳理架构 |
+| architecture | `poc` | 技术可行性、集成、性能和成本假设的实验设计与实跑 |
+| architecture | `engineering` | 查找、组合和改进可复用的工程模式 |
+| architecture | `plan` | 生成和修订开发计划，拆分任务、分析依赖与并行条件、核对验收覆盖 |
+| architecture | `apply` | 接续实施，逐批编码、验证和更新任务进度 |
+| design | `design` | 设计系统提炼，交互原型与 Pencil 画布，视觉还原核查 |
+| contracts | `api-data` | API、OpenAPI、Electron IPC 与事件契约，数据模型、Schema、索引与迁移 |
+| contracts | `implspec` | 页面、服务、模块的实现规范，规则引用、状态转换与布局核实 |
+| testing | `testing` | 测试点、决策表与回归用例，自动化测试编写与执行 |
+| testing | `qa` | 浏览器 QA、交互体验验收、基线对比与缺陷复测 |
+| review | `review` | 代码审查、指定差异内的精简改动、独立复核 |
+
+部分动作带确定性工具，参数原样传给工具，路径相对当前工作目录。
+
+| 动作 | 工具 |
+|---|---|
+| main | `check-specs` |
+| plan | `check-plan` |
+| architecture | `check-baseline` |
+| design | `build`、`fonts`、`serve`、`web-qa`、`style-detect` |
+| implspec | `production`、`check-module-format`、`check-service-format`、`check-view-format`、`check-view-layout`、`merge-unit-spec`、`build-view-prototype` |
+| prd | `check-proposal` |
+
+在本仓库根目录可用视频混剪示例练习只读查询和专项检查。示例包含项目规范、两份历史变更和原型。历史任务勾选反映当时的记录。
+
+```sh
+node bin/pmcoder.mjs change list --root examples/video-mixer
+node bin/pmcoder.mjs change show project-rename-copy --root examples/video-mixer
+node bin/pmcoder.mjs tool main check-specs --root examples/video-mixer/.pmcoder
+node bin/pmcoder.mjs tool architecture check-baseline --root examples/video-mixer/.pmcoder
+```
+
+上面常规命令的 `--root` 指向项目，两个专项工具的 `--root` 指向规范工作区。工具 ID 见表中第一列，例如 `plan` 对应 `pmcoder-plan`，`main` 对应主技能。
+
+## 项目资料与检索
+
+空项目初始化后会有宿主指引、项目配置和六份 YAML 模板。其他目录随首份内容产生。
+
+| 路径 | 内容 | 维护者 |
+|---|---|---|
+| `.pmcoder/config.yaml` | 项目默认 Schema、验收规则、检查命令和影响范围 | 人或 Agent |
+| `.pmcoder/schemas/<名称>.yaml` | `feature`、`api-change`、`ui-change`、`data-migration`、`bugfix` 和通用模板 `default` | 初始化补齐缺少的文件，团队按需维护 |
+| `.pmcoder/specs/` | 已生效的长期规则与实现单元主规范 | Agent，`publish` 写入 |
+| `.pmcoder/specs/index.md` | 单元索引 | Agent，`publish` 核对 |
+| `.pmcoder/knowledge/` | 有实测依据的项目经验 | Agent |
+| `.pmcoder/poc/<主题>/` | 验证卡、实验代码、轮次记录、附件和汇总报告 | Agent 与 POC 运行器 |
+| `.pmcoder/changes/<name>/` | 进行中的变更 | CLI 维护 `change.md` 和 Auto 快照，Agent 编写交付文件 |
+| `.pmcoder/changes/archive/<日期>-<name>/` | 归档资料，发布结果按 `state` 核实 | `publish` 移动 |
+
+`pmcoder context` 在查询时从实际文件提取标题、正文、路径和引用，不维护索引缓存。
+
+| 来源 | 范围 |
+|---|---|
+| `spec` | `.pmcoder/specs/**/*.md`，要求正文非空且 `status` 为 `effective` 或缺省 |
+| `knowledge` | `.pmcoder/knowledge/**/*.md`，`status` 为 `active`、`effective` 或缺省 |
+| `change` | `.pmcoder/changes/**/*.md`，含归档目录 |
+| `poc` | `.pmcoder/poc/*/poc-report.md`，按报告中的相对链接追溯实验依据 |
+| `project` | `**/README*.md` 与 `**/{docs,handbook,adr}/**/*.md`，Git 项目只取可见文件 |
+
+默认来源是 `spec`、`knowledge`、`poc` 和 `project`，`--source all` 加上 `change`，`--change <name>` 只读指定变更。查询词按中文分词后匹配标题、路径、标签和正文，命中标题权重加倍，省略查询词时返回来源内的全部文档。`--limit` 默认 10。规范和知识文档的 `paths`、`tags`、`evidence`、`dependencies` 字段类型不符时返回 `CONTEXT`。
+`pmcoder context --source poc <关键词>` 查找实验结论。实验资料独立于业务改动，记录实验轮次和报告不会使已有的业务检查证据过期。
+
+指定 `--path <文件>` 时，结果限定在与该文件相关的文档。声明了 `paths` 的文档按 `paths` 匹配，未声明 `paths` 的文档要在正文里引用或提到该文件。文档本身就是该路径时直接入选。
+
+```sh
+pmcoder context 退款 --source spec --limit 5
+pmcoder context --source knowledge --path src/orders/refund.ts
+pmcoder context --source poc 幂等
+pmcoder context --change refund 退款
+pmcoder context --source all 退款
+```
+
+`total` 为命中总数，`results` 为当前返回的记录。先按 `path` 和 `line` 回查原文，沿 `references` 查看相邻依据。需要定位未完成的方案时带 `--change`。查项目现行行为时优先看 `spec` 及调用方。
+
+规范和知识文档的文件头可以声明适用范围。将下例保存到 `.pmcoder/knowledge/refund.md`，根据项目替换证据路径与实际依赖版本，并在第二条分隔线下填写结论、适用条件和复验步骤。
+
+```yaml
+---
+title: 退款金额舍入
+status: effective
+paths: [src/orders/**]
+tags: [refund]
+evidence: [test/payment.js]
+dependencies: {sdk: '^1.1.0'}
+---
+```
+
+`evidence` 指向的文件不存在，或 `dependencies` 里的版本与根 `package.json` 声明不一致时，结果的 `needsReview` 为 `true`，`reviewReasons` 列出原因。
+
+路径中含 `private`、`secret`、`secrets`、`credentials`、`node_modules`、`vendor` 这些片段的文件不参与检索。
+
+## 配置验收规则
+
+在项目根目录的 `.pmcoder/config.yaml` 中声明检查。已有 `package.json` 且定义了 `scripts.test` 时，CLI 在没有匹配检查或存在未覆盖改动时会选取 `npm test`。其他项目可以直接配置项目已有的测试入口。下例假设项目已提供两个 npm 脚本。
+
+```yaml
+checks:
+  refund-tests:
+    command: [npm, run, test:refund]
+    inputs: [src/orders/**, tests/orders/**, package.json, package-lock.json]
+  client-tests:
+    command: [npm, run, test:client]
+rules:
+  refund:
+    paths: [src/orders/**, tests/orders/**]
+    contracts: [api/refund.openapi.yaml]
+    consumers: [src/client/**]
+    checks: [refund-tests, client-tests]
+    review: true
+```
+
+| 配置项 | 如何填写 |
+|---|---|
+| `checks.<id>.command` | 非空参数数组，首项是可执行文件。复杂流程放进项目已有的脚本入口。 |
+| `checks.<id>.inputs` | 可选的输入路径模式，决定证据复用范围。省略时按完整候选版本核对。 |
+| `rules.<id>.paths` | 必填的非空项目相对路径模式列表。 |
+| `contracts`、`consumers` | 可选的契约与消费方路径。与 `paths` 中任意一项命中都会触发该规则。 |
+| `rules.<id>.checks` | 非空检查 ID 数组，每个 ID 都应在 `checks` 中定义。 |
+| `rules.<id>.review` | 设为 `true` 时，该规则命中后要求独立复核。 |
+
+用 `pmcoder impact` 查看实际命中的检查。改动公共契约时为它声明匹配规则。Git 基线与当前配置存在差异时，CLI 同时考虑两个版本的要求。检查在含待发布规则的情况下使用隔离候选目录，共享项目根的 `node_modules`。此类检查需要能在独立目录运行，依赖的数据应进入候选输入。
+
+## 日常小修
+
+宿主 Agent 按项目指引判断是否跟踪。已明确归属的工作沿用原 Change。局部问题可以在本次独立修复和验证时，直接处理即可。比如修复按钮重复提交并补一条回归测试，项目配置的默认 Schema 只在创建 Change 时参与选择。
+
+用户要求跟踪、需要跨会话接续、多个模块要协调交付，或涉及公共契约变更、存量数据迁移和长期规范发布时，创建 Change。排查中发现这些情况时，先把已有修改、验证结果和剩余工作记入对应变更，再继续实施。
+
+即时修复后先查看影响，再执行检查，最后一条命令演示如何只读复查证据。
+
+```sh
+pmcoder impact
+pmcoder check --run
+pmcoder check
+```
+
+Git 项目可用 `--base main` 指定集成分支，首次创建长期变更时可以用 `pmcoder change create refund --goal '支持多次部分退款' --base main` 绑定。基线前进时合入最新目标再验收。无 Git 项目按当前可见文件评估，省略 `--base`。
+
+`impact` 的返回包含这些字段。
+
+| 字段 | 含义 |
+|---|---|
+| `base` | 比较起点，干净工作区的首次检查取上一次提交 |
+| `changed` | 起点以来的改动文件，含未跟踪文件 |
+| `affected` | 命中的规则及各自命中的文件、契约和消费者 |
+| `requiredChecks` | 必检项 |
+| `review` | 是否需要独立复核 |
+| `unresolved` | 待澄清项 |
+
+`check` 在 `impact` 的基础上返回 `version`（候选输入版本）、`reviewVersion`（复核绑定版本）、`results`、`completed` 和 `errors`。`check` 只读已有证据，`check --run` 才执行命令。退出码 0 表示全部通过。
+
+证据按输入版本缓存。检查声明 `inputs` 后，范围外的改动可以复用已有结果。关联文件、变更设计或规则草稿变动会让对应证据变成 `stale`。
+
+| `results[].status` | 下一步 |
+|---|---|
+| `passed` | 核对其余必检项和 `unresolved` |
+| `missing` | 执行检查或补齐复核回执，确认日志可读 |
+| `stale` | 核实输入或命令变化，对当前候选重新验收 |
+| `failed` | 读取 `evidence.log`，核对 `command`、`exit` 和 `signal`，修正后重跑 |
+
+## 独立复核
+
+命中 `review: true` 的规则、修改公共契约或改变验收配置都可能要求独立复核。自动识别的路径包括 `**/*openapi*`、`**/*.proto`、`**/migrations/**`、`**/schema.prisma`、`**/*.graphql` 和 `**/*.graphqls`。也可在创建变更时加 `--review`，或执行检查时主动绑定。
+
+```sh
+pmcoder check --change refund --run --review
+```
+
+如果普通检查均已通过、`unresolved` 为空，且只剩 `independent-review` 为 `missing`，此时返回 `ok: false` 是等待回执的信号。把本次输出、原始日志、实际代码差异和验收条件交给独立评审者。
+
+需要独立复核时，把 `reviewVersion` 交给未参与本次设计与实施的一方，核对实际差异和原始日志后提供 JSON 回执。`verdict` 只接受 `PASS`，字段缺失或取值不符时返回 `INVALID`。本次没有复核要求时，提交回执不会产生 `independent-review` 项。
+
+```json
+{"version":"检查输出中的 reviewVersion","reviewer":"复核者身份","verdict":"PASS","findings":"复核范围、结论和证据引用"}
+```
+
+```sh
+pmcoder check --change refund --receipt .pmcoder/changes/refund/evidence/review.json
+pmcoder check --change refund
+```
+
+上例使用评审者提供的真实回执。回执放在变更的 `evidence/` 下，避免写入回执本身改变候选版本。即时任务使用项目外的回执文件，并在两次命令中都指定 `--review`，例如 `pmcoder check --review --receipt /path/to/review.json`。
+
+回执版本与当前 `reviewVersion` 不符时返回 `STALE_REVIEW`。重跑 `check --run` 会生成新的 `reviewVersion`，需要重新复核。复核人的独立性由宿主和团队验证，CLI 只核对版本、字段和已有检查结果。
+
+## 跨会话变更
+
+跨模块、跨会话或需要发布规范的工作按名称保存变更。新项目默认 `schema: auto`，Agent 创建前读取 `pmcoder change schema`，先匹配场景预设。下面用退款需求演示终端里的显式选择。
+
+```sh
+pmcoder change schema
+pmcoder change create refund --goal '支持多次部分退款' --schema feature --include api,data-model
+pmcoder change show refund
+```
+
+此例先写提案，再并行准备接口与数据模型，最后依次编写测试用例和计划。项目需要统一采用新功能模板时，在 `.pmcoder/config.yaml` 设置 `schema: feature`。
+
+需要定制产物或执行项目 Auto 约束时，使用 `--schema auto`。直接运行 CLI 并省略 `--schema` 时，CLI 读取项目默认值。返回 `define-schema` 后，结合 `presets`、`registry`、`constraints` 编写并提交本次定义。`registry` 汇总内置与项目级技能，出现同名候选时由 Agent 选择 `source`。详见[五种内置预设与 Auto 教程](custom-schema.md)。
+
+```text
+.pmcoder/changes/refund/
+├── artifacts.yaml                     本次选中的文件与前置关系
+├── change.md                          CLI 维护：目标、起始提交、目标分支、复核要求、发布登记、证据
+├── design.md、proposal.md、testcase.md  候选设计与需求依据
+├── plan.md                            执行清单
+├── units/<unit-id>/spec.md            单元规范，完整或增量
+├── units/<unit-id>/prototype.html     页面单元原型
+├── rules/<文件>.md                    待发布规则草稿
+└── evidence/                          独立复核回执
+```
+
+`change.md` 的目标、起始提交、目标分支、复核要求和正文决定验收范围。发布登记与证据字段变化不会让已有证据过期。
+
+接续时优先采用明确指定或当前对话已确定的目标，其次采用唯一匹配的活跃变更。多个候选时按名称、目标和进度选择。查询进度只读。
+
+```sh
+pmcoder change list
+pmcoder change show refund
+pmcoder context --change refund
+```
+
+`change list` 按目录分组，`progress` 给出任务总数、完成数和剩余数。`change show` 的 `files` 相对该变更目录。`pmcoder-apply` 用 `plan.ready` 选取下一批，按 `plan.tasks` 的编号、标题、行号、文件与引用回查原文，按 `plan.blocked` 核实等待原因。实测后核对原文再勾选，重读进度。
+
+| state | 处理方式 |
+|---|---|
+| planning | 确定交付范围，按需编写计划 |
+| blocked | 根据错误、依赖和计划诊断修正输入 |
+| implementing | 按就绪批次继续执行 |
+| verifying | 检查 `acceptance` 里的未决项和证据状态 |
+| publishable | 验收有效，按用户要求进入发布预检 |
+| interrupted | 核实中断原因，按原变更名重跑发布 |
+| archived | 查询历史交付记录 |
+| unmanaged | 核实目录归属和缺失的变更记录 |
+
+宿主需要实施技能时，运行 `pmcoder doctor --host codex --skills id:apply`。`handoffs` 按宿主返回缺失或需修复的能力及安装参数，处理后从同一变更接续。
+
+### 声明产物依赖与修订
+
+Auto 变更用 `pmcoder change schema <名称> --file <定义文件>` 提交定义。修订以 `change show` 的 `autoSchema.definition` 为底稿，提交完整定义时追加 `--revision <schemaRevision>`。项目语义规则逐条记录判断和理由，路径规则由 CLI 根据实际改动核对。缺少定义或项目必需项会阻止验收和发布。
+
+命名模板由 Agent 判断 `when`，CLI 按 ID 生成清单并检查 `required` 和依赖。用 `pmcoder change create login-ui --goal '调整登录页' --schema default --include prototype` 选择原型，模板自动加入必需的计划。需要新增接口时运行 `pmcoder change scope login-ui --include api`。
+
+`skill`、`template`、`instruction` 和 `validate` 可分别省略。`skill` 可以建议第三方技能，宿主缺少该技能时提示并自主完成。`change show` 的 `dependencies.items` 给出建议技能、模板位置、补充要求及专项校验结果。`repair-artifacts` 表示要按 `validation.errors` 修订产物，再重新验收。详见[可选配置与示例](custom-schema.md#分别指定技能模板要求和校验器)。
+
+以下为命名模板的 `artifacts.yaml` 示例。Auto 的文件依赖由 CLI 写入快照的 `files` 字段。非空文件和它的全部前置就绪后，再核实内容与任务引用。
+
+```yaml
+api.md: [proposal.md]
+design.md: [proposal.md]
+plan.md: [api.md, design.md]
+```
+
+`dependencies.items` 列出文件及其直接阻塞，`dependencies.batches` 给出补齐顺序。此例从缺少全部文件开始，先写提案，再并行准备接口和设计，最后编写计划。缺失或循环依赖会阻断发布。
+
+用 `pmcoder change show refund --path api.md` 查看 `impact.files` 和 `impact.tasks`。按声明与任务引用查下游，核实未声明的语义影响，修订测试与计划，重新打开需要复验的任务，再用 `check --change refund` 核对证据。
+
+### 登记发布目标
+
+整份规则用 `--rule` 登记，目标是 `.pmcoder/specs/` 下相对路径的 Markdown 文件，不能是 `index.md`。
+
+```sh
+pmcoder change stage refund --rule refund.md
+```
+
+返回 `draft`、`dest`、`current` 和 `baseline`。`current` 是登记时刻目标文件的指纹，目标尚不存在时为 `absent`。首次登记时会把目标原文复制到 `rules/refund.md` 作为草稿，草稿已存在时保留内容。别的变更先改了同一目标时，`impact` 和 `check` 报 `CONFLICT`，此时 `change stage` 照常返回最新的 `current` 和原基线。
+
+处理方式是对照 `dest` 的生效原文合并草稿，把这次返回的 `current` 传给 `--refresh` 更新基线，再重新运行 `check --change <name> --run`。`--refresh` 传入的值与当前指纹不符时返回 `CONFLICT`，需要重新运行 `change stage` 查看最新值。
+
+新增实现单元用 `--unit` 登记，同时需要在 `.pmcoder/specs/index.md` 登记该单元。
+
+```sh
+pmcoder change stage refund --unit order-service-refund --to features/refund/order-service-refund.md
+```
+
+修改已有主规范写成增量规范，标题以「（增量）」结尾，由索引定位基准，不需要登记目标。新单元目标必须尚不存在。
+
+索引表格的必需列是「单元 ID」和「主规范」，可选列是「类型」「状态」「原型」。类型取 `view`、`service`、`module`，缺省时按单元 ID 中的片段推断。状态取 `active`、`deprecated` 或 `replaced-by:<目标ID>`。主规范的一级标题要包含单元 ID 且不以「（增量）」结尾。
+
+### 验收与发布
+
+```sh
+pmcoder impact --change refund
+pmcoder check --change refund --run
+pmcoder change publish refund
+```
+
+`check --change <name> --run --review` 或 `--base <ref>` 追加持久要求，只读查询收到新增约束时返回 `READ_ONLY`。
+
+用户要求完整交付或发布时执行 `publish`。在锁内核对依赖、验收、计划和索引登记，在隔离目录预演链接改写、单元合并、原型与规则写入，检查候选规范。复核输入后正式归档和写入，回读索引、记录证据与基线。核对 `ok`、`archivedAs`、`dir`、`rewrittenLinks`、`units`、`rules`、`indexErrors` 和 `evidence`。
+
+验收不通过时 `publish` 直接返回 `check` 的结果。`plan.md` 存在时，任务未全部完成返回 `INCOMPLETE`。单元未在索引登记为指向目标路径的活跃主规范时返回 `UNIT_INDEX`。
+
+中断后用原命令重跑。目录已在归档位置时跳过移动，已合并的单元返回 `skipped`，已写入的规则按内容一致跳过。
+
+发布后规则出现在 `pmcoder context --source spec` 的结果里，变更出现在 `change list` 的 `archived` 中。
+
+### 生成与校验开发计划
+
+向宿主说明“用 pmcoder-plan 根据 refund 变更的需求、实现规范和代码生成开发计划，标明可并行任务”。[计划技能](../skills/pmcoder-plan/SKILL.md) 引导 Agent 编写 `.pmcoder/changes/refund/plan.md` 并校验。变更目录有计划时，`publish` 会检查格式和完成度。单独校验用以下命令。
+
+```sh
+pmcoder tool plan check-plan .pmcoder/changes/refund
+```
+
+任务写成清单项，编号在分组标题 `## N. 标题` 下用 `N.M`，不分组时用 `N.`。任务项可以带「文件」「依赖」「引用」「技能」「验证」字段，「文件」是项目内的具体路径，「依赖」写前置编号或「无（可并行）」，「引用」写成 `文件路径 :: "锚点"`。
+
+返回 `total`、`done`、`groups`，无错误时附带 `ready`（当前可并行派发的任务）和 `blocked`（等待中的任务及等待的组、任务或文件冲突）。变更目录有 `testcase.md` 时返回 `coverage`，`units/*/prototype.html` 存在时返回 `sceneCoverage`，两者都列出未被任何任务引用的用例和画面。见[计划模板](../skills/pmcoder-plan/references/plan-template.md)与[计划示例](../skills/pmcoder-plan/references/examples.md)。
+
+## 自我维护
+
+Agent 在交付后判断一条经验该维护在哪里。
+
+| 发现的内容 | 维护位置 |
+|---|---|
+| 当前项目特有的行为或限制 | `.pmcoder/knowledge/` 或项目原有文档 |
+| 已确认的长期业务规则 | `.pmcoder/specs/`，经变更发布 |
+| 跨项目可复用的工程模式 | `pmcoder-engineering` 的 `patterns/` |
+| 某个专业技能遗漏的判断 | 对应技能的 SKILL.md 或 references |
+| 检查器放过可由输入确定的反例 | 对应脚本和它的回归用例 |
+
+源码仓库可写时直接修订，只持有安装副本时给出目标位置和可直接采纳的修订。同一份证据只复盘一次。
+
+## 常见返回码
+
+| 代码 | 触发条件 | 处理 |
+|---|---|---|
+| `COMMAND` / `ACTION` / `ARGUMENT` | 命令、子命令或必填参数无效 | 按 `fix` 修正 |
+| `SKILL` | 技能目录名、`name`、描述或正文不合规 | 核对目录名与 frontmatter |
+| `RESOURCE` | 声明的工具或共享资料不存在 | 核对 `resources.json` |
+| `SCHEMA_REQUIRED` / `SCHEMA_DECISION` | Auto 缺少定义或项目语义规则判断 | 提交定义，逐条核对 `decisions` 的条件原文、结论和依据 |
+| `ARTIFACT_SOURCE` | 产物来源有多个候选或指定来源无效 | 从 `change schema` 的 `registry` 中选择并填写 `source` |
+| `TOOL` | 技能未声明该工具，或工具被信号中断 | 按 `fix` 核对可用工具或运行环境 |
+| `LINK` | 受管路径指向工作区外或经过软链 | 使用真实目录 |
+| `SOURCE` / `LIMIT` / `PATH` / `CONTEXT` | 检索参数无效，或文档文件头字段类型不符 | 按 `fix` 修正 |
+| `BASE` | 基线引用无法解析 | 使用指向已有提交的引用 |
+| `CHANGE` / `MISSING` / `EXISTS` / `GOAL` | 变更名不合法、不存在、已存在，或缺少目标 | 用 `change list` 核对，`--goal` 指明目标 |
+| `RULE` / `RULE_TARGET` | 规则目标路径无效，或被单元主规范与原型占用 | 指定 `specs` 下非 `index.md` 的 Markdown |
+| `CONFLICT` | 定义版本、规则基线、索引或归档目录冲突 | 按 `fix` 合并后重试。修订 Auto 时重读 `schemaRevision` |
+| `READ_ONLY` | 只读查询试图新增验收要求 | 改用 `check --run` |
+| `PENDING` / `STALE_REVIEW` | 复核缺少有效实测，或回执版本不符 | 完成检查后重新取得复核 |
+| `PLAN` / `INCOMPLETE` | 计划格式有误或任务未完成 | 按报告修正 `plan.md` |
+| `ARTIFACT` / `ARTIFACT_CYCLE` | 缺少声明的文件或依赖成环 | 用 `change show` 看补齐批次，按报错路径消除循环 |
+| `SCHEMA` / `ARTIFACT_ID` / `ARTIFACT_REQUIRED` | 模板、绑定或产物范围错误 | 核对模板和变更规则快照，恢复必需项及其前置 |
+| `UNIT_PROTO` / `UNIT_TITLE` | 原型登记或主规范标题与单元不一致 | 核对索引、HTML 路径与一级标题中的单元 ID |
+| `BROKEN_LINK` / `BROKEN_ANCHOR` | 发布预检发现无效链接或锚点 | 按 `where` 核实正式规范、单元引用及归档后的相对路径 |
+| `UNIT` / `UNIT_BASE` / `UNIT_INDEX` / `UNIT_TARGET` | 单元目录、基准、索引登记或发布目标有问题 | 按 `fix` 修正后重跑 |
+| `BLOCKED` | `check` 结果含未通过项或待澄清项 | 处理 `unresolved` 和未通过项 |
+| `ARCHIVE_PROGRESS_CONFLICT` | 归档进度记录与实际文件不符 | 保留现场，核对输入、目标和已合并内容后重跑 |
+| `INVALID` | 输入未通过结构校验 | 按 `message` 修正字段 |
+| `ELOCKED` | 另一个写入进程持有锁 | 等待当前写入结束后重试同一命令 |
+
+## 排查问题
+
+| 现象 | 检查和恢复方法 |
+|---|---|
+| 终端能运行，Agent 找不到命令 | 在宿主终端运行 `node -v`、`npm root --global` 和 `pmcoder --help`，核实使用同一套 Node 与 npm 环境。出现 `RegExp.escape is not a function` 时切换到 Node.js 24 或更高版本并重新打开会话。 |
+| 找不到计划或实施技能 | 在实际安装范围执行 `pmcoder doctor --host codex --skills plan,apply`，用户级加 `--global`。按 `handoffs[].command` 修复并复查。 |
+| 安装遇到定制冲突 | 按 `files` 或错误路径备份定制资料，核实需保留的内容，移开冲突文件后重新安装。 |
+| `impact` 成功但验收受阻 | 检查 `unresolved`、检查定义和消费方覆盖，随后用相同变更名执行 `check --run`。 |
+| 已经勾完任务，仍显示待验收 | 核对最后一次保存计划后的检查记录。对同一变更重新执行检查，再按本轮版本复核。 |
+| 发布预检失败 | 打开 `errors` 指向的目标，核对规则、单元、原型和链接。修订草稿或索引后重新验收，再按原名发布。 |
+| 目录已移动，状态为 `interrupted` | 保留 `archive-progress.json` 和待写文件。核对错误及人工改动后重跑 `change publish <名称>`，用 `ok` 和 `change show` 确认最终状态。 |
+
+## 仓库开发
+
+```sh
+npm install --no-package-lock
+npm test
+node skills/pmcoder/scripts/sync-skills.mjs --check
+node skills/pmcoder/scripts/sync-skills.mjs --test
+```
+
+`npm test` 跑 `test/*.test.mjs`。`sync-skills.mjs` 注册 `.agents/skills/` 与 `.claude/skills/` 的链接，`--check` 只校验，`--test` 跑全部技能脚本的测试。发布包内容由 `package.json` 的 `files` 决定，`npm pack` 后在隔离目录安装可以核实四宿主的选装和按需读取。技能目录与共享资料的维护规则见 [维护说明](extending.md)。

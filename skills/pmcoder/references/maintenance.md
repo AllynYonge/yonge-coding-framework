@@ -1,0 +1,21 @@
+# 项目维护与安装诊断
+
+## 项目事实与知识
+
+从项目根目录按术语、路径和已有标识查重。`pmcoder context <关键词>` 默认覆盖生效规范、项目知识、POC 报告与项目文档，`--source knowledge|spec|poc|project` 限定来源，`--source change --change <名称>` 限定变更。查询结果是定位线索，继续核实原文、调用方、版本和验证结果。
+
+已有权威文档时按[资料归属](artifact-scope.md)更新原文。相同触发条件和结论合并到原条目，条件不同则写清分界。已有规则与实测冲突时指出双方依据、影响和待核实条件。
+
+确有复用价值且缺少记录时，在获准维护的项目知识目录写入触发条件、判断、已验证做法、证据位置和失效条件。`.pmcoder/knowledge/` 的文件头可用 `paths`、`tags`、`evidence` 数组和 `dependencies` 映射限定范围，证据路径相对项目根，依赖值按 package.json 的声明填写。
+
+`needsReview` 出现时按 `reviewReasons` 核对变化，依据失效时重跑相关验证。更新后用原问题和目标路径回查。
+
+## 规范与变更
+
+已确认的行为变化沿实际依赖检查接口、数据定义、使用方、示例和测试，只更新受影响的承诺。规则草稿遇到 CONFLICT 时重新 `change stage`，对照 dest 合并 draft，用本次 current 追加 `--refresh <current>` 后重新验收。发布时查[归档与同步](publication.md)。
+
+## 安装诊断
+
+在对应安装范围执行 `pmcoder doctor --host <宿主>`，全局加 `--global`。对照返回的 skills、files 和 environment 与实际入口，区分技能未选装、受管资料缺失、用户定制冲突及执行环境缺失。
+
+新增技能用 `pmcoder install --host <宿主> --skills id:<动作>`，刷新已有安装用 `pmcoder install --host <宿主>`。源码仓库用 `node skills/pmcoder/scripts/sync-skills.mjs --check` 检查链接。修复后从原宿主重读资料并复验最初失败的操作。

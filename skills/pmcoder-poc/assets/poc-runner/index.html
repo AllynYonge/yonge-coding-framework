@@ -95,7 +95,7 @@ async function loadTopics() {
 
 function renderNav() {
   const nav = document.getElementById("nav");
-  if (!state.topics.length) { nav.replaceChildren(el("p", { class: "muted" }, "poc/ 下还没有带 cards.md 的主题。")); return; }
+    if (!state.topics.length) { nav.replaceChildren(el("p", { class: "muted" }, "实验目录下还没有带 cards.md 的主题。")); return; }
   nav.replaceChildren(...state.topics.map(t => el("section", {},
     el("h2", {}, t.error ? t.topic : `${t.title}（${t.topic}）`),
     t.error ? el("div", { class: "error-box" }, t.error) : t.cards.map(c => el("button", {

@@ -25,7 +25,7 @@ description: project-context 的 EXTEND.md 字段说明
 ---
 version: 1
 directories:
-  - openspec/specs/knowledge
+  - .pmcoder/knowledge
 ---
 ```
 
@@ -37,8 +37,8 @@ directories:
 ---
 version: 1
 directories:
-  - openspec/specs/knowledge
-  - openspec/specs/features
+  - .pmcoder/knowledge
+  - .pmcoder/specs/features
   - ~/Documents/design-docs
 ---
 ```

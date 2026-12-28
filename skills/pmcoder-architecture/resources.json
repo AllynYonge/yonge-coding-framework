@@ -1,0 +1,7 @@
+{
+  "shared": {
+    "references/artifact-scope.md": "_shared/artifact-scope.md",
+    "references/adr.md": "_shared/adr.md"
+  },
+  "tools": ["check-baseline"]
+}

@@ -5,7 +5,7 @@ package-lock.json
 pmcoder1-requirement-proposal-workspace
 *.pyc
 # poc 实验：密钥、运行中的临时锁、本地代码快照、试跑附件
-poc/**/.env
-poc/**/.running.json
-poc/**/.*.state.json
-poc/**/trial.files/
+**/.pmcoder/poc/**/.env
+**/.pmcoder/poc/**/.running.json
+**/.pmcoder/poc/**/.*.state.json
+**/.pmcoder/poc/**/trial.files/

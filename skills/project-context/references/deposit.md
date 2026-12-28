@@ -1,6 +1,6 @@
 # 沉淀知识
 
-将已验证的工程知识与业务知识整理为结构化知识文档，存入 `$ROOT/specs/knowledge/`。
+将已验证的工程知识与业务知识整理为结构化知识文档，存入 `$ROOT/knowledge/`。
 
 <critical-rules>
 
@@ -30,11 +30,11 @@
 
 **自动查重**（静默执行）：
 ```bash
-uv run <本技能目录>/scripts/search.py "{待沉淀知识的要点}" --path "$ROOT/specs/knowledge" --filter status=active
+uv run <本技能目录>/scripts/search.py "{待沉淀知识的要点}" --path "$ROOT/knowledge" --filter status=active
 ```
 
 - 知识库目录不存在或为空：视为无重叠。
-- 没有找到 EXTEND.md、`directories` 为空，或知识库目录不在检索目录中（`stage: scope`）：按 [config/first-time-setup.md](config/first-time-setup.md) 补齐配置，确保 `$ROOT/specs/knowledge` 在检索目录内，再重新查重。
+- 没有找到 EXTEND.md、`directories` 为空，或知识库目录不在检索目录中（`stage: scope`）：按 [config/first-time-setup.md](config/first-time-setup.md) 补齐配置，确保 `$ROOT/knowledge` 在检索目录内，再重新查重。
 - 其他报错与结果字段按 [search.md](search.md) 处理。
 
 **信息采集**（按内容性质决定深度）：
@@ -82,7 +82,7 @@ uv run <本技能目录>/scripts/search.py "{待沉淀知识的要点}" --path "
 
 | 操作 | 文件路径 | 附加动作 |
 |------|----------|----------|
-| **新建** | `$ROOT/specs/knowledge/YYYY-MM-DD-{slug}.md` | — |
+| **新建** | `$ROOT/knowledge/YYYY-MM-DD-{slug}.md` | — |
 | **更新** | 原文件路径 | 追加 `updated: YYYY-MM-DD` |
 | **替代旧文档（supersede）** | 新建文件 | 旧文件加 `status: superseded` + `superseded-by: {新文件名}` |
 
@@ -93,7 +93,7 @@ uv run <本技能目录>/scripts/search.py "{待沉淀知识的要点}" --path "
 | MUST | Never |
 |------|-------|
 | 知识文档只增不删，过时内容标记为已替代（superseded）处理 | 不直接删除或覆盖已有知识文档 |
-| 文件存放在 `$ROOT/specs/knowledge/` | 与功能规范和变更资料分开维护 |
+| 文件存放在 `$ROOT/knowledge/` | 与功能规范和变更资料分开维护 |
 | 写入后在回复中告知文件路径与摘要 | 不静默写入 |
 | 操作范围限于知识文档 | 不触碰全局记忆文件或其他目录的规范文档 |
 

@@ -42,10 +42,10 @@ def card_config(**extra):
 
 class RunnerTest(unittest.TestCase):
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp()) / "poc"
-        self.root.mkdir()
-        for name in ("runner.py", "index.html"):
-            shutil.copy(RUNNER_DIR / name, self.root / name)
+        self.project = Path(tempfile.mkdtemp())
+        self.root = self.project / ".pmcoder" / "poc"
+        self.root.mkdir(parents=True)
+        self.runner = str(RUNNER_DIR / "runner.py")
         self.make_topic("demo", {"A-01": card_config()})
         (self.root / "demo" / ".env").write_text("API_KEY=super-secret-value\n")
 
@@ -53,7 +53,16 @@ class RunnerTest(unittest.TestCase):
         if getattr(self, "server", None):
             self.server.terminate()
             self.server.wait()
-        shutil.rmtree(self.root.parent)
+        shutil.rmtree(self.project)
+
+    def test_installed_runner_keeps_project_records_in_explicit_root(self):
+        runner = RUNNER_DIR / "runner.py"
+        result = subprocess.run(
+            ["uv", "run", "--quiet", str(runner), "--root", str(self.root), "begin", "demo", "A-01", *PLAN],
+            cwd=self.root.parent, capture_output=True, text=True, check=True,
+        )
+        self.assertTrue((self.root / "demo/A-01/round-01.md").is_file())
+        self.assertIn("round-01.md", result.stdout)
 
     def make_topic(self, topic, cards, body=None):
         d = self.root / topic
@@ -69,7 +78,7 @@ class RunnerTest(unittest.TestCase):
         home = self.root.parent / "home"
         home.mkdir(exist_ok=True)
         base = {k: v for k, v in os.environ.items() if k != "PMCODER_POC_LIBRARY_DIR"}
-        p = subprocess.run(["uv", "run", "--quiet", "runner.py", *args], cwd=self.root, capture_output=True, text=True, env={**base, "HOME": str(home), "UV_CACHE_DIR": UV_CACHE_DIR, **(env or {})})
+        p = subprocess.run(["uv", "run", "--quiet", self.runner, *args], cwd=self.project, capture_output=True, text=True, env={**base, "HOME": str(home), "UV_CACHE_DIR": UV_CACHE_DIR, **(env or {})})
         out = json.loads(p.stdout) if p.stdout.strip() else None
         err = json.loads(p.stderr.strip().splitlines()[-1]) if p.returncode == 2 else None
         return p.returncode, out, err
@@ -234,7 +243,7 @@ class RunnerTest(unittest.TestCase):
         self.assertFalse((trial_files / out["run_id"]).exists())
 
     def test_purpose_required_and_checked(self):
-        p = subprocess.run(["uv", "run", "--quiet", "runner.py", "run", "demo", "A-01", "--trial"], cwd=self.root, capture_output=True, text=True)
+        p = subprocess.run(["uv", "run", "--quiet", self.runner, "run", "demo", "A-01", "--trial"], cwd=self.project, capture_output=True, text=True)
         self.assertEqual(p.returncode, 2)
         self.assertIn("--purpose", p.stderr)
         self.begin()
@@ -292,7 +301,9 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("停止修改", out["next_step"])
         code, out, _ = self.run_card()
         self.assertEqual((code, out["consecutive_errors"]), (0, 0))
-        self.assertIn("评审", out["next_step"])
+        self.assertIn(out["record"], out["next_step"])
+        self.assertIn("passed/failed/insufficient", out["next_step"])
+        self.assertIn("## 判定", out["next_step"])
 
     def test_missing_command_is_invalid_input_with_entry(self):
         self.make_topic("demo", {"A-01": card_config(command=["no-such-binary-xyz"])})
@@ -338,7 +349,7 @@ class RunnerTest(unittest.TestCase):
     # ---- 执行器中途退出：下次读取时补写“已中断”并释放
     def test_stale_lock_becomes_interrupted_entry(self):
         self.begin()
-        p = subprocess.Popen(["uv", "run", "--quiet", "runner.py", "run", "demo", "A-01", "--purpose", "中断", "-p", "sleep=30"], cwd=self.root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        p = subprocess.Popen(["uv", "run", "--quiet", self.runner, "run", "demo", "A-01", "--purpose", "中断", "-p", "sleep=30"], cwd=self.project, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         lock = self.root / "demo" / "A-01" / ".running.json"
         for _ in range(100):
             if lock.is_file() and "pid" in json.loads(lock.read_text()):
@@ -377,7 +388,7 @@ class RunnerTest(unittest.TestCase):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             self.port = s.getsockname()[1]
-        self.server = subprocess.Popen(["uv", "run", "--quiet", "runner.py", "serve", "--port", str(self.port)], cwd=self.root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.server = subprocess.Popen(["uv", "run", "--quiet", self.runner, "serve", "--port", str(self.port)], cwd=self.project, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             try:
                 self.get("/api/topics")
@@ -495,6 +506,14 @@ class RunnerTest(unittest.TestCase):
         (self.root / "demo" / "A-01" / "README.md").write_text("## 正式开发参考\n\n- **实现位置**：exp.py\n\n## 结论的适用条件\n\n- **成立的前提**：sdk 1.2\n")
         self.assertEqual(self.save()[0], 0)
 
+    def test_save_accepts_prose_but_rejects_template_instructions(self):
+        self.finish_card(readme=False)
+        readme = self.root / "demo" / "A-01" / "README.md"
+        readme.write_text("## 正式开发参考\n\n假设判定后填写，只写实测跑通的内容。\n\n- **实现位置**：<入口>\n\n## 结论的适用条件\n\nsdk 1.2\n")
+        self.assertEqual(self.save()[2]["code"], "readme_incomplete")
+        readme.write_text("## 正式开发参考\n\n运行 exp.py。\n\n## 结论的适用条件\n\nsdk 1.2\n")
+        self.assertEqual(self.save()[0], 0)
+
     def test_save_verdict_must_match_round(self):
         self.finish_card(status="failed")
         self.assertEqual(self.save()[2]["code"], "verdict_mismatch")
@@ -518,6 +537,7 @@ class RunnerTest(unittest.TestCase):
             self.assertTrue((dest / rel).is_file(), rel)
         self.assertFalse((dest / "round-01.files").exists())
         archive = (dest / "archive.md").read_text()
+        self.assertIn(f"project_path: {self.project.resolve()}", archive)
         self.assertIn("verdict: 成立", archive)
         self.assertIn("versions: sdk==1.2.3", archive)
         self.assertIn("## 验证卡", archive)
@@ -535,8 +555,7 @@ class RunnerTest(unittest.TestCase):
     def test_library_search_and_config_priority(self):
         self.finish_card()
         custom = self.root.parent / "custom-lib"
-        # 项目级配置：放在启动执行器的当前目录下（测试里是实验根目录）
-        ext = self.root / ".yonge" / ".yonge-skills" / "pmcoder-poc"
+        ext = self.project / ".yonge" / ".yonge-skills" / "pmcoder-poc"
         ext.mkdir(parents=True)
         (ext / "EXTEND.md").write_text(f"---\nversion: 1\nlibrary_dir: {custom}\nfoo: 1\n---\n")
         code, out, _ = self.save()
