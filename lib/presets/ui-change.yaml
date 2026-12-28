@@ -3,14 +3,14 @@ artifacts:
   prototype:
     output: prototype.html
     required: true
-    skill: pmcoder-design
+    skill: truss-design
   testcase:
     output: testcase.md
     required: true
-    skill: pmcoder-testing
+    skill: truss-testing
     requires: [prototype]
   plan:
     output: plan.md
     when: 多页面改造需要拆分实施
-    skill: pmcoder-plan
+    skill: truss-plan
     requires: [testcase]

@@ -1,6 +1,6 @@
-# PMCoder 设计说明
+# Truss 设计说明
 
-本文记录框架为什么是现在这个结构，包括谁负责什么、每条约束由谁执行、目录为什么这样分、内容按什么标准归属。可用的命令和返回结构见 [使用说明](usage.md)，重构前后的对照见 [重构方案问答](pmcoder-redesign.md)，最初的决策来源见 [设计取舍与评测依据](../.pmcoder/knowledge/2026-12-26-pmcoder-design-rationale.md)。
+本文记录框架为什么是现在这个结构，包括谁负责什么、每条约束由谁执行、目录为什么这样分、内容按什么标准归属。可用的命令和返回结构见 [使用说明](usage.md)，重构前后的对照见 [重构方案问答](truss-redesign.md)，最初的决策来源见 [设计取舍与评测依据](../truss/knowledge/2026-12-26-truss-design-rationale.md)。
 
 ## 分工
 
@@ -22,7 +22,7 @@
 框架源码和项目资产分开存放。
 
 ```text
-bin/pmcoder.mjs            CLI 入口，参数解析和错误输出
+bin/truss.mjs              CLI 入口，参数解析和错误输出
 lib/                       确定性逻辑
   project.mjs              路径校验、指纹、Git 读取、锁
   skills.mjs               技能发现、元数据校验、资料引用解析
@@ -37,14 +37,14 @@ lib/                       确定性逻辑
   lifecycle.mjs            产物依赖、任务影响、进度和下一步
 scripts/sync-skills.mjs    仓库受管副本同步、校验与技能测试
 skills/
-  pmcoder/                 主技能，路由、自我维护与通用资料
-  pmcoder-<id>/            专业技能，一个动作一个目录
+  truss/                   主技能，路由、自我维护与通用资料
+  truss-<id>/              专业技能，一个动作一个目录
   project-context/         框架仓库自用的知识检索技能
 docs/                      使用与设计说明
 examples/video-mixer/      一份完整的项目资产样例
 ```
 
-项目里的 `.pmcoder/` 归项目所有，框架只按约定读写，不合并进安装包。
+项目里的 `truss/` 归项目所有，框架只按约定读写，不合并进安装包。
 
 ## 宿主接入
 
@@ -57,7 +57,7 @@ examples/video-mixer/      一份完整的项目资产样例
 | pi | `AGENTS.md` | `.pi` | `.pi/agent` |
 | opencode | `AGENTS.md` | `.opencode` | `.config/opencode` |
 
-受管内容有两种标记。指引文件用起止注释标出受管段落，技能入口用尾部摘要标记整份文件。写入前先算目标内容，与现有内容比较，一致则跳过，被用户改过的文件报 `conflict` 并整批放弃写入。这样更新不会覆盖人的定制，也不会留下半更新状态。随包资料用 `.pmcoder-files.json` 记录每个文件的摘要，更新时据此区分自己写入的旧版本和人的改动。
+受管内容有两种标记。指引文件用起止注释标出受管段落，技能入口用尾部摘要标记整份文件。写入前先算目标内容，与现有内容比较，一致则跳过，被用户改过的文件报 `conflict` 并整批放弃写入。这样更新不会覆盖人的定制，也不会留下半更新状态。随包资料用 `.truss-files.json` 记录每个文件的摘要，更新时据此区分自己写入的旧版本和人的改动。
 
 `init` 只写入宿主指引、项目配置和模板。项目指引只注入主技能正文里第一个二级标题之前的部分。路由、变更跟踪、自我维护的详细方法留在技能正文，宿主按需读取。日常小修的常驻开销因此只有几段话。
 
@@ -71,7 +71,7 @@ examples/video-mixer/      一份完整的项目资产样例
 
 `lib/skills.mjs` 在启动时校验内置专业技能，要求目录名与 `name` 一致、描述和正文非空、`metadata.domain` 是小写连字符格式、`metadata.inputs` 以英文逗号分隔。
 
-`pmcoder tool` 从内置主技能和专业技能各自的 `scripts/` 目录发现公开工具。只读取直属的常规 `.mjs` 文件，工具名取自文件名去掉扩展名后的部分，由一个或多个小写英文字母串以单个连字符连接。`*.test.mjs`、符号链接和子目录中的文件均不公开。
+`truss tool` 从内置主技能和专业技能各自的 `scripts/` 目录发现公开工具。只读取直属的常规 `.mjs` 文件，工具名取自文件名去掉扩展名后的部分，由一个或多个小写英文字母串以单个连字符连接。`*.test.mjs`、符号链接和子目录中的文件均不公开。
 
 查询注册表和创建 Auto 变更时，CLI 汇总内置技能及四种宿主项目目录中的 `metadata.artifacts`。同一技能的相同声明合并展示，其余同名产物作为候选返回。Agent 结合适用条件和宿主实际可用技能选择 `source`。详见[扩展指南](extending.md)。
 
@@ -90,9 +90,9 @@ examples/video-mixer/      一份完整的项目资产样例
 
 ### 资料归属与分发
 
-通用资料由主技能 `skills/pmcoder/` 维护，专用资料由所属技能维护。Markdown 链接以当前文件为基准，目标须在本技能的资料目录内。安装时优先使用本技能的文件，缺少时按同一相对路径从主技能复制，再递归解析复制来的 Markdown。两处均缺失或引用越界时拒绝安装。
+通用资料由主技能 `skills/truss/` 维护，专用资料由所属技能维护。Markdown 链接以当前文件为基准，目标须在本技能的资料目录内。安装时优先使用本技能的文件，缺少时按同一相对路径从主技能复制，再递归解析复制来的 Markdown。两处均缺失或引用越界时拒绝安装。
 
-例如，架构技能引用 `references/artifact-scope.md` 时取得 `skills/pmcoder/references/artifact-scope.md` 的副本。架构决策记录由 `skills/pmcoder-architecture/references/adr.md` 维护。规范索引解析器位于 `lib/spec-index.mjs`，实现规范的规则引用解析器位于 `skills/pmcoder-implspec/scripts/lib/rule-refs.mjs`。
+例如，架构技能引用 `references/artifact-scope.md` 时取得 `skills/truss/references/artifact-scope.md` 的副本。架构决策记录由 `skills/truss-architecture/references/adr.md` 维护。规范索引解析器位于 `lib/spec-index.mjs`，实现规范的规则引用解析器位于 `skills/truss-implspec/scripts/lib/rule-refs.mjs`。
 
 源码仓库中的 `.agents/skills/` 和 `.claude/skills/` 通过目录链接加载 `skills/` 下的技能。运行 `node scripts/sync-skills.mjs` 更新引用方技能目录内通用资料的受管实体副本。同步时同样校验摘要，保护本地定制。`node scripts/sync-skills.mjs --check` 只检查一致性。
 
@@ -102,15 +102,15 @@ examples/video-mixer/      一份完整的项目资产样例
 
 | 信息 | 位置 | 核验方式 |
 |---|---|---|
-| 生效的长期规则 | `.pmcoder/specs/` | 追到调用方、失败反例和生效版本 |
-| 单元登记 | `.pmcoder/specs/index.md` | 索引解析器核对列、类型、状态和链接 |
-| 项目经验 | `.pmcoder/knowledge/` | 文件头声明的证据路径和依赖版本 |
-| 技术验证 | `.pmcoder/poc/<主题>/` | 报告引用的验证卡、实验轮次与原始附件 |
-| 候选设计与规则草稿 | `.pmcoder/changes/<name>/` | 变更绑定的起始提交和验收证据 |
+| 生效的长期规则 | `truss/specs/` | 追到调用方、失败反例和生效版本 |
+| 单元登记 | `truss/specs/index.md` | 索引解析器核对列、类型、状态和链接 |
+| 项目经验 | `truss/knowledge/` | 文件头声明的证据路径和依赖版本 |
+| 技术验证 | `truss/poc/<主题>/` | 报告引用的验证卡、实验轮次与原始附件 |
+| 候选设计与规则草稿 | `truss/changes/<name>/` | 变更绑定的起始提交和验收证据 |
 | 接口结构与数据类型 | 项目原生 OpenAPI、Schema、迁移、源码 | 用旧消费者和项目校验器验证 |
 | 实测结果 | Git 公共目录下的工作树缓存 | 核对命令、退出码、日志摘要和输入版本 |
 
-结构定义留在项目原处，`.pmcoder/` 里的文档引用它们。这样权威定义只有一份，改动时不需要同步两份。
+结构定义留在项目原处，`truss/` 里的文档引用它们。这样权威定义只有一份，改动时不需要同步两份。
 
 ## 检索
 
@@ -126,7 +126,7 @@ examples/video-mixer/      一份完整的项目资产样例
 
 验收范围来自实际改动。`lib/project.mjs` 的 `scan` 取基线以来的已提交改动加未跟踪文件，变更模式下基线是创建时记录的提交，即时模式按工作树和分支记住上一次验收的起点。
 
-`.pmcoder/config.yaml` 声明规则和检查。规则把路径模式映射到契约、消费者、必检项和复核要求，检查把名称映射到命令数组和可选的 `inputs`。CLI 同时读取基线版本和当前版本的配置，两版不一致时按两版分别计算命中并合并必检项，命令定义变化时生成 `baseline-<id>` 形式的附加检查，并要求独立复核。
+`truss/config.yaml` 声明规则和检查。规则把路径模式映射到契约、消费者、必检项和复核要求，检查把名称映射到命令数组和可选的 `inputs`。CLI 同时读取基线版本和当前版本的配置，两版不一致时按两版分别计算命中并合并必检项，命令定义变化时生成 `baseline-<id>` 形式的附加检查，并要求独立复核。
 
 ### 必检项
 
@@ -158,7 +158,7 @@ examples/video-mixer/      一份完整的项目资产样例
 
 ### 选择 Schema
 
-`lib/lifecycle.mjs` 按名称读取安装包和项目中的场景预设，项目同名文件优先。`pmcoder change schema` 将具有顶层 `when` 和 `artifacts` 的模板列入 `presets`。Agent 根据场景选择模板，再用产物级 `when` 判断可选项。CLI 依据 `required`、`requires` 和 `after` 计算文件依赖。需要个性化产物或执行 Auto 约束时，Agent 提交本次定义，CLI 将定义、选定的声明与依赖一起保存。示例见[自定义 Schema 教程](custom-schema.md)。
+`lib/lifecycle.mjs` 按名称读取安装包和项目中的场景预设，项目同名文件优先。`truss change schema` 将具有顶层 `when` 和 `artifacts` 的模板列入 `presets`。Agent 根据场景选择模板，再用产物级 `when` 判断可选项。CLI 依据 `required`、`requires` 和 `after` 计算文件依赖。需要个性化产物或执行 Auto 约束时，Agent 提交本次定义，CLI 将定义、选定的声明与依赖一起保存。示例见[自定义 Schema 教程](custom-schema.md)。
 
 ### 目录与交付状态
 
@@ -194,9 +194,9 @@ examples/video-mixer/      一份完整的项目资产样例
 
 框架把维护分成两类，按归属定位唯一位置。
 
-项目事实写回项目，包括 `.pmcoder/knowledge/` 的经验、`.pmcoder/specs/` 的规则和项目原有的文档。可复用的判断写回框架，包括技能正文、references、模板、`pmcoder-engineering` 的模式和能由输入确定的检查器。
+项目事实写回项目，包括 `truss/knowledge/` 的经验、`truss/specs/` 的规则和项目原有的文档。可复用的判断写回框架，包括技能正文、references、模板、`truss-engineering` 的模式和能由输入确定的检查器。
 
-`pmcoder-engineering` 的模式按文件组织，文件名去掉扩展名即稳定 ID，SKILL.md 的模式索引表列出适用条件。跨项目结论进模式库，项目私有结论留在项目知识里。
+`truss-engineering` 的模式按文件组织，文件名去掉扩展名即稳定 ID，SKILL.md 的模式索引表列出适用条件。跨项目结论进模式库，项目私有结论留在项目知识里。
 
 修订后用原请求重放一次，再用相邻反例确认边界。同一份证据再次检索应命中已有修订，不新增条目。
 

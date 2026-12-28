@@ -3,30 +3,30 @@ artifacts:
   proposal:
     output: proposal.md
     required: true
-    skill: pmcoder-prd
+    skill: truss-prd
   api:
     output: api.md
     when: 变更接口契约
-    skill: pmcoder-api-data
+    skill: truss-api-data
     requires: [proposal]
   data-model:
     output: data-model.md
     when: 调整持久化模型
-    skill: pmcoder-api-data
+    skill: truss-api-data
     requires: [proposal]
   prototype:
     output: prototype.html
     when: 需要验证交互
-    skill: pmcoder-design
+    skill: truss-design
     requires: [proposal]
   testcase:
     output: testcase.md
     required: true
-    skill: pmcoder-testing
+    skill: truss-testing
     requires: [proposal]
     after: [api, data-model, prototype]
   plan:
     output: plan.md
     required: true
-    skill: pmcoder-plan
+    skill: truss-plan
     requires: [testcase]

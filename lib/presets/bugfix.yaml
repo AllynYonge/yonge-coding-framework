@@ -3,10 +3,10 @@ artifacts:
   testcase:
     output: testcase.md
     required: true
-    skill: pmcoder-testing
+    skill: truss-testing
     instruction: 记录复现条件、预期结果与修复前后证据
   plan:
     output: plan.md
     when: 修复跨模块或需要分批验证
-    skill: pmcoder-plan
+    skill: truss-plan
     requires: [testcase]

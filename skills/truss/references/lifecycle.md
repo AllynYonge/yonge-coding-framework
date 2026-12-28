@@ -1,0 +1,37 @@
+# 变更接续与交付边界
+
+查询进度用 `truss change list` 与 `truss change show <name>`。读取目标、文件、依赖、任务和验收状态，给出下一步及依据。续做时先选用户指定的变更，其次使用当前对话中明确的目标，最后使用唯一匹配的活跃变更。有歧义时列出各自的目标和进度供选择。
+
+| 状态 | 获准继续时的动作 |
+|---|---|
+| planning | 核实需要的产物，按目标设计或安排实施 |
+| blocked | 查看错误和补齐批次，修订依赖或计划后重查 |
+| implementing | 按 `truss-apply` 实施当前可执行批次 |
+| verifying | 处理未通过项、过期证据、未决影响和要求的复核 |
+| publishable | 完整交付或发布请求进入[发布流程](publication.md) |
+| interrupted | 核对现场与错误，按原变更名重跑获准的发布 |
+| archived | 读取历史依据，新增工作另建变更 |
+| unmanaged | 根据已有资料核实归属和目标 |
+
+交接时核对当前宿主技能列表，优先使用可用的建议技能，支持团队自定义和第三方技能。省略 `skill` 时自主选用合适的方法或直接编写。建议技能不可用时简要说明并继续完成产物。诊断内置技能时用 `truss doctor --host <宿主> --skills id:<动作>`，用户级另加 `--global`。独立复核由未参与实施的一方完成。
+
+## 确定本次产物
+
+用户指定的 Schema 优先，其他情况读取 `truss/config.yaml`。项目默认 Auto 时，在创建前用 `truss change schema` 查看 `presets`，逐项核对顶层 `when`、必需项、可选项和依赖。选择能覆盖任务且多余交付最少的模板。若范围不符、需要另选产物来源，或需执行 `constraints` 中的 Auto 规则，则使用 Auto 并复用适用模板的产物关系。显式指定 Auto 时直接动态设计。Auto 在 `define-schema` 或需求变化时按[动态设计产物](auto-schema.md)提交定义。续做沿用 `change show` 的 `autoSchema.definition` 和 `artifactPolicy`。
+
+命名模板读 `truss/schemas/<名称>.yaml`，续做读 `artifactPolicy`。对照需求、调用方、已确认决策和实际改动逐项判断 `when`。只选择本次需要交付的产物，条件涉及未决业务范围时先澄清。列明判断依据。纯页面样式调整可选 prototype，只有数据索引变化可选 data-model。
+
+命名模板创建时将适用 ID 传入 `--include proposal,api`。已有变更用 `truss change scope <name> --include api --exclude prototype` 调整。CLI 补齐 required 和 requires，计算 after 顺序。按批次读 `dependencies.items` 的输入和生成要求。
+
+有 `template` 时先读 `templatePath`；路径为空时在宿主对应的技能目录内查找该相对路径。仍找不到时报告缺失的具体模板并先推进独立产物。省略模板时沿用项目格式。把 `instruction` 应用于该产物，按 `file` 写入，回查 `validation.errors` 并修正。未指定专项校验时按实际内容验证。`required` 只决定文件是否必需。
+
+命名模板的 `artifacts.yaml` 用相对文件路径声明依赖。按需补充具体单元、项目特有文件和前置关系。直接使用路径映射的项目模板按原声明执行。示例适用于需要接口与原型共同确定页面行为的需求。
+
+```yaml
+api.md: [proposal.md]
+prototype.html: [proposal.md]
+units/refund-view/spec.md: [api.md, prototype.html]
+plan.md: [units/refund-view/spec.md]
+```
+
+`dependencies.items` 提供直接阻塞项，`batches` 提供从前置到下游的补齐顺序。文件就绪后核实语义和引用。需求变化时按[修订方法](revision.md)判断复验范围。

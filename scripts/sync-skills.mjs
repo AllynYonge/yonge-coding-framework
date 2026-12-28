@@ -45,8 +45,8 @@ function runTests() {
     ...globSync('skills/*/scripts/*.test.mjs', { cwd: root }).sort()
       .map(file => [file, process.execPath, '--test', file]),
     ['project-context-config', 'bun', 'test', 'skills/project-context/scripts/lib/skill-config.test.ts'],
-    ['pmcoder-poc', 'uv', 'run', '--with', 'pyyaml', '--with', 'python-dotenv', '--with', 'python-frontmatter', '--with', 'markdown-it-py', 'python', '-m', 'unittest', 'discover', '-s', 'skills/pmcoder-poc/tests'],
-    ['check-specs', process.execPath, 'bin/pmcoder.mjs', 'tool', 'main', 'check-specs'],
+    ['truss-poc', 'uv', 'run', '--with', 'pyyaml', '--with', 'python-dotenv', '--with', 'python-frontmatter', '--with', 'markdown-it-py', 'python', '-m', 'unittest', 'discover', '-s', 'skills/truss-poc/tests'],
+    ['check-specs', process.execPath, 'bin/truss.mjs', 'tool', 'main', 'check-specs'],
   ]
   const suites = []
   const errors = []

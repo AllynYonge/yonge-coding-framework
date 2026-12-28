@@ -3,15 +3,15 @@ artifacts:
   api:
     output: api.md
     required: true
-    skill: pmcoder-api-data
+    skill: truss-api-data
     instruction: 标明兼容承诺、错误语义及受影响的调用方
   testcase:
     output: testcase.md
     required: true
-    skill: pmcoder-testing
+    skill: truss-testing
     requires: [api]
   plan:
     output: plan.md
     when: 需要协调多个调用方的上线次序
-    skill: pmcoder-plan
+    skill: truss-plan
     requires: [testcase]

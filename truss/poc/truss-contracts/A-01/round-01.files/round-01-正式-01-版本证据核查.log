@@ -1,0 +1,78 @@
+✔ 跨组依赖未完成的组整组等待，同组任务按依赖与文件冲突分批 (30.26298ms)
+✔ 前置组全部勾选后下游组进入可派发批次 (3.818646ms)
+✔ 结构、依赖与进度错误在派发前报出，且不给出可派发任务 (38.016604ms)
+✔ 引用必须能在规范、原型与用例中定位，用例编号不能误命中更长编号 (39.442693ms)
+✔ 还原范围按单元计算，能发现同名画面、整页遗漏和未覆盖的错误状态 (4.133744ms)
+✔ 平铺计划共享验证依据，未知文件边界独占批次，恢复时只读取当前勾选状态 (6.18418ms)
+✔ 实现与测试文件分离时，缺少依赖声明的任务单独执行；明确契约后允许并行 (11.308913ms)
+✔ 分组和文件声明相互独立；普通任务仍遵循显式依赖 (3.313442ms)
+✔ CLI 输出 JSON，有错误时退出码为 1 (245.438809ms)
+✔ 缺少合并工具时阻止活跃增量放行；归档后按原文定位且不再合并 (231.782078ms)
+✔ workspace archive 自动重写变更内非 tasks.md 的相对路径链接且跳过代码块 (312.141926ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1178.138271
+{
+  "node": "v24.16.0",
+  "git": "git version 2.43.0",
+  "base": {
+    "revision": "549173923c32286c0e4d5a8658484fa9b2d41dfa",
+    "entries": {
+      "skills/truss-write-plans/scripts/check-tasks.mjs": "ae93e1753d58d6413fa1004838d01f59c6159de1",
+      "skills/truss-write-plans/scripts/check-tasks.test.mjs": "8ce51db4885314c865cb949d2a6c576979f002cd",
+      "skills/truss-write-plans/scripts/workspace.mjs": "3563a037fb83dd2622c30cf0edc40cccb2d467b9",
+      "skills/truss-write-plans/scripts/package.json": "fbd374f66c0ad6261ed2131cf298ad557a868fe6"
+    }
+  },
+  "target": {
+    "revision": "f36afa02392f4ab65df127bbfead639e0b3f50a5",
+    "entries": {
+      "skills/truss-write-plans/scripts/check-tasks.mjs": "26f6541ce41c76f090f7444d09f0376db9721843",
+      "skills/truss-write-plans/scripts/check-tasks.test.mjs": "7a61d17599b9792ddccef6dd375fc00772cf6b11",
+      "skills/truss-write-plans/scripts/workspace.mjs": "893b1b6ce780f9b421371928ea7c6584d45b1827",
+      "skills/truss-write-plans/scripts/package.json": "fbd374f66c0ad6261ed2131cf298ad557a868fe6"
+    }
+  },
+  "evidence": {
+    "inputs": {
+      "skills/truss-write-plans/scripts/check-tasks.mjs": "26f6541ce41c76f090f7444d09f0376db9721843",
+      "skills/truss-write-plans/scripts/check-tasks.test.mjs": "7a61d17599b9792ddccef6dd375fc00772cf6b11",
+      "skills/truss-write-plans/scripts/workspace.mjs": "893b1b6ce780f9b421371928ea7c6584d45b1827",
+      "skills/truss-write-plans/scripts/package.json": "fbd374f66c0ad6261ed2131cf298ad557a868fe6"
+    },
+    "exit": 0
+  },
+  "checks": {
+    "working": {
+      "accepted": true,
+      "changed": []
+    },
+    "target": {
+      "accepted": true,
+      "changed": []
+    },
+    "base": {
+      "accepted": false,
+      "changed": [
+        "skills/truss-write-plans/scripts/check-tasks.mjs",
+        "skills/truss-write-plans/scripts/check-tasks.test.mjs",
+        "skills/truss-write-plans/scripts/workspace.mjs"
+      ]
+    },
+    "missingEvidence": {
+      "accepted": false,
+      "reason": "missing"
+    },
+    "missingInput": {
+      "accepted": false,
+      "changed": [
+        "skills/truss-write-plans/scripts/check-tasks.mjs"
+      ]
+    }
+  }
+}

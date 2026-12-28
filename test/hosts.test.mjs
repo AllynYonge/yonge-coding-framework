@@ -8,7 +8,7 @@ import { doctor, init, install } from '../lib/hosts.mjs'
 import { catalog } from '../lib/skills.mjs'
 
 function workspace(t) {
-  const root = mkdtempSync(join(os.tmpdir(), 'pmcoder-hosts-'))
+  const root = mkdtempSync(join(os.tmpdir(), 'truss-hosts-'))
   t.after(() => rmSync(root, { recursive: true }))
   return root
 }
@@ -19,10 +19,10 @@ test('仓库宿主入口直接指向主技能和专业技能源码目录', () =>
     const result = doctor(root, { host })
     assert.deepEqual(result.files.filter(file => file.status !== 'current'), [])
     const base = join(root, dir, 'skills')
-    for (const name of ['pmcoder', ...catalog.map(item => 'pmcoder-' + item.id)]) {
+    for (const name of ['truss', ...catalog.map(item => 'truss-' + item.id)]) {
       assert.equal(realpathSync(join(base, name)), join(root, 'skills', name))
     }
-    assert.ok(readFileSync(join(root, dir, '..', host === 'codex' ? 'AGENTS.md' : 'CLAUDE.md'), 'utf8').includes('node bin/pmcoder.mjs'))
+    assert.ok(readFileSync(join(root, dir, '..', host === 'codex' ? 'AGENTS.md' : 'CLAUDE.md'), 'utf8').includes('node bin/truss.mjs'))
   }
 })
 
@@ -31,13 +31,13 @@ test('首次接入生成指引与默认 Schema，重复接入保留项目定制'
   assert.equal(doctor(root).ok, false)
   assert.deepEqual(readdirSync(root), [])
   assert.deepEqual(init(root).hosts, ['codex'])
-  assert.deepEqual(readdirSync(root).sort(), ['.pmcoder', 'AGENTS.md'])
-  const template = join(root, '.pmcoder/schemas/default.yaml')
+  assert.deepEqual(readdirSync(root).sort(), ['AGENTS.md', 'truss'])
+  const template = join(root, 'truss/schemas/default.yaml')
   assert.equal(readFileSync(template, 'utf8'), readFileSync(join(import.meta.dirname, '../lib/default-schema.yaml'), 'utf8'))
   writeFileSync(template, 'plan.md: [proposal.md]\n')
   const file = join(root, 'AGENTS.md')
   const content = readFileSync(file, 'utf8')
-  assert.ok(content.includes('pmcoder context [query] --path <path>'))
+  assert.ok(content.includes('truss context [query] --path <path>'))
   assert.equal(init(root).files[0].status, 'current')
   assert.equal(readFileSync(template, 'utf8'), 'plan.md: [proposal.md]\n')
   assert.equal(doctor(root).ok, true)
@@ -49,16 +49,16 @@ test('按宿主识别已有指令，只刷新受管段，并保护损坏的标�
   const file = join(root, 'CLAUDE.md')
   const before = '项目约定\r\n'
   const after = '\r\n用户补充'
-  writeFileSync(file, before + '<!-- pmcoder:start -->旧入口<!-- pmcoder:end -->' + after)
+  writeFileSync(file, before + '<!-- truss:start -->旧入口<!-- truss:end -->' + after)
   assert.deepEqual(init(root).hosts, ['claude'])
   const content = readFileSync(file, 'utf8')
   assert.ok(content.startsWith(before) && content.endsWith(after))
-  assert.ok(content.includes('pmcoder context'))
-  assert.deepEqual(readdirSync(root).sort(), ['.pmcoder', 'CLAUDE.md'])
-  appendFileSync(file, '<!-- pmcoder:start -->')
+  assert.ok(content.includes('truss context'))
+  assert.deepEqual(readdirSync(root).sort(), ['CLAUDE.md', 'truss'])
+  appendFileSync(file, '<!-- truss:start -->')
   assert.throws(() => init(root, { host: 'all' }), /CLAUDE.md/)
-  assert.deepEqual(readdirSync(root).sort(), ['.pmcoder', 'CLAUDE.md'])
-  assert.equal(readFileSync(file, 'utf8'), content + '<!-- pmcoder:start -->')
+  assert.deepEqual(readdirSync(root).sort(), ['CLAUDE.md', 'truss'])
+  assert.equal(readFileSync(file, 'utf8'), content + '<!-- truss:start -->')
 })
 
 test('四个宿主按域和动作选装，按需加载单个专业方法', t => {
@@ -68,13 +68,13 @@ test('四个宿主按域和动作选装，按需加载单个专业方法', t => 
   assert.deepEqual(install(root, options).skills, ids)
   for (const dir of ['.agents', '.claude', '.pi', '.opencode']) {
     const folder = join(root, dir, 'skills')
-    const expected = ['pmcoder', ...ids.map(id => 'pmcoder-' + id)]
+    const expected = ['truss', ...ids.map(id => 'truss-' + id)]
     assert.deepEqual(readdirSync(folder).sort(), expected.sort())
-    const content = readFileSync(join(folder, 'pmcoder-api-data', 'SKILL.md'), 'utf8')
-    assert.match(content, /^---\nname: pmcoder-api-data\n/)
+    const content = readFileSync(join(folder, 'truss-api-data', 'SKILL.md'), 'utf8')
+    assert.match(content, /^---\nname: truss-api-data\n/)
     assert.ok(content.includes(catalog.find(entry => entry.id === 'api-data').description))
     assert.match(content, /幂等键作用域/)
-    assert.match(readFileSync(join(folder, 'pmcoder/references/publication.md'), 'utf8'), /归档与长期规范同步/)
+    assert.match(readFileSync(join(folder, 'truss/references/publication.md'), 'utf8'), /归档与长期规范同步/)
   }
   assert.ok(install(root, options).files.every(file => file.status === 'current'))
   assert.equal(init(root, options).files.filter(file => file.path.endsWith('.md')).length, 2)
@@ -87,8 +87,8 @@ test('四宿主诊断并补齐架构技能引用的主技能资料，重装保�
   init(root, options)
   install(root, options)
   const resource = 'references/artifact-scope.md'
-  const original = readFileSync(join(import.meta.dirname, '../skills/pmcoder', resource))
-  const copies = ['.agents', '.claude', '.pi', '.opencode'].map(dir => join(root, dir, 'skills/pmcoder-architecture', resource))
+  const original = readFileSync(join(import.meta.dirname, '../skills/truss', resource))
+  const copies = ['.agents', '.claude', '.pi', '.opencode'].map(dir => join(root, dir, 'skills/truss-architecture', resource))
   for (const path of copies) rmSync(path)
   const missing = doctor(root, options)
   assert.equal(missing.ok, false)
@@ -115,10 +115,10 @@ test('默认安装首次分发全部技能，重装只修复各宿主选装的�
   install(root, { host: 'codex', skills: 'api-data' })
   install(root, { host: 'claude', skills: 'prd' })
   mkdirSync(join(root, '.pi'))
-  rmSync(join(root, '.agents/skills/pmcoder-api-data'), { recursive: true })
+  rmSync(join(root, '.agents/skills/truss-api-data'), { recursive: true })
   assert.deepEqual(install(root).skills, ['api-data', 'prd'])
-  assert.deepEqual(readdirSync(join(root, '.agents/skills')).sort(), ['pmcoder', 'pmcoder-api-data'])
-  assert.deepEqual(readdirSync(join(root, '.claude/skills')).sort(), ['pmcoder', 'pmcoder-prd'])
+  assert.deepEqual(readdirSync(join(root, '.agents/skills')).sort(), ['truss', 'truss-api-data'])
+  assert.deepEqual(readdirSync(join(root, '.claude/skills')).sort(), ['truss', 'truss-prd'])
   assert.deepEqual(readdirSync(join(root, '.pi')), [])
   assert.ok(install(root).files.every(file => file.status === 'current'))
 })
@@ -127,11 +127,11 @@ test('刷新旧受管入口并保留同目录的用户资料', t => {
   const root = workspace(t)
   const options = { skills: 'api-data' }
   install(root, options)
-  const dir = join(root, '.agents/skills/pmcoder-api-data')
+  const dir = join(root, '.agents/skills/truss-api-data')
   const path = join(dir, 'SKILL.md')
   const original = readFileSync(path, 'utf8')
   const old = '旧方法\n'
-  writeFileSync(path, `${old}<!-- pmcoder:sha256 ${hash('sha256', old)} -->\n`)
+  writeFileSync(path, `${old}<!-- truss:sha256 ${hash('sha256', old)} -->\n`)
   writeFileSync(join(dir, 'notes.md'), '个人补充')
   assert.ok(doctor(root).files.some(file => file.path === path && file.status === 'outdated'))
   assert.ok(install(root, options).files.some(file => file.path === path && file.status === 'updated'))
@@ -143,12 +143,12 @@ test('技能冲突时整批停止，诊断与重试保留用户定制', t => {
   const root = workspace(t)
   const options = { skills: 'api-data' }
   const dir = join(root, '.agents/skills')
-  const file = join(dir, 'pmcoder-api-data/SKILL.md')
+  const file = join(dir, 'truss-api-data/SKILL.md')
   install(root, options)
   appendFileSync(file, '用户定制')
   const content = readFileSync(file, 'utf8')
-  assert.throws(() => install(root, { skills: 'prd,api-data' }), /pmcoder-api-data/)
-  assert.deepEqual(readdirSync(dir).sort(), ['pmcoder', 'pmcoder-api-data'])
+  assert.throws(() => install(root, { skills: 'prd,api-data' }), /truss-api-data/)
+  assert.deepEqual(readdirSync(dir).sort(), ['truss', 'truss-api-data'])
   assert.ok(doctor(root).files.some(entry => entry.path === file && entry.status === 'conflict'))
   assert.equal(readFileSync(file, 'utf8'), content)
 })
@@ -171,7 +171,7 @@ test('选装后按各宿主给出缺失实施能力的准确续装参数', t => 
   const { handoffs } = doctor(root, { host: 'all', skills: 'id:apply' })
   assert.equal(handoffs.some(item => item.host === 'claude'), false)
   assert.deepEqual(handoffs.find(item => item.host === 'codex').command,
-    ['pmcoder', 'install', '--host', 'codex', '--skills', 'id:apply', '--root', root])
+    ['truss', 'install', '--host', 'codex', '--skills', 'id:apply', '--root', root])
 })
 
 test('全局安装与诊断使用独立的宿主目录', t => {
@@ -181,7 +181,7 @@ test('全局安装与诊断使用独立的宿主目录', t => {
   const options = { global: true, host: 'all', skills: 'id:api-data' }
   install(root, options)
   for (const dir of ['.agents', '.claude', '.pi/agent', '.config/opencode']) {
-    assert.deepEqual(readdirSync(join(userDir, dir, 'skills')).sort(), ['pmcoder', 'pmcoder-api-data'])
+    assert.deepEqual(readdirSync(join(userDir, dir, 'skills')).sort(), ['truss', 'truss-api-data'])
   }
   assert.equal(doctor(root, options).ok, true)
   assert.deepEqual(readdirSync(root), [])
@@ -191,10 +191,10 @@ test('默认诊断和刷新覆盖项目内所有已受管指引', t => {
   const root = workspace(t)
   init(root, { host: 'all' })
   const file = join(root, 'CLAUDE.md')
-  writeFileSync(file, '项目约定\n<!-- pmcoder:start -->旧入口<!-- pmcoder:end -->')
+  writeFileSync(file, '项目约定\n<!-- truss:start -->旧入口<!-- truss:end -->')
   assert.equal(doctor(root).ok, false)
   install(root)
-  assert.match(readFileSync(file, 'utf8'), /^项目约定[\s\S]*pmcoder context/)
+  assert.match(readFileSync(file, 'utf8'), /^项目约定[\s\S]*truss context/)
   assert.equal(doctor(root, { host: 'all' }).ok, true)
 })
 
@@ -215,7 +215,7 @@ test('跨两层指引别名创建目标，循环引用返回 LINK', t => {
   symlinkSync('guide.md', join(root, 'AGENTS.md'))
   symlinkSync('CLAUDE.md', join(root, 'guide.md'))
   init(root)
-  assert.match(readFileSync(join(root, 'CLAUDE.md'), 'utf8'), /pmcoder context/)
+  assert.match(readFileSync(join(root, 'CLAUDE.md'), 'utf8'), /truss context/)
   const cycle = workspace(t)
   symlinkSync('guide.md', join(cycle, 'AGENTS.md'))
   symlinkSync('AGENTS.md', join(cycle, 'guide.md'))
@@ -229,7 +229,7 @@ test('移除自管技能后只核对用户选装的动作', t => {
   mkdirSync(dir, { recursive: true })
   mkdirSync(target)
   writeFileSync(join(target, 'SKILL.md'), '自管 PRD')
-  const link = join(dir, 'pmcoder-prd')
+  const link = join(dir, 'truss-prd')
   symlinkSync(target, link)
   t.mock.method(os, 'homedir', () => root)
   const options = { global: true, host: 'codex' }
@@ -246,7 +246,7 @@ test('全局安装可通过宿主父目录软链首次创建技能目录', t => 
   symlinkSync(dotfiles, join(userDir, '.claude'))
   const options = { global: true, host: 'claude' }
   install(userDir, { ...options, skills: 'api-data' })
-  assert.deepEqual(readdirSync(join(dotfiles, 'skills')).sort(), ['pmcoder', 'pmcoder-api-data'])
+  assert.deepEqual(readdirSync(join(dotfiles, 'skills')).sort(), ['truss', 'truss-api-data'])
   assert.equal(doctor(userDir, options).ok, true)
 })
 
@@ -254,7 +254,7 @@ test('按单个技能链接的 dotfiles 保持软链和用户内容', t => {
   const userDir = workspace(t)
   t.mock.method(os, 'homedir', () => userDir)
   const dir = join(userDir, '.agents/skills')
-  const linked = join(dir, 'pmcoder-api-data')
+  const linked = join(dir, 'truss-api-data')
   const target = join(userDir, 'dotfiles/api-data')
   mkdirSync(dir, { recursive: true })
   mkdirSync(target, { recursive: true })
@@ -296,7 +296,7 @@ test('诊断报告运行环境，缺少可选工具不影响接入结果', t => 
     assert.equal(check.required, false)
     assert.ok(check.fix)
   }
-  const file = join(root, '.pmcoder')
+  const file = join(root, 'truss')
   rmSync(file, { recursive: true })
   writeFileSync(file, 'x')
   const blocked = doctor(root)
@@ -323,11 +323,11 @@ test('全局软链技能目录按已安装子集诊断，更新保持子集并�
   assert.equal(readdirSync(join(homeDir,'dotfiles')).length,2)
   init(root)
   install(root,{skills:'api-data'})
-  writeFileSync(join(root,'AGENTS.md'),'用户\n<!-- pmcoder:start -->旧指引<!-- pmcoder:end -->')
+  writeFileSync(join(root,'AGENTS.md'),'用户\n<!-- truss:start -->旧指引<!-- truss:end -->')
   install(root)
   assert.equal(doctor(root).ok,true)
   assert.equal(readdirSync(join(root,'.agents/skills')).length,2)
-  rmSync(join(root,'.agents/skills/pmcoder-api-data/SKILL.md'))
+  rmSync(join(root,'.agents/skills/truss-api-data/SKILL.md'))
   assert.equal(doctor(root).ok, false)
-  assert.match(readFileSync(join(root,'AGENTS.md'),'utf8'), /^用户\n.*[\s\S]*pmcoder context/)
+  assert.match(readFileSync(join(root,'AGENTS.md'),'utf8'), /^用户\n.*[\s\S]*truss context/)
 })

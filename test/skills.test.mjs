@@ -8,23 +8,23 @@ import MarkdownIt from 'markdown-it'
 import { pathToFileURL } from 'node:url'
 
 const repo = resolve(import.meta.dirname, '..')
-const root = resolve(process.env.PMCODER_TEST_PACKAGE ?? repo)
+const root = resolve(process.env.TRUSS_TEST_PACKAGE ?? repo)
 const { catalog, describe, runTool } = await import(pathToFileURL(join(root, 'lib/skills.mjs')))
 const { init, install, doctor } = await import(pathToFileURL(join(root, 'lib/hosts.mjs')))
 const markdown = new MarkdownIt()
 
 test('索引、规则引用和参考资料由各自目录直接分发', () => {
-  const index = 'skills/pmcoder-architecture/.pmcoder-files.json'
+  const index = 'skills/truss-architecture/.truss-files.json'
   assert.deepEqual(JSON.parse(readFileSync(join(root, index), 'utf8')), JSON.parse(readFileSync(join(repo, index), 'utf8')))
-  for (const file of ['lib/spec-index.mjs', 'skills/pmcoder-implspec/scripts/lib/rule-refs.mjs',
-    'skills/pmcoder-architecture/references/adr.md', 'skills/pmcoder/references/artifact-scope.md']) {
+  for (const file of ['lib/spec-index.mjs', 'skills/truss-implspec/scripts/lib/rule-refs.mjs',
+    'skills/truss-architecture/references/adr.md', 'skills/truss/references/artifact-scope.md']) {
     const path = join(root, file)
     assert.ok(lstatSync(path).isFile(), file)
     assert.ok(readFileSync(path).equals(readFileSync(join(repo, file))), file)
   }
 })
 
-if (process.env.PMCODER_TEST_PACKAGE) {
+if (process.env.TRUSS_TEST_PACKAGE) {
   test('独立安装完整分发主技能和专业技能资料', async () => {
     const source = await import('../lib/skills.mjs')
     assert.deepEqual(catalog, source.catalog)
@@ -33,7 +33,7 @@ if (process.env.PMCODER_TEST_PACKAGE) {
   })
 
   test('独立安装保留主技能和专业技能的工具、查看器、规则和内部模块', () => {
-    for (const name of ['pmcoder', ...catalog.map(item => 'pmcoder-' + item.id)]) {
+    for (const name of ['truss', ...catalog.map(item => 'truss-' + item.id)]) {
       const dir = join('skills', name, 'scripts')
       const files = globSync(['*.mjs', '*-rules.json', 'lib/*.mjs', 'viewer/**/*'], {
         cwd: join(repo, dir), exclude: ['*.test.mjs'], withFileTypes: true,
@@ -47,7 +47,7 @@ if (process.env.PMCODER_TEST_PACKAGE) {
 }
 
 function workspace(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'pmcoder-native-'))
+  const dir = mkdtempSync(join(tmpdir(), 'truss-native-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }
@@ -109,10 +109,10 @@ for (const [host, folder] of Object.entries(hosts)) {
     const guide = init(dir, { host }).files[0].path
     assert.doesNotMatch(readFileSync(guide, 'utf8'), /references\//)
     install(dir, { host, skills: 'api-data' })
-    const main = join(dir, folder, 'skills/pmcoder')
+    const main = join(dir, folder, 'skills/truss')
     for (const file of ['SKILL.md', ...describe('main').assets]) {
       const path = join(main, file)
-      if (file !== 'SKILL.md') assertAssetCopy(path, 'pmcoder', file)
+      if (file !== 'SKILL.md') assertAssetCopy(path, 'truss', file)
       for (const token of markdown.parse(readFileSync(path, 'utf8'), {})) {
         for (const link of token.children ?? []) {
           if (link.type === 'link_open') assert.ok(existsSync(join(dirname(path), link.attrGet('href'))), file)
@@ -125,11 +125,11 @@ for (const [host, folder] of Object.entries(hosts)) {
     const dir = workspace(t)
     install(dir, { host, skills: 'id:architecture,id:prd' })
     const base = join(dir, folder, 'skills')
-    const architecture = join(base, 'pmcoder-architecture')
-    assertAssetCopy(join(architecture, 'references/artifact-scope.md'), 'pmcoder', 'references/artifact-scope.md')
-    assertAssetCopy(join(architecture, 'references/adr.md'), 'pmcoder-architecture', 'references/adr.md')
+    const architecture = join(base, 'truss-architecture')
+    assertAssetCopy(join(architecture, 'references/artifact-scope.md'), 'truss', 'references/artifact-scope.md')
+    assertAssetCopy(join(architecture, 'references/adr.md'), 'truss-architecture', 'references/adr.md')
     assert.equal(existsSync(join(architecture, 'references/publication.md')), false)
-    assertAssetCopy(join(base, 'pmcoder-prd/references/evolution.md'), 'pmcoder-prd', 'references/evolution.md')
+    assertAssetCopy(join(base, 'truss-prd/references/evolution.md'), 'truss-prd', 'references/evolution.md')
   })
 
   for (const { id, file } of catalog) {
@@ -138,8 +138,8 @@ for (const [host, folder] of Object.entries(hosts)) {
       init(dir, { host })
       install(dir, { host, skills: 'id:' + id })
       const base = join(dir, folder, 'skills')
-      const name = 'pmcoder-' + id
-      assert.deepEqual(readdirSync(base).sort(), ['pmcoder', name])
+      const name = 'truss-' + id
+      assert.deepEqual(readdirSync(base).sort(), ['truss', name])
       const { attributes, body } = frontMatter(readFileSync(join(base, file), 'utf8'))
       const method = describe(id)
       assert.deepEqual(attributes.metadata.artifacts ?? {}, method.artifacts)
@@ -149,7 +149,7 @@ for (const [host, folder] of Object.entries(hosts)) {
         const source = join(base, name, resource)
         if (resource !== 'SKILL.md') {
           const own = lstatSync(join(repo, 'skills', name, resource), { throwIfNoEntry: false })
-          assertAssetCopy(source, own?.isFile() ? name : 'pmcoder', resource)
+          assertAssetCopy(source, own?.isFile() ? name : 'truss', resource)
         }
         if (!resource.endsWith('.md')) continue
         const tokens = markdown.parse(readFileSync(source, 'utf8'), {})
@@ -170,7 +170,7 @@ test('自管模板阻止整批更新，恢复后补齐缺失的资料', t => {
   const dir = workspace(t)
   init(dir)
   install(dir, { skills: 'api-data' })
-  const base = join(dir, '.agents/skills/pmcoder-api-data')
+  const base = join(dir, '.agents/skills/truss-api-data')
   const template = join(base, 'templates/api-ipc.md')
   const reference = join(base, 'references/restful-api-guide.md')
   const original = readFileSync(template)

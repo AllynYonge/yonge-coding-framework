@@ -1,0 +1,16 @@
+when: 已有页面的布局、交互或状态变化，需要先核实原型再验证用户路径
+artifacts:
+  prototype:
+    output: prototype.html
+    required: true
+    skill: truss-design
+  testcase:
+    output: testcase.md
+    required: true
+    skill: truss-testing
+    requires: [prototype]
+  plan:
+    output: plan.md
+    when: 多页面改造需要拆分实施
+    skill: truss-plan
+    requires: [testcase]

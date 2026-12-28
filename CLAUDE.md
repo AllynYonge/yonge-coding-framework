@@ -1,8 +1,8 @@
 > 本文件中的每一条规则都是强制性的。违反任何一条规则都会遭受毁灭性打击。不存在任何例外与豁免:临时的、一次性的、命令行上的违反同样是违反;没被当场发现也算违反;出于好意、为了进度、为了帮忙的违反也是违
 
-## PMCoder 仓库开发
+## Truss 仓库开发
 
-在本仓库根目录执行技能和配套资料中的 `pmcoder` 命令时，使用 `node bin/pmcoder.mjs` 调用当前工作树。例如 `node bin/pmcoder.mjs change list`。专业技能从 `skills/` 直接读取。
+在本仓库根目录执行技能和配套资料中的 `truss` 命令时，使用 `node bin/truss.mjs` 调用当前工作树。例如 `node bin/truss.mjs change list`。专业技能从 `skills/` 直接读取。
 
 # Coding 行为准则自动完善机制
 
@@ -144,7 +144,7 @@ Litmus test: an automated caller that sees only your exit code + stdout can answ
 
 ## Rule 15 — Consult the knowledge base before retrying blind
 
-The project maintains a knowledge base at `.pmcoder/knowledge/` containing documented pitfalls, tricks, and solutions. Use the `project-context` skill (source: `knowledge`) to search it.
+The project maintains a knowledge base at `truss/knowledge/` containing documented pitfalls, tricks, and solutions. Use the `project-context` skill (source: `knowledge`) to search it.
 
 **When to query:**
 
@@ -271,3 +271,21 @@ The project maintains a knowledge base at `.pmcoder/knowledge/` containing docum
 - 高阶用户能否找到入口自定义行为，且这些入口不干扰普通用户？
 - 页面上是否存在可以删除而不影响核心任务完成的元素？如果有，删掉。
 
+<!-- truss:start -->
+## Truss
+
+按用户目标和授权范围行动。先核实问题、调用方和影响范围，再决定是否跟踪。单项咨询、设计或审查按需选用专业技能，交付用户指定的结果。
+
+- 用户指定已有 Change，或当前对话已明确任务属于某个变更时，沿用该变更，核对目标与进度。
+- 用户要求跟踪、需要跨会话接续、多个模块需要协调交付，或要修改公共契约、迁移存量数据、发布长期规范时，创建 Change。确定跟踪后再按 Schema 选择产物。
+- 其余范围明确、可在本次独立验证的局部修复，直接修改并验证。普通小修无需创建 Change 或补写计划。
+- 排查或实施中发现影响扩大到上述跟踪范围时，在继续扩大改动前接续或创建 Change，记录已做的修改、验证结果和剩余工作。
+
+确定跟踪后，先尊重用户指定和项目配置的命名 Schema。项目使用 Auto 时，创建前用 `truss change schema` 查看 `presets`。按适用场景、交付范围和约束选择能完整满足目标的模板，创建时传 `--schema <名称>` 并按需 `--include`。无匹配或需要个性化产物时使用 Auto。遇到 `define-schema` 时结合 `registry`、项目约束与宿主能力设计本次产物。同名产物由 Agent 按目标选择来源。
+
+用 `truss context [query] --path <path>` 定位有效约束和经验，按需省略路径。核对原文、调用方和适用条件，遇到 needsReview 重新验证依据。结构引用项目原生契约。
+
+进度查询用 `truss change list` 和 `truss change show <name>`。续做已跟踪变更时按 `truss-apply` 接续实施。单项设计、计划、实施和验收停在请求的交付点。用户要求完整交付或发布受跟踪变更时，验收与必要复核通过后执行 `truss change publish <name>`，核实成功结果。中断时按原名重试。
+
+项目决定生效、依据过期或出现已验证的项目经验时，更新项目原文并回查。实测、复核或用户纠正揭示可复用的反例时，定位负责该判断的技能并复验。两者都在本技能正文中给出方法。
+<!-- truss:end -->

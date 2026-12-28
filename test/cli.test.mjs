@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 
 function fixture(t, refund = '{"cents": 100}') {
-  const root = mkdtempSync(join(tmpdir(), 'pmcoder-check-'));
+  const root = mkdtempSync(join(tmpdir(), 'truss-check-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: root });
   git('init', '-q', '-b', 'main');
@@ -16,7 +16,7 @@ function fixture(t, refund = '{"cents": 100}') {
     writeFileSync(file, text);
   };
   const cli = (args, code = 0, cwd = root) => {
-    const r = spawnSync(process.execPath, [join(import.meta.dirname, '../bin/pmcoder.mjs'), ...args], { cwd, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, '../bin/truss.mjs'), ...args], { cwd, encoding: 'utf8' });
     assert.equal(r.status, code, r.stdout + r.stderr);
     const output = JSON.parse(r.stdout);
     assert.equal(output.ok, code === 0);
@@ -27,13 +27,13 @@ function fixture(t, refund = '{"cents": 100}') {
     git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'fixture');
   };
   write('refund.json', refund);
-  write('.pmcoder/config.yaml', [
+  write('truss/config.yaml', [
     'checks:',
     '  client:',
     `    command: [node, -e, "process.exit(Number(require('./refund.json').cents !== 100))"]`,
     'rules:',
     '  refunds:',
-    '    paths: [refund.json, .pmcoder/specs/**]',
+    '    paths: [refund.json, truss/specs/**]',
     '    checks: [client]',
   ].join('\n'));
   commit();
@@ -44,7 +44,7 @@ test('记录实验不改变业务检查的验收版本', t => {
   const { cli, write } = fixture(t);
   write('refund.json', '{"cents":100}');
   const before = cli(['check', '--run']);
-  write('.pmcoder/poc/refund/poc-report.md', '# 退款验证');
+  write('truss/poc/refund/poc-report.md', '# 退款验证');
   const after = cli(['check']);
   assert.equal(after.version, before.version);
   assert.equal(after.results[0].status, 'passed');
@@ -52,9 +52,9 @@ test('记录实验不改变业务检查的验收版本', t => {
 
 test('受管入口替换软链时保留旧路径影响并跟踪新文件的变化', t => {
   const { root, cli, write, commit } = fixture(t);
-  const entry = '.agents/skills/pmcoder';
+  const entry = '.agents/skills/truss';
   mkdirSync(join(root, dirname(entry)), { recursive: true });
-  symlinkSync('../../skills/pmcoder', join(root, entry));
+  symlinkSync('../../skills/truss', join(root, entry));
   commit();
   rmSync(join(root, entry));
   write(entry + '/SKILL.md', 'v1');
@@ -78,7 +78,7 @@ test('同一候选重跑后必须取得对应本轮的独立复核', t => {
   cli(['change','create','risk','--goal','核对退款','--review']);
   write('refund.json', '{"cents":100}');
   const args = ['check','--change','risk'];
-  const receipt = '.pmcoder/changes/risk/evidence/review.json';
+  const receipt = 'truss/changes/risk/evidence/review.json';
   const approve = version => write(receipt, JSON.stringify({ version, reviewer: 'B', verdict: 'PASS', findings: '已核对退款' }));
   const first = cli([...args,'--run'], 1);
   approve(first.reviewVersion);
@@ -109,7 +109,7 @@ test('无效基线不会创建变更或污染已有变更的约束', t => {
 
 test('限定 inputs 的检查复用无关变更前的证据，关联契约和设计仍参与验收', t => {
   const { cli, write, commit } = fixture(t);
-  write('.pmcoder/config.yaml', [
+  write('truss/config.yaml', [
     'checks:',
     '  client: {command: [node, --version], inputs: [refund.json]}',
     '  docs: {command: [node, --version], inputs: ["docs/**"]}',
@@ -130,7 +130,7 @@ test('限定 inputs 的检查复用无关变更前的证据，关联契约和设
   write('api.json', '{"cents":100}');
   assert.equal(cli(args, 1).results[0].status, 'stale');
   cli([...args,'--run']);
-  write('.pmcoder/changes/scope/design.md', '按分计算');
+  write('truss/changes/scope/design.md', '按分计算');
   assert.deepEqual(cli(args, 1).results.map(item => item.status), ['stale', 'stale']);
 });
 
@@ -146,21 +146,21 @@ test('旧客户端失败、输入变化、失去证据时阻断交付', t => {
   cli(['check']);
   rmSync(receipt.log);
   assert.equal(cli(['check'], 1).results[0].status, 'missing');
-  write('.pmcoder/config.yaml', '{}');
+  write('truss/config.yaml', '{}');
   assert.equal(cli(['check'], 1).review, true);
 });
 
 test('独立审查绑定候选版本，另一工作树的目标分支前进后证据过期', t => {
   const { root, cli, git, write, commit } = fixture(t);
-  const other = mkdtempSync(join(tmpdir(), 'pmcoder-worktree-'));
+  const other = mkdtempSync(join(tmpdir(), 'truss-worktree-'));
   t.after(() => rmSync(other, { recursive: true, force: true }));
   git('worktree','add','-q','-b','candidate', other);
   writeFileSync(join(other,'refund.json'), '{"cents":100}');
   const args = ['check','--review','--base','main'];
   const result = cli([...args, '--run'], 1, other);
   assert.equal(result.results.at(-1).status,'missing');
-  write('.pmcoder/changes/example/evidence/review.json', JSON.stringify({ version: result.reviewVersion, reviewer: 'B', findings: 'verified', verdict: 'PASS' }));
-  cli([...args,'--receipt',join(root,'.pmcoder/changes/example/evidence/review.json')], 0, other);
+  write('truss/changes/example/evidence/review.json', JSON.stringify({ version: result.reviewVersion, reviewer: 'B', findings: 'verified', verdict: 'PASS' }));
+  cli([...args,'--receipt',join(root,'truss/changes/example/evidence/review.json')], 0, other);
   write('refund.json','{"cents":100,"extra":1}');
   commit();
   assert.equal(cli(args, 1, other).results.at(-1).status,'stale');
@@ -169,22 +169,22 @@ test('独立审查绑定候选版本，另一工作树的目标分支前进后�
 
 test('检查在包含候选规范的目录中执行，失败保留原文', t => {
   const { cli, root, write, commit } = fixture(t);
-  write('.pmcoder/specs/refund.md', 'cents');
-  write('.pmcoder/config.yaml', 'checks: {api: {command: [grep, cents, .pmcoder/specs/refund.md]}}\nrules: {api: {paths: [".pmcoder/specs/**"], checks: [api]}}');
+  write('truss/specs/refund.md', 'cents');
+  write('truss/config.yaml', 'checks: {api: {command: [grep, cents, truss/specs/refund.md]}}\nrules: {api: {paths: ["truss/specs/**"], checks: [api]}}');
   commit();
   cli(['change','create','api','--goal','保留 cents']);
   cli(['change','stage','api','--rule','refund.md']);
-  const draft = '.pmcoder/changes/api/rules/refund.md';
+  const draft = 'truss/changes/api/rules/refund.md';
   write(draft, 'amount');
   assert.equal(cli(['check','--change','api','--run'], 1).results[0].status, 'failed');
   cli(['change','publish','api'], 1);
-  assert.equal(readFileSync(join(root,'.pmcoder/specs/refund.md'),'utf8'), 'cents');
+  assert.equal(readFileSync(join(root,'truss/specs/refund.md'),'utf8'), 'cents');
 });
 
 test('首次运行声明的目标分支和复核义务跨调用持续生效', t => {
   const { root, cli, write, commit } = fixture(t);
-  const config = readFileSync(join(root, '.pmcoder/config.yaml'), 'utf8');
-  write('.pmcoder/config.yaml', config.replace('    command:', '    inputs: [refund.json]\n    command:'));
+  const config = readFileSync(join(root, 'truss/config.yaml'), 'utf8');
+  write('truss/config.yaml', config.replace('    command:', '    inputs: [refund.json]\n    command:'));
   commit();
   write('refund.json', '{"cents":100}');
   cli(['change','create','risk','--goal','验收文档']);
@@ -197,8 +197,8 @@ test('首次运行声明的目标分支和复核义务跨调用持续生效', t 
 
 test('检查改名后同时执行两个版本，保留原有验证义务', t => {
   const { root, cli, write } = fixture(t);
-  const config = readFileSync(join(root,'.pmcoder/config.yaml'),'utf8');
-  write('.pmcoder/config.yaml', config.replaceAll('client', 'legacy-client'));
+  const config = readFileSync(join(root,'truss/config.yaml'),'utf8');
+  write('truss/config.yaml', config.replaceAll('client', 'legacy-client'));
   const result = cli(['check','--run'], 1);
   assert.deepEqual(result.completed, ['client', 'legacy-client']);
   assert.deepEqual(result.unresolved, []);
@@ -223,16 +223,16 @@ test('发布登记和回执不影响复验，设计和目标变更必须重新�
   const { cli, write } = fixture(t);
   cli(['change','create','design','--goal','处理部分退款']);
   cli(['change','stage','design','--rule','refund.md']);
-  write('.pmcoder/changes/design/rules/refund.md', '# 退款\n\n退款以分为单位。');
-  write('.pmcoder/changes/design/design.md', '按分计算');
+  write('truss/changes/design/rules/refund.md', '# 退款\n\n退款以分为单位。');
+  write('truss/changes/design/design.md', '按分计算');
   write('refund.json', '{"cents":100,"note":"design"}');
   const args = ['check','--change','design'];
   const { version } = cli([...args, '--run']);
-  write('.pmcoder/changes/design/evidence/review.json', '{}');
+  write('truss/changes/design/evidence/review.json', '{}');
   const published = cli(['change','publish','design']);
   assert.equal(published.evidence[0].version, version);
   assert.equal(cli(args).version, version);
-  write('.pmcoder/changes/archive/' + published.archivedAs + '/design.md', '按元计算');
+  write('truss/changes/archive/' + published.archivedAs + '/design.md', '按元计算');
   assert.equal(cli(args, 1).results[0].status, 'stale');
   cli(['change','publish','design'], 1);
 });

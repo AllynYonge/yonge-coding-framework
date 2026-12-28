@@ -1,0 +1,12 @@
+when: 需要跟踪的缺陷，已有行为约定明确，需要保留复现步骤和回归用例
+artifacts:
+  testcase:
+    output: testcase.md
+    required: true
+    skill: truss-testing
+    instruction: 记录复现条件、预期结果与修复前后证据
+  plan:
+    output: plan.md
+    when: 修复跨模块或需要分批验证
+    skill: truss-plan
+    requires: [testcase]

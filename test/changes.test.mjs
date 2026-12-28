@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), 'pmcoder-change-'));
+  const root = mkdtempSync(join(tmpdir(), 'truss-change-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: root });
   git('init', '-q', '-b', 'main');
@@ -16,7 +16,7 @@ function fixture(t) {
     writeFileSync(file, text);
   };
   const cli = (args, code = 0, cwd = root) => {
-    const r = spawnSync(process.execPath, [join(import.meta.dirname, '../bin/pmcoder.mjs'), ...args], { cwd, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, '../bin/truss.mjs'), ...args], { cwd, encoding: 'utf8' });
     assert.equal(r.status, code, r.stdout + r.stderr);
     const output = JSON.parse(r.stdout);
     assert.equal(output.ok, code === 0);
@@ -27,13 +27,13 @@ function fixture(t) {
     git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'fixture');
   };
   write('refund.json', '{"cents": 100}');
-  write('.pmcoder/config.yaml', [
+  write('truss/config.yaml', [
     'checks:',
     '  client:',
     `    command: [node, -e, "process.exit(Number(require('./refund.json').cents !== 100))"]`,
     'rules:',
     '  refunds:',
-    '    paths: [refund.json, .pmcoder/specs/**]',
+    '    paths: [refund.json, truss/specs/**]',
     '    checks: [client]',
   ].join('\n'));
   commit();
@@ -45,25 +45,25 @@ test('项目默认与单次选择分别生成独立快照，发布后仍可追�
   cli(['change', 'create', 'earlier', '--goal', '已有变更']);
   assert.equal(cli(['init']).schema, 'auto');
   assert.equal(cli(['change', 'show', 'earlier']).state, 'planning');
-  const config = readFileSync(join(root, '.pmcoder/config.yaml'), 'utf8');
+  const config = readFileSync(join(root, 'truss/config.yaml'), 'utf8');
   assert.match(config, /client:/);
-  write('.pmcoder/schemas/feature.yaml', 'plan.md: [api.md]\napi.md: [proposal.md]\n');
-  write('.pmcoder/config.yaml', config.replace('schema: auto', 'schema: feature'));
+  write('truss/schemas/feature.yaml', 'plan.md: [api.md]\napi.md: [proposal.md]\n');
+  write('truss/config.yaml', config.replace('schema: auto', 'schema: feature'));
   assert.equal(cli(['init']).schema, 'feature');
   commit();
   const create = ['change', 'create', 'refund', '--goal', '退款'];
   assert.equal(cli([...create, '--schema', 'default']).schema, 'default');
   assert.equal(cli(['change', 'create', 'order', '--goal', '下单']).schema, 'feature');
-  write('.pmcoder/schemas/feature.yaml', 'design.md: []\n');
+  write('truss/schemas/feature.yaml', 'design.md: []\n');
   assert.deepEqual(cli(['change', 'show', 'order']).dependencies.batches, [['proposal.md'], ['api.md'], ['plan.md']]);
   assert.equal(cli(['change', 'publish', 'refund'], 1).errors[0].code, 'ARTIFACT');
-  write('.pmcoder/changes/refund/plan.md', '- [x] 1. 退款验证\n');
+  write('truss/changes/refund/plan.md', '- [x] 1. 退款验证\n');
   write('refund.json', '{"cents":100}');
   cli(['check', '--change', 'refund', '--run']);
   cli(['change', 'publish', 'refund']);
   assert.equal(cli(['change', 'list']).archived[0].schema, 'default');
   assert.equal(cli(['change', 'show', 'refund']).state, 'archived');
-  rmSync(join(root, '.pmcoder/changes/order/artifacts.yaml'));
+  rmSync(join(root, 'truss/changes/order/artifacts.yaml'));
   assert.equal(cli(['change', 'publish', 'order'], 1).errors[0].code, 'ARTIFACT');
 });
 
@@ -77,10 +77,10 @@ test('同一模板按目标选择产物，范围调整保留自定义依赖并�
   const show = name => cli(['change', 'show', name]);
   const ui = show('ui');
   assert.deepEqual(ui.dependencies.batches, [['prototype.html'], ['plan.md']]);
-  assert.equal(ui.dependencies.items.find(item => item.id === 'prototype').skill, 'pmcoder-design');
+  assert.equal(ui.dependencies.items.find(item => item.id === 'prototype').skill, 'truss-design');
   assert.ok(ui.artifactPolicy.api.when);
   assert.deepEqual(show('refund').dependencies.batches, [['proposal.md'], ['api.md', 'data-model.md'], ['plan.md']]);
-  const dir = '.pmcoder/changes/ui/';
+  const dir = 'truss/changes/ui/';
   write(dir + 'prototype.html', '<p>页面</p>');
   write(dir + 'review.md', '验收条件');
   write(dir + 'artifacts.yaml', 'prototype.html: []\nplan.md: [prototype.html, review.md]\n');
@@ -117,7 +117,7 @@ test('内置预设可直接创建，项目定制在重复初始化和续做时�
     assert.deepEqual(cli(['change', 'show', name]).dependencies.batches.flat(), outputs);
   }
   cli(['init']);
-  write('.pmcoder/schemas/bugfix.yaml', 'when: 团队复现记录\nartifacts: {report: {output: report.md, required: true}}');
+  write('truss/schemas/bugfix.yaml', 'when: 团队复现记录\nartifacts: {report: {output: report.md, required: true}}');
   cli(['init']);
   assert.equal(cli(['change', 'schema']).presets.bugfix.when, '团队复现记录');
   assert.deepEqual(cli(['change', 'show', 'bugfix']).dependencies.batches, [['testcase.md']]);
@@ -134,7 +134,7 @@ test('项目技能同名产物由 Agent 选来源，模板与快照跟随选定�
   write('draft.yaml', 'artifacts: {one: {type: api, reason: 契约, consumer: 前端}}');
   assert.equal(cli(apply, 1).errors[0].code, 'ARTIFACT_SOURCE');
   write('draft.yaml', ['artifacts:', '  one: {type: api, source: ' + source + ', reason: RPC, consumer: 服务}',
-    '  two: {type: api, skill: pmcoder-api-data, reason: HTTP, consumer: 前端}'].join('\n'));
+    '  two: {type: api, skill: truss-api-data, reason: HTTP, consumer: 前端}'].join('\n'));
   cli(apply);
   write(source, '---\nname: team\n---\n其他用途');
   const { dependencies } = cli(['change', 'show', 'rpc']);
@@ -148,13 +148,13 @@ test('Auto 从目标接续到自由产物，修订使证据过期，归档保留
   commit();
   const created = cli(['change', 'create', 'perf', '--goal', '追踪退款查询性能']);
   assert.equal(created.nextAction, 'define-schema');
-  assert.equal(created.registry.api.skill, 'pmcoder-api-data');
+  assert.equal(created.registry.api.skill, 'truss-api-data');
   assert.equal(cli(['change', 'list']).active[0].nextAction, 'define-schema');
   const show = () => cli(['change', 'show', 'perf']);
   const check = ['check', '--change', 'perf', '--run'];
   const publish = ['change', 'publish', 'perf'];
   for (const args of [check, publish]) assert.equal(cli(args, 1).errors[0].code, 'SCHEMA_REQUIRED');
-  const dir = '.pmcoder/changes/perf/';
+  const dir = 'truss/changes/perf/';
   const apply = ['change', 'schema', 'perf', '--file', dir + 'evidence/draft.yaml'];
   const draft = 'artifacts:\n  report: {output: benchmark.md, reason: 量化耗时, consumer: 审查者}\n';
   write(dir + 'evidence/draft.yaml', draft);
@@ -204,7 +204,7 @@ test('Auto 验证依赖、实例路径和校验器，拒绝的修订保留原快
 
 test('Auto 对语义要求逐条留据，工作树变化后重判路径规则', t => {
   const { root, cli, write, commit } = fixture(t);
-  const file = '.pmcoder/config.yaml';
+  const file = 'truss/config.yaml';
   write(file, readFileSync(join(root, file), 'utf8') + [
     '', 'schema: auto', 'auto:', '  required: [plan]', '  rules:',
     '    - {when: 修改接口, require: [api]}', '    - {paths: [refund.json], require: [testcase]}',
@@ -234,14 +234,14 @@ test('Auto 对语义要求逐条留据，工作树变化后重判路径规则', 
 
 test('必选传递依赖按创建时规则校验，拒绝移除仍需的前置和篡改依赖', t => {
   const { cli, write, root } = fixture(t);
-  const template = '.pmcoder/schemas/mobile.yaml';
+  const template = 'truss/schemas/mobile.yaml';
   write(template, ['artifacts:', '  spec: {output: spec.md}', '  api: {output: api.md, requires: [spec]}',
     '  plan: {output: plan.md, requires: [api], required: true}'].join('\n'));
   cli(['change', 'create', 'mobile', '--goal', '移动端', '--schema', 'mobile']);
   write(template, 'artifacts: {}');
   const show = ['change', 'show', 'mobile'];
   assert.deepEqual(cli(show).dependencies.batches, [['spec.md'], ['api.md'], ['plan.md']]);
-  const file = '.pmcoder/changes/mobile/artifacts.yaml';
+  const file = 'truss/changes/mobile/artifacts.yaml';
   const before = readFileSync(join(root, file), 'utf8');
   assert.equal(cli(['change', 'scope', 'mobile', '--exclude', 'spec'], 1).errors[0].code, 'ARTIFACT_REQUIRED');
   assert.equal(readFileSync(join(root, file), 'utf8'), before);
@@ -253,12 +253,12 @@ test('必选传递依赖按创建时规则校验，拒绝移除仍需的前置�
 test('必需产物可省略技能或建议外部技能，模板、指令和校验独立生效', t => {
   const { cli, write, root } = fixture(t);
   write('templates/notes.md', '# 分析');
-  write('.pmcoder/schemas/optional.yaml', [
+  write('truss/schemas/optional.yaml', [
     'artifacts:',
     '  notes: {output: notes.md, required: true, template: templates/notes.md, instruction: 写出复现步骤}',
     '  data: {output: data.md, required: true, skill: company-database-design}',
     '  plan: {output: plan.md, required: true, validate: {tool: check-plan}}',
-    '  service: {output: service.md, skill: pmcoder-api-data, template: templates/api-ipc.md}',
+    '  service: {output: service.md, skill: truss-api-data, template: templates/api-ipc.md}',
   ].join('\n'));
   cli(['change', 'create', 'optional', '--goal', '调整数据', '--schema', 'optional', '--include', 'service']);
   const show = () => cli(['change', 'show', 'optional']);
@@ -269,13 +269,13 @@ test('必需产物可省略技能或建议外部技能，模板、指令和校�
   assert.equal(notes.templatePath, join(root, 'templates/notes.md'));
   assert.equal(items.find(item => item.id === 'data').skill, 'company-database-design');
   assert.ok(existsSync(items.find(item => item.id === 'service').templatePath));
-  for (const file of ['notes', 'data', 'service']) write('.pmcoder/changes/optional/' + file + '.md', '# 内容');
+  for (const file of ['notes', 'data', 'service']) write('truss/changes/optional/' + file + '.md', '# 内容');
   write('refund.json', '{"cents":100}');
   const check = ['check', '--change', 'optional', '--run'];
   assert.equal(cli(check, 1).errors[0].code, 'ARTIFACT');
-  write('.pmcoder/changes/optional/plan.md', '# 计划');
+  write('truss/changes/optional/plan.md', '# 计划');
   assert.equal(cli(check, 1).errors[0].tool, 'check-plan');
-  write('.pmcoder/changes/optional/plan.md', '- [x] 1. 已核实');
+  write('truss/changes/optional/plan.md', '- [x] 1. 已核实');
   assert.equal(show().dependencies.items.find(item => item.id === 'plan').validation.ok, true);
   cli(check);
   cli(['change', 'publish', 'optional']);
@@ -283,12 +283,12 @@ test('必需产物可省略技能或建议外部技能，模板、指令和校�
 
 test('未入选的校验不阻塞，提案校验失败时阻止验收和发布', t => {
   const { cli, write } = fixture(t);
-  write('.pmcoder/schemas/proposal.yaml', 'artifacts:\n  prd: {output: requirements.md, validate: {tool: check-proposal}}');
+  write('truss/schemas/proposal.yaml', 'artifacts:\n  prd: {output: requirements.md, validate: {tool: check-proposal}}');
   cli(['change', 'create', 'draft', '--goal', '需求', '--schema', 'proposal']);
   write('refund.json', '{"cents":100}');
   cli(['check', '--change', 'draft', '--run']);
   cli(['change', 'scope', 'draft', '--include', 'prd']);
-  write('.pmcoder/changes/draft/requirements.md', '# 草稿\n<!-- 待补充 -->');
+  write('truss/changes/draft/requirements.md', '# 草稿\n<!-- 待补充 -->');
   const status = cli(['change', 'show', 'draft']);
   assert.equal(status.nextAction, 'repair-artifacts');
   assert.equal(status.dependencies.items[0].validation.ok, false);
@@ -304,28 +304,28 @@ test('条件模板校验所有备选路径、绑定和依赖，失败不占用�
   for (const definition of ['output: api.md, skill: " "', 'output: api.md, requires: [missing]',
     'output: api.md, validate: {tool: check-plan}', 'output: api.md, validate: {tool: unknown}', 'output: api.md, template: ../outside',
     'output: ../api.md', 'output: plan.md', 'output: api.md, after: [api]', 'output: api.md, required: yes']) {
-    write('.pmcoder/schemas/check.yaml', 'artifacts:\n  plan: {output: plan.md}\n  api: {' + definition + '}\n');
+    write('truss/schemas/check.yaml', 'artifacts:\n  plan: {output: plan.md}\n  api: {' + definition + '}\n');
     cli(['change', 'create', 'invalid', '--schema', 'check', '--goal', '验证'], 1);
-    assert.equal(existsSync(join(root, '.pmcoder/changes/invalid')), false);
+    assert.equal(existsSync(join(root, 'truss/changes/invalid')), false);
   }
 });
 
 test('无效 Schema 在创建前拒绝，同一变更名可以修正后重试', t => {
   const { root, cli, write } = fixture(t);
   const create = ['change', 'create', 'retry', '--goal', '重试', '--schema'];
-  write('.pmcoder/schemas/bad.yaml', 'a: [b]\nb: [a]');
-  write('.pmcoder/schemas/out.yaml', 'plan.md: [../outside]');
+  write('truss/schemas/bad.yaml', 'a: [b]\nb: [a]');
+  write('truss/schemas/out.yaml', 'plan.md: [../outside]');
   for (const [schema, code] of [['absent', 'SCHEMA'], ['../bad', 'SCHEMA'], ['bad', 'ARTIFACT_CYCLE'], ['out', 'PATH']]) {
     assert.equal(cli([...create, schema], 1).errors[0].code, code);
-    assert.equal(existsSync(join(root, '.pmcoder/changes/retry')), false);
+    assert.equal(existsSync(join(root, 'truss/changes/retry')), false);
   }
-  write('.pmcoder/schemas/bad.yaml', 'a: []');
+  write('truss/schemas/bad.yaml', 'a: []');
   assert.equal(cli([...create, 'bad']).schema, 'bad');
 });
 
 test('视频混剪示例可从当前规范追溯到引入重命名的归档变更', () => {
   const root = join(import.meta.dirname, '../examples/video-mixer');
-  const bin = join(import.meta.dirname, '../bin/pmcoder.mjs');
+  const bin = join(import.meta.dirname, '../bin/truss.mjs');
   const cli = (...args) => JSON.parse(execFileSync(process.execPath, [bin, ...args], { cwd: root, encoding: 'utf8' }));
   const { archived } = cli('change', 'list');
   assert.deepEqual(archived.map(item => item.name), ['local-video-mixer-mvp', 'project-rename-copy']);
@@ -358,15 +358,15 @@ test('整份规则发布后生效并归档，重跑幂等', t => {
   cli(['change', 'create', 'refund', '--goal', '确认退款规则']);
   const staged = cli(['change', 'stage', 'refund', '--rule', 'refund.md']);
   assert.equal(staged.current, 'absent');
-  write('.pmcoder/changes/refund/rules/refund.md', '# 退款规则\n\n可退额为实付减去已退。\n');
+  write('truss/changes/refund/rules/refund.md', '# 退款规则\n\n可退额为实付减去已退。\n');
   cli(['check', '--change', 'refund', '--run']);
   const published = cli(['change', 'publish', 'refund']);
-  assert.equal(readFileSync(join(root, '.pmcoder/specs/refund.md'), 'utf8'), '# 退款规则\n\n可退额为实付减去已退。\n');
+  assert.equal(readFileSync(join(root, 'truss/specs/refund.md'), 'utf8'), '# 退款规则\n\n可退额为实付减去已退。\n');
   assert.equal(published.archivedAs.endsWith('-refund'), true);
-  assert.ok(existsSync(join(root, '.pmcoder/changes/archive', published.archivedAs, 'change.md')));
+  assert.ok(existsSync(join(root, 'truss/changes/archive', published.archivedAs, 'change.md')));
   assert.equal(cli(['context', '--source', 'spec']).total, 1);
   const again = cli(['change', 'publish', 'refund']);
-  assert.deepEqual(again.rules, ['.pmcoder/specs/refund.md']);
+  assert.deepEqual(again.rules, ['truss/specs/refund.md']);
   assert.deepEqual(cli(['change', 'list']).active, []);
 });
 
@@ -374,11 +374,11 @@ test('计划未完成时拒绝发布', t => {
   const { cli, write } = fixture(t);
   cli(['change', 'create', 'plan', '--goal', '按计划实施']);
   write('refund.json', '{"cents": 100, "note": "plan"}');
-  write('.pmcoder/changes/plan/plan.md', '- [ ] 1. 实现退款\n');
+  write('truss/changes/plan/plan.md', '- [ ] 1. 实现退款\n');
   cli(['check', '--change', 'plan', '--run']);
   const blocked = cli(['change', 'publish', 'plan'], 1);
   assert.equal(blocked.errors[0].code, 'INCOMPLETE');
-  write('.pmcoder/changes/plan/plan.md', '- [x] 1. 实现退款\n');
+  write('truss/changes/plan/plan.md', '- [x] 1. 实现退款\n');
   cli(['check', '--change', 'plan', '--run']);
   cli(['change', 'publish', 'plan']);
 });
@@ -387,7 +387,7 @@ test('接续先补前置产物，修订追踪文件引用、组内和跨组下�
   const { cli, write } = fixture(t);
   cli(['change', 'create', 'flow', '--goal', '退款']);
   const show = (...args) => cli(['change', 'show', 'flow', ...args]);
-  const dir = '.pmcoder/changes/flow/';
+  const dir = 'truss/changes/flow/';
   assert.equal(show().state, 'planning');
   write(dir + 'artifacts.yaml', 'plan.md: [api.md, design.md]\napi.md: [proposal.md]\ndesign.md: [proposal.md]');
   assert.deepEqual(show().dependencies.batches, [['proposal.md'], ['api.md', 'design.md'], ['plan.md']]);
@@ -422,24 +422,24 @@ test('后续单元链接失效时预检阻止目录移动、规则写入和前�
   const { root, cli, write } = fixture(t);
   cli(['change', 'create', 'batch', '--goal', '多个单元']);
   cli(['change', 'stage', 'batch', '--rule', 'rule.md']);
-  write('.pmcoder/changes/batch/rules/rule.md', '# 业务规则');
-  write('.pmcoder/specs/index.md', ['| 单元 ID | 类型 | 主规范 |','|---|---|---|',
+  write('truss/changes/batch/rules/rule.md', '# 业务规则');
+  write('truss/specs/index.md', ['| 单元 ID | 类型 | 主规范 |','|---|---|---|',
     '| a | module | [a](a.md) |', '| b | module | [b](b.md) |'].join('\n'));
   for (const id of ['a', 'b']) {
-    write('.pmcoder/changes/batch/units/' + id + '/spec.md', '# 单元 (' + id + ')\n' + (id === 'b' ? '[引用](missing.md)' : ''));
+    write('truss/changes/batch/units/' + id + '/spec.md', '# 单元 (' + id + ')\n' + (id === 'b' ? '[引用](missing.md)' : ''));
     cli(['change', 'stage', 'batch', '--unit', id, '--to', id + '.md']);
   }
   cli(['check', '--change', 'batch', '--run']);
   const error = cli(['change', 'publish', 'batch'], 1);
   assert.ok(error.errors.some(item => item.code === 'BROKEN_LINK'));
-  assert.ok(existsSync(join(root, '.pmcoder/changes/batch/change.md')));
-  for (const file of ['a.md', 'b.md', 'rule.md']) assert.equal(existsSync(join(root, '.pmcoder/specs', file)), false);
+  assert.ok(existsSync(join(root, 'truss/changes/batch/change.md')));
+  for (const file of ['a.md', 'b.md', 'rule.md']) assert.equal(existsSync(join(root, 'truss/specs', file)), false);
 });
 
 test('新单元发布写入主规范并回读索引，重跑返回 skipped', t => {
   const { root, cli, write } = fixture(t);
   cli(['change', 'create', 'unit', '--goal', '新增退款单元']);
-  write('.pmcoder/specs/index.md', [
+  write('truss/specs/index.md', [
     '# 单元索引',
     '',
     '| 单元 ID | 类型 | 主规范 | 状态 | 原型 |',
@@ -447,13 +447,13 @@ test('新单元发布写入主规范并回读索引，重跑返回 skipped', t =
     '| refund-module-amount | module | [金额](refund/amount.md) | active | — |',
     '',
   ].join('\n'));
-  write('.pmcoder/changes/unit/units/refund-module-amount/spec.md', '# 退款金额 (refund-module-amount)\n\n## 1. 规则\n\n| ID | 值 |\n|---|---|\n| A | 原 |');
-  write('.pmcoder/changes/unit/design.md', '# 设计\n\n目标 [金额规范](../../../.pmcoder/specs/refund/amount.md)。\n');
+  write('truss/changes/unit/units/refund-module-amount/spec.md', '# 退款金额 (refund-module-amount)\n\n## 1. 规则\n\n| ID | 值 |\n|---|---|\n| A | 原 |');
+  write('truss/changes/unit/design.md', '# 设计\n\n目标 [金额规范](../../../truss/specs/refund/amount.md)。\n');
   cli(['change', 'stage', 'unit', '--unit', 'refund-module-amount', '--to', 'refund/amount.md']);
   cli(['check', '--change', 'unit', '--run']);
   const published = cli(['change', 'publish', 'unit']);
-  assert.equal(published.units[0].dest, '.pmcoder/specs/refund/amount.md');
-  assert.equal(readFileSync(join(root, '.pmcoder/specs/refund/amount.md'), 'utf8').includes('退款金额'), true);
+  assert.equal(published.units[0].dest, 'truss/specs/refund/amount.md');
+  assert.equal(readFileSync(join(root, 'truss/specs/refund/amount.md'), 'utf8').includes('退款金额'), true);
   assert.equal(cli(['check', '--change', 'unit']).ok, true);
   const again = cli(['change', 'publish', 'unit']);
   assert.equal(again.units[0].skipped, true);
@@ -462,8 +462,8 @@ test('新单元发布写入主规范并回读索引，重跑返回 skipped', t =
 
 test('增量单元合并进已有主规范', t => {
   const { root, cli, write, commit } = fixture(t);
-  write('.pmcoder/specs/refund/amount.md', '# 退款金额 (refund-module-amount)\n\n## 1. 规则\n\n| ID | 值 |\n|---|---|\n| A | 原 |\n| B | 保留 |\n');
-  write('.pmcoder/specs/index.md', [
+  write('truss/specs/refund/amount.md', '# 退款金额 (refund-module-amount)\n\n## 1. 规则\n\n| ID | 值 |\n|---|---|\n| A | 原 |\n| B | 保留 |\n');
+  write('truss/specs/index.md', [
     '# 单元索引',
     '',
     '| 单元 ID | 类型 | 主规范 | 状态 | 原型 |',
@@ -474,10 +474,10 @@ test('增量单元合并进已有主规范', t => {
   commit();
   cli(['change', 'create', 'delta', '--goal', '调整退款金额']);
   write('refund.json', '{"cents": 100, "note": "delta"}');
-  write('.pmcoder/changes/delta/units/refund-module-amount/spec.md', '# 退款金额 (refund-module-amount)（增量）\n\n## 1. 规则\n\n| 变更 | ID | 值 |\n|---|---|---|\n| 修改 | A | 当前 |\n');
+  write('truss/changes/delta/units/refund-module-amount/spec.md', '# 退款金额 (refund-module-amount)（增量）\n\n## 1. 规则\n\n| 变更 | ID | 值 |\n|---|---|---|\n| 修改 | A | 当前 |\n');
   cli(['check', '--change', 'delta', '--run']);
   cli(['change', 'publish', 'delta']);
-  const merged = readFileSync(join(root, '.pmcoder/specs/refund/amount.md'), 'utf8');
+  const merged = readFileSync(join(root, 'truss/specs/refund/amount.md'), 'utf8');
   assert.match(merged, /当前/);
   assert.match(merged, /保留/);
 });
@@ -488,33 +488,33 @@ test('同一规则目标被其他变更先发布时按 CONFLICT 处理', t => {
     cli(['change', 'create', name, '--goal', '发布退款规则']);
     cli(['change', 'stage', name, '--rule', 'refund.md']);
   }
-  write('.pmcoder/changes/first/rules/refund.md', '# 退款规则\n\n第一版。\n');
-  write('.pmcoder/changes/second/rules/refund.md', '# 退款规则\n\n第二版。\n');
+  write('truss/changes/first/rules/refund.md', '# 退款规则\n\n第一版。\n');
+  write('truss/changes/second/rules/refund.md', '# 退款规则\n\n第二版。\n');
   cli(['check', '--change', 'first', '--run']);
   cli(['check', '--change', 'second', '--run']);
   cli(['change', 'publish', 'first']);
   const conflict = cli(['check', '--change', 'second'], 1);
   assert.equal(conflict.errors[0].code, 'CONFLICT');
   const current = cli(['change', 'stage', 'second', '--rule', 'refund.md']).current;
-  write('.pmcoder/changes/second/rules/refund.md', '# 退款规则\n\n第一版。\n\n第二版。\n');
+  write('truss/changes/second/rules/refund.md', '# 退款规则\n\n第一版。\n\n第二版。\n');
   cli(['change', 'stage', 'second', '--rule', 'refund.md', '--refresh', current]);
   cli(['check', '--change', 'second', '--run']);
   cli(['change', 'publish', 'second']);
-  assert.match(readFileSync(join(root, '.pmcoder/specs/refund.md'), 'utf8'), /第一版[\s\S]*第二版/);
+  assert.match(readFileSync(join(root, 'truss/specs/refund.md'), 'utf8'), /第一版[\s\S]*第二版/);
 });
 
 test('归档重写变更内链接后证据仍然有效', t => {
   const { root, cli, write } = fixture(t);
   write('src/refund.js', 'export const refund = 1;\n');
   cli(['change', 'create', 'links', '--goal', '归档后复用证据']);
-  write('.pmcoder/changes/links/design.md', '# 设计\n\n依据 [退款实现](../../../src/refund.js)。\n');
-  write('.pmcoder/changes/links/notes.md', '# 备注\n\n```text\n[代码示例](../../../src/refund.js)\n```\n\n[失效链接](../../../src/missing.js)\n');
+  write('truss/changes/links/design.md', '# 设计\n\n依据 [退款实现](../../../src/refund.js)。\n');
+  write('truss/changes/links/notes.md', '# 备注\n\n```text\n[代码示例](../../../src/refund.js)\n```\n\n[失效链接](../../../src/missing.js)\n');
   cli(['change', 'stage', 'links', '--rule', 'refund.md']);
-  write('.pmcoder/changes/links/rules/refund.md', '# 退款规则\n\n可退额不超过实付。\n');
+  write('truss/changes/links/rules/refund.md', '# 退款规则\n\n可退额不超过实付。\n');
   write('refund.json', '{"cents": 100, "note": "links"}');
   cli(['check', '--change', 'links', '--run']);
   const published = cli(['change', 'publish', 'links']);
-  const archived = join(root, '.pmcoder/changes/archive', published.archivedAs, 'design.md');
+  const archived = join(root, 'truss/changes/archive', published.archivedAs, 'design.md');
   assert.match(readFileSync(archived, 'utf8'), /\.\.\/\.\.\/\.\.\/\.\.\/src\/refund\.js/);
   assert.equal(published.rewrittenLinks, 1);
   const after = cli(['check', '--change', 'links']);

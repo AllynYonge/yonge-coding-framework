@@ -1,0 +1,8 @@
+schema: auto
+checks:
+  specs:
+    command: [node, truss/checks/specs.mjs]
+rules:
+  specs:
+    paths: [truss/**, README.md, AGENTS.md]
+    checks: [specs]

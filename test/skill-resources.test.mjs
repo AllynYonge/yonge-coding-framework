@@ -12,17 +12,17 @@ const scope = 'references/artifact-scope.md'
 const script = 'scripts/sync-skills.mjs'
 
 function fixture(t) {
-  const root = mkdtempSync(join(realpathSync(tmpdir()), 'pmcoder-resources-'))
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'truss-resources-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
-  for (const file of ['lib', script, 'CLAUDE.md', 'skills/pmcoder', 'skills/pmcoder-architecture',
-    'skills/pmcoder-plan/scripts/check-plan.mjs', 'skills/project-context/SKILL.md']) {
+  for (const file of ['lib', script, 'CLAUDE.md', 'skills/truss', 'skills/truss-architecture',
+    'skills/truss-plan/scripts/check-plan.mjs', 'skills/project-context/SKILL.md']) {
     cpSync(join(repo, file), join(root, file), { recursive: true, verbatimSymlinks: true })
   }
   symlinkSync(join(repo, 'node_modules'), join(root, 'node_modules'), 'dir')
-  const main = join(root, 'skills/pmcoder')
-  const skill = join(root, 'skills/pmcoder-architecture')
+  const main = join(root, 'skills/truss')
+  const skill = join(root, 'skills/truss-architecture')
   const copy = join(skill, scope)
-  const index = join(skill, '.pmcoder-files.json')
+  const index = join(skill, '.truss-files.json')
   rmSync(copy, { force: true })
   rmSync(index, { force: true })
   return { root, main, skill, copy, index, entry: join(skill, 'SKILL.md'), source: join(main, scope) }
@@ -42,7 +42,7 @@ test('架构技能递归解析 Markdown 引用，循环和锚点去重，同路�
     new Map([[scope, source], [detail, join(main, detail)]]))
 })
 
-for (const target of ['references/missing.md', '../pmcoder/' + scope]) {
+for (const target of ['references/missing.md', '../truss/' + scope]) {
   test('架构技能拒绝缺失或越界的资料引用：' + target, async t => {
     const { root, entry } = fixture(t)
     appendFileSync(entry, `\n[资料](${target})\n`)

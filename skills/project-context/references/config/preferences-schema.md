@@ -25,7 +25,7 @@ description: project-context 的 EXTEND.md 字段说明
 ---
 version: 1
 directories:
-  - .pmcoder/knowledge
+  - truss/knowledge
 ---
 ```
 
@@ -37,8 +37,8 @@ directories:
 ---
 version: 1
 directories:
-  - .pmcoder/knowledge
-  - .pmcoder/specs/features
+  - truss/knowledge
+  - truss/specs/features
   - ~/Documents/design-docs
 ---
 ```

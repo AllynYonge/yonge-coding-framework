@@ -3,16 +3,16 @@ artifacts:
   data-model:
     output: data-model.md
     required: true
-    skill: pmcoder-api-data
+    skill: truss-api-data
   testcase:
     output: testcase.md
     required: true
-    skill: pmcoder-testing
+    skill: truss-testing
     requires: [data-model]
     instruction: 覆盖存量数据一致性、重复执行和中断恢复
   plan:
     output: plan.md
     required: true
-    skill: pmcoder-plan
+    skill: truss-plan
     requires: [testcase]
     instruction: 写明迁移顺序、切换条件和恢复步骤

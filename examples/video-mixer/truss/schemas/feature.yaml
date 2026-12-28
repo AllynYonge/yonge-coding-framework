@@ -1,0 +1,32 @@
+when: 新增业务能力，需要明确需求范围、验收场景和分步实施任务
+artifacts:
+  proposal:
+    output: proposal.md
+    required: true
+    skill: truss-prd
+  api:
+    output: api.md
+    when: 变更接口契约
+    skill: truss-api-data
+    requires: [proposal]
+  data-model:
+    output: data-model.md
+    when: 调整持久化模型
+    skill: truss-api-data
+    requires: [proposal]
+  prototype:
+    output: prototype.html
+    when: 需要验证交互
+    skill: truss-design
+    requires: [proposal]
+  testcase:
+    output: testcase.md
+    required: true
+    skill: truss-testing
+    requires: [proposal]
+    after: [api, data-model, prototype]
+  plan:
+    output: plan.md
+    required: true
+    skill: truss-plan
+    requires: [testcase]
