@@ -25,7 +25,8 @@
 bin/pmcoder.mjs            CLI 入口，参数解析和错误输出
 lib/                       确定性逻辑
   project.mjs              路径校验、指纹、Git 读取、锁
-  skills.mjs               技能发现、元数据校验、资料清单
+  skills.mjs               技能发现、元数据校验、资料引用解析
+  spec-index.mjs           规范索引解析
   hosts.mjs                四个宿主的入口生成、安装、更新、诊断
   context.mjs              项目原文检索
   gate.mjs                 影响分析、检查执行、证据版本
@@ -34,10 +35,10 @@ lib/                       确定性逻辑
   presets/                 五种场景预设，按顶层 when 参与匹配
   default-schema.yaml      通用命名模板，初始化到 schemas/default.yaml
   lifecycle.mjs            产物依赖、任务影响、进度和下一步
+scripts/sync-skills.mjs    仓库受管副本同步、校验与技能测试
 skills/
-  pmcoder/                 主技能，路由与自我维护
+  pmcoder/                 主技能，路由、自我维护与通用资料
   pmcoder-<id>/            专业技能，一个动作一个目录
-  _shared/                 跨技能共享的资料和脚本
   project-context/         框架仓库自用的知识检索技能
 docs/                      使用与设计说明
 examples/video-mixer/      一份完整的项目资产样例
@@ -58,9 +59,9 @@ examples/video-mixer/      一份完整的项目资产样例
 
 受管内容有两种标记。指引文件用起止注释标出受管段落，技能入口用尾部摘要标记整份文件。写入前先算目标内容，与现有内容比较，一致则跳过，被用户改过的文件报 `conflict` 并整批放弃写入。这样更新不会覆盖人的定制，也不会留下半更新状态。随包资料用 `.pmcoder-files.json` 记录每个文件的摘要，更新时据此区分自己写入的旧版本和人的改动。
 
-项目指引只注入主技能正文里第一个二级标题之前的部分。路由、变更跟踪、自我维护的详细方法留在技能正文，宿主按需读取。日常小修的常驻开销因此只有几段话。
+`init` 只写入宿主指引、项目配置和模板。项目指引只注入主技能正文里第一个二级标题之前的部分。路由、变更跟踪、自我维护的详细方法留在技能正文，宿主按需读取。日常小修的常驻开销因此只有几段话。
 
-选装范围记录在各宿主主技能入口的 `metadata.actions` 里。`install` 重装时据此修复缺失入口并刷新受管资料，`doctor` 据此诊断。外部维护的技能软链由诊断标记为 `external`，默认刷新时跳过。
+选装范围记录在各宿主主技能入口的 `metadata.actions` 里。在原项目或全局范围重跑 `install`，按记录修复缺失入口并刷新受管资料；`doctor` 只读检查同一范围的入口、资料和运行环境。全局安装与检查均加 `--global`。外部维护的技能软链由诊断标记为 `external`，默认刷新时跳过。
 
 ## 技能
 
@@ -68,7 +69,9 @@ examples/video-mixer/      一份完整的项目资产样例
 
 每个专业技能是一个独立目录，一份 `SKILL.md` 给出判断方法，随包资料按 `references`、`templates`、`patterns`、`agents`、`assets` 存放。安装时每个技能单独成目录，宿主可以只装其中几个。
 
-`lib/skills.mjs` 在启动时校验内置专业技能，要求目录名与 `name` 一致、描述和正文非空、`metadata.domain` 是小写连字符格式、`metadata.inputs` 以英文逗号分隔。声明在 `resources.json` 的工具必须存在对应脚本，共享资料的安装路径必须是 `references/` 或 `assets/` 下的文件名。
+`lib/skills.mjs` 在启动时校验内置专业技能，要求目录名与 `name` 一致、描述和正文非空、`metadata.domain` 是小写连字符格式、`metadata.inputs` 以英文逗号分隔。
+
+`pmcoder tool` 从内置主技能和专业技能各自的 `scripts/` 目录发现公开工具。只读取直属的常规 `.mjs` 文件，工具名取自文件名去掉扩展名后的部分，由一个或多个小写英文字母串以单个连字符连接。`*.test.mjs`、符号链接和子目录中的文件均不公开。
 
 查询注册表和创建 Auto 变更时，CLI 汇总内置技能及四种宿主项目目录中的 `metadata.artifacts`。同一技能的相同声明合并展示，其余同名产物作为候选返回。Agent 结合适用条件和宿主实际可用技能选择 `source`。详见[扩展指南](extending.md)。
 
@@ -85,9 +88,13 @@ examples/video-mixer/      一份完整的项目资产样例
 | testing | `testing`、`qa` | 用例设计与浏览器实测的执行环境不同 |
 | review | `review` | 代码审查、精简改动和独立复核共用一套缺陷判断和输出结构 |
 
-### 共享资料
+### 资料归属与分发
 
-两个以上技能需要同一份内容时，源文件放 `skills/_shared/`，技能在 `resources.json` 的 `shared` 里把安装路径映射到源文件。`skills/_shared/artifact-scope.md` 由主技能和架构技能共用，`skills/_shared/adr.md` 由架构技能使用，`skills/_shared/scripts/` 放规范索引和规则引用的解析器。`sync-skills.mjs` 在源码仓库里为共享资料注册相对链接。
+通用资料由主技能 `skills/pmcoder/` 维护，专用资料由所属技能维护。Markdown 链接以当前文件为基准，目标须在本技能的资料目录内。安装时优先使用本技能的文件，缺少时按同一相对路径从主技能复制，再递归解析复制来的 Markdown。两处均缺失或引用越界时拒绝安装。
+
+例如，架构技能引用 `references/artifact-scope.md` 时取得 `skills/pmcoder/references/artifact-scope.md` 的副本。架构决策记录由 `skills/pmcoder-architecture/references/adr.md` 维护。规范索引解析器位于 `lib/spec-index.mjs`，实现规范的规则引用解析器位于 `skills/pmcoder-implspec/scripts/lib/rule-refs.mjs`。
+
+源码仓库中的 `.agents/skills/` 和 `.claude/skills/` 通过目录链接加载 `skills/` 下的技能。运行 `node scripts/sync-skills.mjs` 更新引用方技能目录内通用资料的受管实体副本。同步时同样校验摘要，保护本地定制。`node scripts/sync-skills.mjs --check` 只检查一致性。
 
 ## 项目资产
 
@@ -197,11 +204,11 @@ examples/video-mixer/      一份完整的项目资产样例
 
 框架里的每份内容按四条规则定位。
 
-**唯一来源**。同一条判断只在一处维护。需要它的地方用引用或共享映射取得。跨技能的资料放 `skills/_shared/`，技能在 `resources.json` 里声明安装路径。
+**唯一来源**。同一条判断只在一处维护。通用资料在主技能修订，各技能通过相对链接按需引用。
 
 **可判定性**。能由输入确定的要求写成代码或配置，模型只处理需要理解和权衡的部分。检查器能判定的反例由检查器拦住，同时补一条能区分正确与错误实现的回归用例。
 
-**可达性**。运行时不可达的内容不留。脚本要么声明在 `resources.json` 的 `tools` 里并进入安装包，要么删除。文档里的示例路径写成代码块里的纯文本，避免被链接扫描器当作有效引用。
+**可达性**。运行时不可达的内容不留。公开工具放在技能的 `scripts/` 目录直属层，供工具调用的内部模块放在 `scripts/lib/`。文档里的示例路径写成代码块里的纯文本，避免被链接扫描器当作有效引用。
 
 **按需加载**。常驻上下文只留路由和自我维护的入口，方法、模板和模式留在技能目录里按条件读取。项目指引注入的正文越短，日常小修的开销越低。
 
@@ -209,6 +216,6 @@ examples/video-mixer/      一份完整的项目资产样例
 
 ## 验证
 
-`npm test` 覆盖 CLI 行为和技能元数据。`sync-skills.mjs --test` 跑全部技能脚本的测试并校验仓库内的链接。`npm pack` 后在隔离目录安装，核实四个宿主的选装、发现、按需读取和更新。`check-specs` 在 `examples/video-mixer` 上核对规范库的索引、链接和锚点。
+`npm test` 覆盖 CLI 行为和技能元数据。`node scripts/sync-skills.mjs --test` 跑全部技能脚本的测试并校验仓库受管副本。`npm pack` 后在隔离目录安装，核实四个宿主的选装、发现、按需读取和更新。`check-specs` 在 `examples/video-mixer` 上核对规范库的索引、链接和锚点。
 
 交付质量的评估用同一模型、推理等级、初始项目和验收用例，对照原生 Agent 与本框架，记录实际加载的方法、首轮通过率、遗漏和回归、人工干预次数、耗时和 token。

@@ -1,0 +1,8 @@
+schema: auto
+checks:
+  specs:
+    command: [node, .pmcoder/checks/specs.mjs]
+rules:
+  specs:
+    paths: [.pmcoder/**, README.md, AGENTS.md]
+    checks: [specs]

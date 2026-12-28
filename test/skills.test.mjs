@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
+import { globSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
@@ -7,10 +7,22 @@ import frontMatter from 'front-matter'
 import MarkdownIt from 'markdown-it'
 import { pathToFileURL } from 'node:url'
 
-const root = resolve(process.env.PMCODER_TEST_PACKAGE ?? join(import.meta.dirname, '..'))
-const { catalog, describe } = await import(pathToFileURL(join(root, 'lib/skills.mjs')))
+const repo = resolve(import.meta.dirname, '..')
+const root = resolve(process.env.PMCODER_TEST_PACKAGE ?? repo)
+const { catalog, describe, runTool } = await import(pathToFileURL(join(root, 'lib/skills.mjs')))
 const { init, install, doctor } = await import(pathToFileURL(join(root, 'lib/hosts.mjs')))
 const markdown = new MarkdownIt()
+
+test('索引、规则引用和参考资料由各自目录直接分发', () => {
+  const index = 'skills/pmcoder-architecture/.pmcoder-files.json'
+  assert.deepEqual(JSON.parse(readFileSync(join(root, index), 'utf8')), JSON.parse(readFileSync(join(repo, index), 'utf8')))
+  for (const file of ['lib/spec-index.mjs', 'skills/pmcoder-implspec/scripts/lib/rule-refs.mjs',
+    'skills/pmcoder-architecture/references/adr.md', 'skills/pmcoder/references/artifact-scope.md']) {
+    const path = join(root, file)
+    assert.ok(lstatSync(path).isFile(), file)
+    assert.ok(readFileSync(path).equals(readFileSync(join(repo, file))), file)
+  }
+})
 
 if (process.env.PMCODER_TEST_PACKAGE) {
   test('独立安装完整分发主技能和专业技能资料', async () => {
@@ -20,9 +32,8 @@ if (process.env.PMCODER_TEST_PACKAGE) {
     for (const { id } of catalog) assert.deepEqual(describe(id), source.describe(id), id)
   })
 
-  test('独立安装保留技能工具及其查看器、规则和共享模块', () => {
-    const repo = resolve(import.meta.dirname, '..')
-    for (const name of ['_shared', ...catalog.map(item => 'pmcoder-' + item.id)]) {
+  test('独立安装保留主技能和专业技能的工具、查看器、规则和内部模块', () => {
+    for (const name of ['pmcoder', ...catalog.map(item => 'pmcoder-' + item.id)]) {
       const dir = join('skills', name, 'scripts')
       const files = globSync(['*.mjs', '*-rules.json', 'lib/*.mjs', 'viewer/**/*'], {
         cwd: join(repo, dir), exclude: ['*.test.mjs'], withFileTypes: true,
@@ -50,6 +61,24 @@ test('按技能描述区分单点设计、完整交付与两类审查', () => {
   }
 })
 
+test('内置技能的公开工具与 scripts 直属入口逐一对应', () => {
+  for (const id of ['main', ...catalog.map(item => item.id)]) {
+    const { file, tools } = describe(id)
+    const scripts = globSync('scripts/*.mjs', {
+      cwd: join(root, 'skills', dirname(file)), exclude: ['scripts/*.test.mjs'],
+    })
+    assert.deepEqual(tools.toSorted(), scripts.map(path => basename(path, '.mjs')).sort(), id)
+  }
+  assert.ok(describe('main').tools.includes('check-specs'))
+  assert.ok(describe('plan').tools.includes('check-plan'))
+})
+
+test('技能工具拒绝执行测试、内部模块和维护脚本', () => {
+  for (const [id, name] of [['main', 'check-specs.test'], ['design', 'lib/pencil-overview'], ['main', 'sync-skills']]) {
+    assert.throws(() => runTool(id, name, []), { code: 'TOOL' }, id + ' ' + name)
+  }
+})
+
 test('工程模式索引与文件逐一对应，跨分类保持 ID 唯一', () => {
   const { method, assets } = describe('engineering')
   const tokens = markdown.parse(method, {})
@@ -68,6 +97,11 @@ test('工程模式索引与文件逐一对应，跨分类保持 ID 唯一', () =
   assert.deepEqual([...paths.values()].sort(), assets.filter(path => path.startsWith('patterns/')).sort())
 })
 
+function assertAssetCopy(path, owner, resource) {
+  assert.ok(lstatSync(path).isFile(), path)
+  assert.ok(readFileSync(path).equals(readFileSync(join(repo, 'skills', owner, resource))), path)
+}
+
 const hosts = { codex: '.agents', claude: '.claude', pi: '.pi', opencode: '.opencode' }
 for (const [host, folder] of Object.entries(hosts)) {
   test(host + ' 单项选装时交付主技能资料，项目指引可单独使用', t => {
@@ -78,12 +112,24 @@ for (const [host, folder] of Object.entries(hosts)) {
     const main = join(dir, folder, 'skills/pmcoder')
     for (const file of ['SKILL.md', ...describe('main').assets]) {
       const path = join(main, file)
+      if (file !== 'SKILL.md') assertAssetCopy(path, 'pmcoder', file)
       for (const token of markdown.parse(readFileSync(path, 'utf8'), {})) {
         for (const link of token.children ?? []) {
           if (link.type === 'link_open') assert.ok(existsSync(join(dirname(path), link.attrGet('href'))), file)
         }
       }
     }
+  })
+
+  test(host + ' 按链接复制主技能资料，专业技能同路径资料优先', t => {
+    const dir = workspace(t)
+    install(dir, { host, skills: 'id:architecture,id:prd' })
+    const base = join(dir, folder, 'skills')
+    const architecture = join(base, 'pmcoder-architecture')
+    assertAssetCopy(join(architecture, 'references/artifact-scope.md'), 'pmcoder', 'references/artifact-scope.md')
+    assertAssetCopy(join(architecture, 'references/adr.md'), 'pmcoder-architecture', 'references/adr.md')
+    assert.equal(existsSync(join(architecture, 'references/publication.md')), false)
+    assertAssetCopy(join(base, 'pmcoder-prd/references/evolution.md'), 'pmcoder-prd', 'references/evolution.md')
   })
 
   for (const { id, file } of catalog) {
@@ -101,7 +147,10 @@ for (const [host, folder] of Object.entries(hosts)) {
       assert.match(body, /^\s*# /)
       for (const resource of ['SKILL.md', ...method.assets]) {
         const source = join(base, name, resource)
-        assert.ok(existsSync(source), resource)
+        if (resource !== 'SKILL.md') {
+          const own = lstatSync(join(repo, 'skills', name, resource), { throwIfNoEntry: false })
+          assertAssetCopy(source, own?.isFile() ? name : 'pmcoder', resource)
+        }
         if (!resource.endsWith('.md')) continue
         const tokens = markdown.parse(readFileSync(source, 'utf8'), {})
         for (const link of tokens.flatMap(token => token.children ?? [])) {

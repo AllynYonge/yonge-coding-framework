@@ -66,11 +66,11 @@ pmcoder init --host claude
 
 选装会同时交付主技能 `pmcoder`。`--skills architecture` 选择整个架构领域，`--skills id:architecture` 只选择架构设计动作。新增选装会保留此前已装的技能。升级 CLI 后，在原安装范围重跑 `install` 和 `doctor`。项目级安装使用目标项目目录，用户级安装继续带 `--global`。
 
-`init` 在指引文件里写入 `<!-- pmcoder:start -->` 与 `<!-- pmcoder:end -->` 之间的受管段落，内容取自主技能正文里第一个二级标题之前的部分。`install` 首次默认安装主技能和全部专业技能，重跑时按各宿主已有范围刷新技能和受管指引。`--skills contracts,testing` 按领域或动作选装，`id:architecture` 精确选择与领域同名的动作。`--global` 在用户主目录安装或刷新技能，多个项目共用。`doctor` 只读，返回入口状态、已安装动作和运行环境。
+`init` 只写入宿主指引、项目配置和模板。指引文件中 `<!-- pmcoder:start -->` 与 `<!-- pmcoder:end -->` 之间的受管段落取自主技能正文里第一个二级标题之前的部分。`install` 首次默认安装主技能和全部专业技能，重跑时按各宿主已有范围刷新技能和资料，项目级安装还会刷新已有受管指引。`doctor` 只读检查技能入口、受管资料和运行环境。
 
-宿主可以直接读安装后的技能正文，Agent 按需打开正文里链接的相对路径。技能目录下的 `.pmcoder-files.json` 记录受管资料的内容摘要，`install` 据此刷新，摘要不一致的定制文件报告 `conflict` 且整批不写入。
+宿主按技能 Markdown 中的相对链接在本技能目录内读取资料。安装时优先使用技能自有文件；缺少时从主技能 `skills/pmcoder/` 按同一相对路径复制，并递归解析 Markdown 引用。两处均缺失或路径越界时拒绝安装。技能目录下的 `.pmcoder-files.json` 记录受管资料的内容摘要。刷新时发现定制冲突会报告 `conflict`，整批不写入。
 
-在 PMCoder 源码仓库内，`.agents/skills/` 和 `.claude/skills/` 是指向 `skills/` 的软链接，编辑正文即时生效。此时用 `node bin/pmcoder.mjs` 调用工作树 CLI，用 `node skills/pmcoder/scripts/sync-skills.mjs` 注册新增技能和共享资料。
+在 PMCoder 源码仓库内用 `node bin/pmcoder.mjs` 调用工作树 CLI。修改 `skills/` 后，运行 `node scripts/sync-skills.mjs` 维护 `.agents/skills/` 和 `.claude/skills/` 到 `skills/` 的目录链接，并更新专业技能目录中的受管资料副本，运行 `node scripts/sync-skills.mjs --check` 只读校验。同步时同样核对摘要，保护本地定制。
 
 ## 向 Agent 提出任务
 
@@ -211,8 +211,8 @@ pmcoder context --change search 搜索词
 |---|---|
 | `pmcoder init` | 写入宿主受管指引，准备项目配置、五种场景预设和通用模板 |
 | `pmcoder install` | 安装或刷新选定技能、配套资料和已有受管指引 |
-| `pmcoder doctor` | 报告入口状态、已装动作和运行环境 |
-| `pmcoder tool <id> <name> [args...]` | 在当前目录运行某个技能声明的专项工具 |
+| `pmcoder doctor` | 只读检查技能入口、受管资料、已装动作和运行环境 |
+| `pmcoder tool <id> <name> [args...]` | 在当前目录运行内置主技能或专业技能的公开工具 |
 | `pmcoder context [query]` | 按关键词和路径检索项目原文 |
 | `pmcoder change list\|create\|schema\|show\|scope\|stage\|publish [name]` | 变更登记、产物定义、查看、范围调整、准备和发布 |
 | `pmcoder impact` | 按实际改动计算受影响规则、必检项和待澄清项 |
@@ -262,7 +262,7 @@ pmcoder tool <动作ID> <工具名> [工具参数...]
 | testing | `qa` | 浏览器 QA、交互体验验收、基线对比与缺陷复测 |
 | review | `review` | 代码审查、指定差异内的精简改动、独立复核 |
 
-部分动作带确定性工具，参数原样传给工具，路径相对当前工作目录。
+CLI 从内置主技能和专业技能各自的 `scripts/` 目录直接发现公开工具。只有直属的常规 `.mjs` 文件可作为入口，工具名由小写英文字母组成，单词间用单个连字符分隔。`*.test.mjs`、符号链接和子目录中的文件均不公开。参数原样传给工具，路径相对当前工作目录。
 
 | 动作 | 工具 |
 |---|---|
@@ -578,10 +578,10 @@ Agent 在交付后判断一条经验该维护在哪里。
 |---|---|---|
 | `COMMAND` / `ACTION` / `ARGUMENT` | 命令、子命令或必填参数无效 | 按 `fix` 修正 |
 | `SKILL` | 技能目录名、`name`、描述或正文不合规 | 核对目录名与 frontmatter |
-| `RESOURCE` | 声明的工具或共享资料不存在 | 核对 `resources.json` |
+| `RESOURCE` | 技能引用的资料缺失或路径无效 | 从引用所在的 Markdown 核对相对路径，确认目标在本技能目录内，且本技能或主技能有对应文件 |
 | `SCHEMA_REQUIRED` / `SCHEMA_DECISION` | Auto 缺少定义或项目语义规则判断 | 提交定义，逐条核对 `decisions` 的条件原文、结论和依据 |
 | `ARTIFACT_SOURCE` | 产物来源有多个候选或指定来源无效 | 从 `change schema` 的 `registry` 中选择并填写 `source` |
-| `TOOL` | 技能未声明该工具，或工具被信号中断 | 按 `fix` 核对可用工具或运行环境 |
+| `TOOL` | 未找到指定的公开工具，或工具被信号中断 | 按 `fix` 核对技能 ID、可用工具或运行环境 |
 | `LINK` | 受管路径指向工作区外或经过软链 | 使用真实目录 |
 | `SOURCE` / `LIMIT` / `PATH` / `CONTEXT` | 检索参数无效，或文档文件头字段类型不符 | 按 `fix` 修正 |
 | `BASE` | 基线引用无法解析 | 使用指向已有提交的引用 |
@@ -618,8 +618,8 @@ Agent 在交付后判断一条经验该维护在哪里。
 ```sh
 npm install --no-package-lock
 npm test
-node skills/pmcoder/scripts/sync-skills.mjs --check
-node skills/pmcoder/scripts/sync-skills.mjs --test
+node scripts/sync-skills.mjs --check
+node scripts/sync-skills.mjs --test
 ```
 
-`npm test` 跑 `test/*.test.mjs`。`sync-skills.mjs` 注册 `.agents/skills/` 与 `.claude/skills/` 的链接，`--check` 只校验，`--test` 跑全部技能脚本的测试。发布包内容由 `package.json` 的 `files` 决定，`npm pack` 后在隔离目录安装可以核实四宿主的选装和按需读取。技能目录与共享资料的维护规则见 [维护说明](extending.md)。
+`npm test` 跑 `test/*.test.mjs`。`node scripts/sync-skills.mjs --check` 校验本地受管副本，`--test` 跑全部技能脚本的测试。发布包内容由 `package.json` 的 `files` 决定，`npm pack` 后在隔离目录安装可以核实四宿主的选装和按需读取。技能目录与通用资料的维护规则见 [维护说明](extending.md)。

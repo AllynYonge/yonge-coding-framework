@@ -338,12 +338,12 @@ test('视频混剪示例可从当前规范追溯到引入重命名的归档变�
     assert.ok(docs.results.some(hit => hit.path === item.dir + '/data-model.md'));
   }
   const current = cli('context', '重命名工程', '--source', 'spec');
-  const service = current.results.find(hit => hit.path.endsWith('/mixer-service-project/spec.md'));
+  const service = current.results.find(hit => hit.path.endsWith('/mixer-service-project/mixer-service-project.md'));
   const history = cli('context', '重命名工程', '--change', 'project-rename-copy');
   assert.ok(history.results.some(hit => hit.path.endsWith('/mixer-service-project/spec.md') && hit.source === 'change'));
   assert.ok(service.references.includes(archived[1].dir + '/proposal.md'));
   const plan = cli('tool', 'plan', 'check-plan', archived[1].dir);
-  assert.deepEqual(plan.ready, ['1.1', '1.2', '1.3']);
+  assert.equal(plan.done, plan.total);
   assert.ok(plan.coverage.total > 0);
   assert.deepEqual(plan.coverage.unmapped, []);
   assert.deepEqual(plan.sceneCoverage.map(scene => scene.unmapped), [[]]);

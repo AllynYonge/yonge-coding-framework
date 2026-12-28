@@ -1,4 +1,0 @@
-{
-  "shared": { "references/artifact-scope.md": "_shared/artifact-scope.md" },
-  "tools": ["check-specs"]
-}

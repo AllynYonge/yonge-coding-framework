@@ -18,4 +18,8 @@
 
 在对应安装范围执行 `pmcoder doctor --host <宿主>`，全局加 `--global`。对照返回的 skills、files 和 environment 与实际入口，区分技能未选装、受管资料缺失、用户定制冲突及执行环境缺失。
 
-新增技能用 `pmcoder install --host <宿主> --skills id:<动作>`，刷新已有安装用 `pmcoder install --host <宿主>`。源码仓库用 `node skills/pmcoder/scripts/sync-skills.mjs --check` 检查链接。修复后从原宿主重读资料并复验最初失败的操作。
+`pmcoder init` 只写入宿主指引、项目配置和模板。新增技能用 `pmcoder install --host <宿主> --skills id:<动作>`，刷新已有安装用 `pmcoder install --host <宿主>`。全局安装和检查均加 `--global`。遇到摘要冲突时先核实并保留定制内容，再刷新并用 `doctor` 复查。
+
+资料缺失时，从引用所在的 Markdown 核对本技能内的相对路径。安装时优先使用自有文件，缺少时从主技能 `skills/pmcoder/` 按同一相对路径复制，递归检查 Markdown 引用。两处都缺失或引用越界时拒绝安装。
+
+在框架源码仓库修订 `skills/` 后，运行 `node scripts/sync-skills.mjs` 更新本地受管实体副本，运行 `node scripts/sync-skills.mjs --check` 只读校验。修复后从原宿主重读资料并复验最初失败的操作。

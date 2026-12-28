@@ -2,9 +2,15 @@
 
 公共行为写在 `skills/pmcoder/SKILL.md`。每个动作用 `skills/pmcoder-<id>/SKILL.md` 声明同名 name、自然语言 description、metadata.domain 和以英文逗号分隔的 metadata.inputs。正文包含独立判断、触发条件、交付边界、反例和验证要求。目录名和动作名需一致。
 
-同目录 references、templates、patterns、agents 和 assets 随选装分发。正文按适用条件链接相对路径。跨技能资料由所属技能或 skills/_shared 维护，resources.json 的 shared 将安装路径映射到相对 skills 的源文件。tools 列出公开工具名，同目录 `scripts/<工具名>.mjs` 由 `pmcoder tool <id> <工具名> [参数]` 在调用方目录运行。公共模块放在 `skills/_shared/scripts/`，依赖随主包安装。`scripts/*.test.mjs` 由 `sync-skills.mjs --test` 自动发现。
+同目录的 `references/`、`templates/`、`patterns/`、`agents/` 和 `assets/` 随选装分发。专用资料放在所属技能，例如 `skills/pmcoder-architecture/references/adr.md`。通用资料由主技能 `skills/pmcoder/` 维护。
 
-主技能正文首个二级标题之前的通用说明随 init 写入宿主指引。相对资料链接放在后续章节，随 install 分发。
+技能 Markdown 用相对当前文件的链接引用本技能内的资料。例如，在架构技能的 `SKILL.md` 中写 `[资料归属](references/artifact-scope.md)`。安装时优先使用技能自有文件；缺少时按同一相对路径从 `skills/pmcoder/references/artifact-scope.md` 复制到架构技能的安装目录。安装器递归追踪 Markdown 中的引用，目标在两处都缺失或路径越界时拒绝安装。
+
+内置主技能（`main`）和专业技能（`<id>`）的公开工具由 CLI 直接从各自的 `scripts/` 目录发现。将入口写成该目录直属的常规文件 `scripts/<工具名>.mjs`，工具名须匹配 `^[a-z]+(?:-[a-z]+)*$`，例如 `check-plan`。在调用方目录运行 `pmcoder tool <id> <工具名> [参数]`。
+
+`*.test.mjs`、符号链接和子目录中的文件均不公开。技能内部模块放在本技能的 `scripts/lib/`，如 `skills/pmcoder-implspec/scripts/lib/rule-refs.mjs`。跨技能公共模块放在仓库根目录的 `lib/`，如 `lib/spec-index.mjs`。依赖随主包安装。在仓库根目录运行 `node scripts/sync-skills.mjs --test`，自动发现并运行各技能的 `scripts/*.test.mjs`。
+
+`init` 只写入宿主指引、项目配置和模板。指引取自主技能正文首个二级标题之前的通用说明。相对资料链接放在后续章节，随 `install` 分发。在项目或全局安装范围重跑 `install` 刷新，再用 `doctor` 检查；全局操作均加 `--global`。
 
 支持 Auto 的专业技能在 `SKILL.md` 开头的 `metadata.artifacts` 下声明产物。每个类型写明 `output` 和适用条件 `when`，可附 `template`、`instruction` 和 `validate.tool`。例如在 `metadata` 下与 `domain`、`inputs` 同级写入以下内容。
 
@@ -33,5 +39,5 @@ artifacts:
 
 1. 用一条真实请求确定用户期望的交付边界。检查相近动作的描述，确保单项设计、完整交付与独立复核可分别触发。
 2. 在 `SKILL.md` 中核对描述、输入和方法。方法应能单独使用，按需引用项目原文，核实已有规则和待实施方案的归属。
-3. 新增技能或共享资料映射时运行 `node skills/pmcoder/scripts/sync-skills.mjs`，再加 `--check` 校验。`.agents/skills/` 和 `.claude/skills/` 按目录链接到 `skills/`。共享资料按 shared 映射在技能内注册相对链接。仓库维护使用的 project-context 独立注册。
+3. 修改 `skills/` 后运行 `node scripts/sync-skills.mjs`，更新各专业技能内通用资料的受管实体副本，再运行 `node scripts/sync-skills.mjs --check` 只读校验。同步前核对 `.pmcoder-files.json` 中的摘要，遇到定制冲突先核实并保留定制内容。`.agents/skills/` 和 `.claude/skills/` 通过目录链接加载技能，仓库自用的 project-context 独立注册。
 4. 执行 `npm test`。在隔离目录安装 `npm pack` 产物，核实四宿主的选装、发现、按需读取和更新。对行为变更用真实任务核对交付物、遗漏项和实测依据。

@@ -5,7 +5,7 @@ import os from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { doctor, init, install } from '../lib/hosts.mjs'
-import { assets, catalog } from '../lib/skills.mjs'
+import { catalog } from '../lib/skills.mjs'
 
 function workspace(t) {
   const root = mkdtempSync(join(os.tmpdir(), 'pmcoder-hosts-'))
@@ -13,19 +13,14 @@ function workspace(t) {
   return root
 }
 
-test('仓库入口直接读取同一技能目录、脚本与共享资料', () => {
+test('仓库宿主入口直接指向主技能和专业技能源码目录', () => {
   const root = join(import.meta.dirname, '..')
   for (const [host, dir] of [['codex', '.agents'], ['claude', '.claude']]) {
     const result = doctor(root, { host })
     assert.deepEqual(result.files.filter(file => file.status !== 'current'), [])
     const base = join(root, dir, 'skills')
-    assert.equal(realpathSync(join(base, 'pmcoder')), join(root, 'skills/pmcoder'))
-    for (const { id } of catalog) {
-      const entry = join(base, 'pmcoder-' + id)
-      assert.equal(realpathSync(entry), join(root, 'skills/pmcoder-' + id))
-      for (const [name, source] of assets(id)) {
-        assert.equal(realpathSync(join(entry, name)), source)
-      }
+    for (const name of ['pmcoder', ...catalog.map(item => 'pmcoder-' + item.id)]) {
+      assert.equal(realpathSync(join(base, name)), join(root, 'skills', name))
     }
     assert.ok(readFileSync(join(root, dir, '..', host === 'codex' ? 'AGENTS.md' : 'CLAUDE.md'), 'utf8').includes('node bin/pmcoder.mjs'))
   }
@@ -84,6 +79,33 @@ test('四个宿主按域和动作选装，按需加载单个专业方法', t => 
   assert.ok(install(root, options).files.every(file => file.status === 'current'))
   assert.equal(init(root, options).files.filter(file => file.path.endsWith('.md')).length, 2)
   assert.equal(doctor(root, options).ok, true)
+})
+
+test('四宿主诊断并补齐架构技能引用的主技能资料，重装保护人工定制', t => {
+  const root = workspace(t)
+  const options = { host: 'all', skills: 'id:architecture' }
+  init(root, options)
+  install(root, options)
+  const resource = 'references/artifact-scope.md'
+  const original = readFileSync(join(import.meta.dirname, '../skills/pmcoder', resource))
+  const copies = ['.agents', '.claude', '.pi', '.opencode'].map(dir => join(root, dir, 'skills/pmcoder-architecture', resource))
+  for (const path of copies) rmSync(path)
+  const missing = doctor(root, options)
+  assert.equal(missing.ok, false)
+  assert.deepEqual(missing.files.filter(file => file.status !== 'current'), copies.map(path => ({ path, status: 'missing' })))
+  install(root)
+  for (const path of copies) {
+    assert.ok(lstatSync(path).isFile(), path)
+    assert.ok(readFileSync(path).equals(original), path)
+  }
+  assert.equal(doctor(root, options).ok, true)
+
+  for (const path of copies) writeFileSync(path, '项目定制')
+  const customized = doctor(root, options)
+  assert.equal(customized.ok, false)
+  assert.deepEqual(customized.files.filter(file => file.status !== 'current'), copies.map(path => ({ path, status: 'conflict' })))
+  assert.throws(() => install(root), /artifact-scope/)
+  for (const path of copies) assert.equal(readFileSync(path, 'utf8'), '项目定制')
 })
 
 test('默认安装首次分发全部技能，重装只修复各宿主选装的内容', t => {

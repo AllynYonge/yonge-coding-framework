@@ -4,8 +4,8 @@
 
 | 日期 | 来源变更 | 变更说明 |
 |------|----------|----------|
-| 2026-10-25 | [local-video-mixer-mvp](../changes/archive/2026-10-25-local-video-mixer-mvp/ipc.md) | 首次创建：`project`（11 个 Command/Query + 1 个 Event）、`export`（1 个 Command + 3 个 Event）、`dialog`（2 个 Command）、`config`（1 个 Query）共 19 个 channel |
-| 2026-10-25 | [project-rename-copy](../changes/archive/2026-10-25-project-rename-copy/ipc.md) | 新增 `project.rename`、`project.copy` 两个 Command；`ERR_NAME_EMPTY`、`ERR_NAME_DUPLICATE`、`ERR_PROJECT_LOCKED` 的触发范围扩大到重命名；不新增错误码与事件，共 21 个 channel |
+| 2026-12-28 | [local-video-mixer-mvp](../changes/archive/2026-12-28-local-video-mixer-mvp/api.md) | 首次创建：`project`（11 个 Command/Query + 1 个 Event）、`export`（1 个 Command + 3 个 Event）、`dialog`（2 个 Command）、`config`（1 个 Query）共 19 个 channel |
+| 2026-12-28 | [project-rename-copy](../changes/archive/2026-12-28-project-rename-copy/api.md) | 新增 `project.rename`、`project.copy` 两个 Command；`ERR_NAME_EMPTY`、`ERR_NAME_DUPLICATE`、`ERR_PROJECT_LOCKED` 的触发范围扩大到重命名；不新增错误码与事件，共 21 个 channel |
 
 ## 通用约定
 

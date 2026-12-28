@@ -1,0 +1,36 @@
+{
+  "units": {
+    "mixer-service-export": {
+      "input": "456a767a5ac0dcf2c2301cf6d65a0df1a9df09c03b8c3ba7d100adc311ed68f2",
+      "output": "14512d8b26493f10c08338c5f6ec96c15715a9e63818bf0f797e9d57e21826a6",
+      "out": "../../../specs/features/video-mixer/units/mixer-service-export/mixer-service-export.md",
+      "protoOut": "",
+      "base": "",
+      "staleDeltas": []
+    },
+    "mixer-service-project": {
+      "input": "73ddce1ec5ba13dc7d00904537c815ed4fa61b85a44253077046e593773b3804",
+      "output": "b182d2e06018ad4639317f9b1a9a279a499c9c1077c45cb2ab1bb91a6b6c6169",
+      "out": "../../../specs/features/video-mixer/units/mixer-service-project/mixer-service-project.md",
+      "protoOut": "",
+      "base": "",
+      "staleDeltas": []
+    },
+    "mixer-view-editor": {
+      "input": "eca710d9e03e0008777683976471a563d182559bb79decebb2c25d2dd47097a7",
+      "output": "6716afa50af32609f8436986c86ef9961f26d430de2494500ffa349b76d96c36",
+      "out": "../../../specs/features/video-mixer/units/mixer-view-editor/mixer-view-editor.md",
+      "protoOut": "../../../specs/features/video-mixer/units/mixer-view-editor/mixer-view-editor.html",
+      "base": "",
+      "staleDeltas": []
+    },
+    "mixer-view-project-list": {
+      "input": "4744420bda6bab2701675c6ed74eba5e62eb1f5247b3baad876cb751b5923334",
+      "output": "c2a4f0a2344eee75a86359672ffce2720928a18e72d46853dd14d530444b905f",
+      "out": "../../../specs/features/video-mixer/units/mixer-view-project-list/mixer-view-project-list.md",
+      "protoOut": "../../../specs/features/video-mixer/units/mixer-view-project-list/mixer-view-project-list.html",
+      "base": "",
+      "staleDeltas": []
+    }
+  }
+}

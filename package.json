@@ -7,11 +7,11 @@
   "bin": { "pmcoder": "bin/pmcoder.mjs" },
   "files": [
     "bin", "lib", "docs/*.md",
-    "skills/pmcoder/SKILL.md", "skills/pmcoder/resources.json", "skills/pmcoder/references/*.md",
-    "skills/pmcoder/scripts/check-*.mjs",
-    "skills/pmcoder-*/SKILL.md", "skills/pmcoder-*/resources.json",
-    "skills/_shared/*.md", "skills/_shared/scripts/*.mjs", "skills/pmcoder-*/references/**/*.md", "skills/pmcoder-*/templates/*.*",
-    "skills/pmcoder-*/agents/*.md", "skills/pmcoder-*/assets/**/*.*", "skills/pmcoder-*/patterns/**/*.md",
+    "skills/pmcoder/SKILL.md", "skills/pmcoder/references/**/*", "skills/pmcoder/templates/**/*",
+    "skills/pmcoder/agents/**/*", "skills/pmcoder/assets/**/*", "skills/pmcoder/patterns/**/*",
+    "skills/pmcoder/scripts/*.mjs", "skills/pmcoder/scripts/lib/*.mjs",
+    "skills/pmcoder-*/SKILL.md", "skills/pmcoder-*/.pmcoder-files.json", "skills/pmcoder-*/references/**/*", "skills/pmcoder-*/templates/**/*",
+    "skills/pmcoder-*/agents/**/*", "skills/pmcoder-*/assets/**/*", "skills/pmcoder-*/patterns/**/*",
     "skills/pmcoder-*/scripts/*.mjs", "skills/pmcoder-*/scripts/lib/*.mjs",
     "skills/pmcoder-*/scripts/viewer/**/*", "skills/pmcoder-*/scripts/*-rules.json",
     "!**/*.test.mjs", "!**/*.pyc", "!**/node_modules/**"

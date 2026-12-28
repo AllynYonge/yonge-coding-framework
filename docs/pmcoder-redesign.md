@@ -30,7 +30,7 @@
 
 ## 专业能力怎样组织？
 
-主技能负责路由和自我维护。专业动作按六个领域归组，每个动作一个目录，一份 SKILL.md 给出判断方法，按需链接 references、templates、patterns 和 assets。同一条判断只在一处维护，跨技能共享的资料放 `skills/_shared/`。
+主技能负责路由和自我维护。专业动作按六个领域归组，每个动作一个目录，一份 SKILL.md 给出判断方法，按需链接 references、templates、patterns 和 assets。通用资料由主技能 `skills/pmcoder/` 维护。技能 Markdown 用本技能内的相对路径引用资料。安装时先查自有文件，缺少时从主技能按同一相对路径复制，并递归解析 Markdown 引用。两处均缺失或路径越界时拒绝安装。
 
 | 领域 | 动作 | 覆盖的判断 |
 |---|---|---|
@@ -48,7 +48,9 @@
 | 测试 | `qa` | 浏览器 QA、交互体验验收、基线对比与缺陷复测 |
 | 审查 | `review` | 代码审查、指定差异内的精简改动、独立复核 |
 
-项目用 `pmcoder init` 建立指引，按需用 `pmcoder install --skills contracts,testing` 选装原生技能，`id:<动作>` 精确选择与领域同名的动作。Codex、Claude Code、Pi 和 OpenCode 共用方法。框架源码仓库为 Codex 与 Claude 注册主入口和全部动作，另保留维护仓库用的 project-context。
+`pmcoder init` 只写入宿主指引、项目配置和模板。用 `pmcoder install --skills contracts,testing` 选装原生技能，`id:<动作>` 精确选择与领域同名的动作。在原安装范围重跑 `pmcoder install` 刷新入口和资料，用 `pmcoder doctor` 检查；全局操作均加 `--global`。Codex、Claude Code、Pi 和 OpenCode 共用方法。
+
+框架源码仓库用 `node scripts/sync-skills.mjs` 更新各专业技能内通用资料的受管实体副本，同步前校验摘要以保护定制。用 `node scripts/sync-skills.mjs --check` 只读检查。仓库自用的 project-context 独立注册。
 
 ## 已有资料怎样接入？空项目会长成什么样？
 

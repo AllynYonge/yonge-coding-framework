@@ -8,7 +8,7 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import { toString as mdText } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
-import { readSpecIndex } from '../../_shared/scripts/spec-index.mjs';
+import { readSpecIndex } from '../../../lib/spec-index.mjs';
 
 // 用法：node check-specs.mjs [--root <工作区目录>]
 // 基于 Markdown AST 校验 specs 与 changes/archive 下的站内链接、锚点以及功能索引与变更索引的一致性。

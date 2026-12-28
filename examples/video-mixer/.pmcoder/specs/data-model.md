@@ -4,8 +4,8 @@
 
 | 日期 | 来源变更 | 变更说明 |
 |------|----------|----------|
-| 2026-10-25 | [local-video-mixer-mvp](../changes/archive/2026-10-25-local-video-mixer-mvp/data-model.md) | 首次创建：`projects`、`slots`、`clips` 三个实体，`ProjectStatus` 枚举与运行时派生的 `SlotStatus` 枚举 |
-| 2026-10-25 | [project-rename-copy](../changes/archive/2026-10-25-project-rename-copy/data-model.md) | 修改 `projects`：工程名称可重命名，复制工程产出的副本生成新 `id` 且固定为 `DRAFT`；补充 `ProjectStatus` 各状态下的重命名、复制可用性；无表、字段、索引的结构变更 |
+| 2026-12-28 | [local-video-mixer-mvp](../changes/archive/2026-12-28-local-video-mixer-mvp/data-model.md) | 首次创建：`projects`、`slots`、`clips` 三个实体，`ProjectStatus` 枚举与运行时派生的 `SlotStatus` 枚举 |
+| 2026-12-28 | [project-rename-copy](../changes/archive/2026-12-28-project-rename-copy/data-model.md) | 修改 `projects`：工程名称可重命名，复制工程产出的副本生成新 `id` 且固定为 `DRAFT`；补充 `ProjectStatus` 各状态下的重命名、复制可用性；无表、字段、索引的结构变更 |
 
 > 存储为本地 SQLite（`mixer.db`）。表字段使用 snake_case，与规范中的业务字段一一对应（如 `updatedAt` ↔ `updated_at`、`durationMs` ↔ `duration_ms`）。
 
@@ -124,7 +124,7 @@ erDiagram
 | `id` | TEXT (UUID) | PK, NOT NULL | 创建时生成 | 片段唯一标识；撤销移除时重新创建，得到新的 `id` |
 | `slot_id` | TEXT | FK → slots.id, NOT NULL | — | 所属卡槽 |
 | `order` | INTEGER | NOT NULL | 追加到末尾 | 卡槽内位置，从 0 连续编号（`FEAT-1/BR-05`） |
-| `file_path` | TEXT | NOT NULL | — | 素材文件本地绝对路径；只记录引用，不复制文件；只接受系统文件选择对话框返回的路径或本工程刚移除片段的路径（决策依据见 [proposal.md](../changes/archive/2026-10-25-local-video-mixer-mvp/proposal.md#决策记录-2-文件路径只接受系统对话框选择的结果)「决策记录 2」）；重新定位失效片段时覆盖 |
+| `file_path` | TEXT | NOT NULL | — | 素材文件本地绝对路径；只记录引用，不复制文件；只接受系统文件选择对话框返回的路径或本工程刚移除片段的路径（决策依据见 [proposal.md](../changes/archive/2026-12-28-local-video-mixer-mvp/proposal.md#决策记录-2-文件路径只接受系统对话框选择的结果)「决策记录 2」）；重新定位失效片段时覆盖 |
 | `file_name` | TEXT | NOT NULL | — | 文件名（含扩展名），从 `file_path` 解析后缓存；重新定位时同步更新 |
 | `duration_ms` | INTEGER | NOT NULL, CHECK (duration_ms > 0) | — | 素材完整时长（毫秒），添加或重新定位时取 ffprobe 容器级时长；解析失败、超时或 ≤ 0 的素材不写入 |
 | `created_at` | INTEGER | NOT NULL | 创建时间 | 创建时间戳（Unix 毫秒） |

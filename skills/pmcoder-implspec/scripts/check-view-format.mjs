@@ -10,7 +10,7 @@ import { toHast } from 'mdast-util-to-hast';
 import { toHtml } from 'hast-util-to-html';
 import { visit } from 'unist-util-visit';
 import { isDelta, mergeDelta, specUnitId, requiredScenes, baseProtoPath } from './merge-unit-spec.mjs';
-import { resolveRefs } from '../../_shared/scripts/rule-refs.mjs';
+import { resolveRefs } from './lib/rule-refs.mjs';
 
 // 用法：node check-view-format.mjs <实现单元目录>
 //      node check-view-format.mjs --spec <spec.md>

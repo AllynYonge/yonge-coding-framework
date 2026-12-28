@@ -7,7 +7,7 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import { toString as mdText } from 'mdast-util-to-string';
 import { isDelta, mergeDelta, specUnitId } from './merge-unit-spec.mjs';
-import { resolveRefs } from '../../_shared/scripts/rule-refs.mjs';
+import { resolveRefs } from './lib/rule-refs.mjs';
 
 // 用法：node check-module-format.mjs <实现单元目录>
 //      node check-module-format.mjs --spec <spec.md>

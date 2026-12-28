@@ -10,8 +10,8 @@ import { toString as mdText } from 'mdast-util-to-string';
 import rehypeParse from 'rehype-parse';
 import { select, selectAll } from 'hast-util-select';
 import { toHtml } from 'hast-util-to-html';
-import { resolveRefs, linkRefs, ownChange, workspaceRoot } from '../../_shared/scripts/rule-refs.mjs';
-import { readSpecIndex } from '../../_shared/scripts/spec-index.mjs';
+import { resolveRefs, linkRefs, ownChange, workspaceRoot } from './lib/rule-refs.mjs';
+import { readSpecIndex } from '../../../lib/spec-index.mjs';
 
 // 增量规范与基准规范合并：按章节标题键与表格行键定位，输出内容全部取自两份源文件的原文片段，不重新排版
 // 增量规范的格式见 ../references/delta.md

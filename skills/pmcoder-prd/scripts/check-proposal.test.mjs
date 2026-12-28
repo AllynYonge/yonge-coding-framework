@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -50,13 +50,18 @@ const validProposal = `# demo - 业务与方案设计文档
 `;
 
 test('视频混剪示例的两份归档 proposal.md 通过校验', () => {
-  const mvp = checkProposal(path.join(archive, '2026-10-25-local-video-mixer-mvp/proposal.md'));
+  function archivedProposal(name) {
+    const files = globSync('????-??-??-' + name + '/proposal.md', { cwd: archive });
+    assert.equal(files.length, 1, name);
+    return checkProposal(path.join(archive, files[0]));
+  }
+  const mvp = archivedProposal('local-video-mixer-mvp');
   assert.equal(mvp.ok, true, JSON.stringify(mvp.errors));
   assert.equal(mvp.template, 'proposal');
   assert.equal(mvp.stats.capabilities, 2);
   assert.equal(mvp.stats.units, 4);
 
-  const rename = checkProposal(path.join(archive, '2026-10-25-project-rename-copy/proposal.md'));
+  const rename = archivedProposal('project-rename-copy');
   assert.equal(rename.ok, true, JSON.stringify(rename.errors));
   assert.equal(rename.stats.capabilities, 2);
   assert.equal(rename.stats.units, 2);

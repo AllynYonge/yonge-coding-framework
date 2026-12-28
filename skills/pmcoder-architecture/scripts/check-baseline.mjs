@@ -11,7 +11,7 @@ import { checkModuleSpec } from '../../pmcoder-implspec/scripts/check-module-for
 import { checkServiceSpec } from '../../pmcoder-implspec/scripts/check-service-format.mjs';
 import { checkViewSpec } from '../../pmcoder-implspec/scripts/check-view-format.mjs';
 import { findBaseSpec, isDelta } from '../../pmcoder-implspec/scripts/merge-unit-spec.mjs';
-import { readSpecIndex } from '../../_shared/scripts/spec-index.mjs';
+import { readSpecIndex } from '../../../lib/spec-index.mjs';
 
 const markdown = unified().use(remarkParse).use(remarkGfm);
 const checks = new Map([
