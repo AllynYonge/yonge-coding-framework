@@ -195,7 +195,6 @@ truss change show search
 
 ```sh
 truss change publish search
-truss change list
 truss change show search
 truss context --source spec 搜索词
 truss context --change search 搜索词
@@ -234,7 +233,7 @@ truss change stage <名称> --rule <文件> [--refresh <当前指纹>]
 truss change stage <名称> --unit <单元ID> --to <目标路径>
 truss change publish <名称>
 truss impact [--change <名称>] [--base <Git引用>] [--review]
-truss check [--change <名称>] [--base <Git引用>] [--review] [--run | --receipt <回执文件>]
+truss check [--change <名称>] [--base <Git引用>] [--review] [--run [--force] | --receipt <回执文件>]
 truss tool <动作ID> <工具名> [工具参数...]
 ```
 
@@ -397,7 +396,17 @@ Git 项目可用 `--base main` 指定集成分支，首次创建长期变更时�
 | `review` | 是否需要独立复核 |
 | `unresolved` | 待澄清项 |
 
-`check` 在 `impact` 的基础上返回 `version`（候选输入版本）、`reviewVersion`（复核绑定版本）、`results`、`completed` 和 `errors`。`check` 只读已有证据，`check --run` 才执行命令。退出码 0 表示全部通过。
+`check` 在 `impact` 的基础上返回 `version`（候选输入版本）、`reviewVersion`（复核绑定版本）、`results`、`completed` 和 `errors`。退出码 0 表示全部通过。单独运行 `check` 只读核对证据，`executed` 和 `reused` 均为空。
+
+`check --run` 逐项复用当前工作树内版本、命令和日志均有效的成功证据。实跑项见 `executed`，复用项见 `reused`。例如修复客户端后再次执行 `truss check --change refund --run`，若文档检查的输入未变，结果可能包含以下字段。
+
+```json
+{"executed":["client"],"reused":["docs"],"nextSteps":[]}
+```
+
+外部服务状态等未纳入输入的因素发生变化，或要求全部重新实测时，使用 `truss check --change refund --run --force`。实际执行会更新复核版本。
+
+按顺序处理 `nextSteps`，成功时为空。先处理 `update-base`（合入目标基线）、`resolve-policy`（补齐映射）或 `retry-snapshot`（稳定候选）。按 `repair-check` 的检查名核对失败日志并修复，再与 `run-checks` 指出的缺失或过期项一起执行一次 `--run`。仅剩 `request-review` 时直接进入[独立复核](#独立复核)。
 
 证据按输入版本缓存。检查声明 `inputs` 后，范围外的改动可以复用已有结果。关联文件、变更设计或规则草稿变动会让对应证据变成 `stale`。
 
@@ -431,7 +440,7 @@ truss check --change refund
 
 上例使用评审者提供的真实回执。回执放在变更的 `evidence/` 下，避免写入回执本身改变候选版本。即时任务使用项目外的回执文件，并在两次命令中都指定 `--review`，例如 `truss check --review --receipt /path/to/review.json`。
 
-回执版本与当前 `reviewVersion` 不符时返回 `STALE_REVIEW`。重跑 `check --run` 会生成新的 `reviewVersion`，需要重新复核。复核人的独立性由宿主和团队验证，CLI 只核对版本、字段和已有检查结果。
+回执版本与当前 `reviewVersion` 不符时返回 `STALE_REVIEW`。同一候选全部复用时保留有效复核。候选版本改变或实跑任何检查后，按新版本独立复核。复核人的独立性由宿主和团队验证，CLI 只核对版本、字段和已有检查结果。
 
 ## 跨会话变更
 
@@ -461,12 +470,10 @@ truss/changes/refund/
 
 `change.md` 的目标、起始提交、目标分支、复核要求和正文决定验收范围。发布登记与证据字段变化不会让已有证据过期。
 
-接续时优先采用明确指定或当前对话已确定的目标，其次采用唯一匹配的活跃变更。多个候选时按名称、目标和进度选择。查询进度只读。
+已知名称直接查询目标和状态。按任务引用读原文，缺少依据时再用 `truss context --change refund 退款上限` 定位。名称未知或需要总览时用 `truss change list`。只接续唯一匹配的受管活跃变更。指定名称找不到、目标不符或有歧义时请用户确认，禁止自动改选或新建。已归档记录只供追溯，发布中断按原名恢复。查询进度只读。
 
 ```sh
-truss change list
 truss change show refund
-truss context --change refund
 ```
 
 `change list` 按目录分组，`progress` 给出任务总数、完成数和剩余数。`change show` 的 `files` 相对该变更目录。`truss-apply` 用 `plan.ready` 选取下一批，按 `plan.tasks` 的编号、标题、行号、文件与引用回查原文，按 `plan.blocked` 核实等待原因。实测后核对原文再勾选，重读进度。
@@ -607,7 +614,7 @@ Agent 在交付后判断一条经验该维护在哪里。
 | 找不到计划或实施技能 | 在实际安装范围执行 `truss doctor --host codex --skills plan,apply`，用户级加 `--global`。按 `handoffs[].command` 修复并复查。 |
 | 安装遇到定制冲突 | 按 `files` 或错误路径备份定制资料，核实需保留的内容，移开冲突文件后重新安装。 |
 | `impact` 成功但验收受阻 | 检查 `unresolved`、检查定义和消费方覆盖，随后用相同变更名执行 `check --run`。 |
-| 已经勾完任务，仍显示待验收 | 核对最后一次保存计划后的检查记录。对同一变更重新执行检查，再按本轮版本复核。 |
+| 已经勾完任务，仍显示待验收 | 用 `check --change <名称>` 查看 `nextSteps`。仅缺复核时直接交独立复核者核验。 |
 | 发布预检失败 | 打开 `errors` 指向的目标，核对规则、单元、原型和链接。修订草稿或索引后重新验收，再按原名发布。 |
 | 目录已移动，状态为 `interrupted` | 保留 `archive-progress.json` 和待写文件。核对错误及人工改动后重跑 `change publish <名称>`，用 `ok` 和 `change show` 确认最终状态。 |
 

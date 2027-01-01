@@ -11,10 +11,9 @@ truss change create search --goal '搜索支持前后空格' --schema default
 truss change stage search --rule search.md
 ```
 
-在返回的 draft 文件中写入目标规则。初始化提供的 `default` 要求在 `truss/changes/search/plan.md` 写入任务，例如 `- [ ] 1. 处理首尾空格并验证`。完成代码和测试后勾选任务。用 `truss change show search` 查询依赖，用 `truss context --change search` 核对设计。可在创建时用 `--schema <名称>` 选择[项目模板](custom-schema.md)，用 `--base main` 指定 Git 集成分支。
+在返回的 draft 文件中写入目标规则。初始化提供的 `default` 要求在 `truss/changes/search/plan.md` 写入任务，例如 `- [ ] 1. 处理首尾空格并验证`。完成代码和测试后勾选任务。按任务引用核对设计，缺少依据时用 `truss context --change search 空格` 定位。可在创建时用 `--schema <名称>` 选择[项目模板](custom-schema.md)，用 `--base main` 指定 Git 集成分支。
 
 ```sh
-truss change list
 truss change show search
 truss impact --change search
 truss check --change search --run

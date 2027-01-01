@@ -40,6 +40,75 @@ function fixture(t, refund = '{"cents": 100}') {
   return { root, cli, write, git, commit };
 }
 
+test('按实跑记录核对增量验收、失败恢复、输入与命令变化及日志失效', t => {
+  const { cli, root, write, commit } = fixture(t);
+  write('.gitignore', '/calls\n/fail\n');
+  write('probe.cjs', [
+    "const fs = require('node:fs');",
+    "fs.appendFileSync('calls', process.argv[2]);",
+    "if (process.argv[2] === 'B' && fs.existsSync('fail')) process.exit(1);",
+  ].join('\n'));
+  const config = [
+    'checks:',
+    '  client: {command: [node, probe.cjs, A], inputs: [refund.json, probe.cjs]}',
+    '  docs: {command: [node, probe.cjs, B], inputs: [notes.md, probe.cjs]}',
+    'rules:',
+    '  client: {paths: [refund.json], contracts: [api.json], checks: [client]}',
+    '  docs: {paths: [notes.md], checks: [docs]}',
+  ].join('\n');
+  write('truss/config.yaml', config);
+  commit();
+  write('refund.json', '{}');
+  write('notes.md', '说明');
+  const args = ['check', '--base', 'main'];
+  const run = (expected, code = 0, ...flags) => {
+    const result = cli([...args, '--run', ...flags], code);
+    assert.equal(readFileSync(join(root, 'calls'), 'utf8'), expected);
+    return result;
+  };
+  assert.deepEqual(cli(args, 1).nextSteps.map(s => s.action), ['run-checks']);
+  assert.deepEqual(run('AB').executed, ['client', 'docs']);
+  assert.deepEqual(run('AB').reused, ['client', 'docs']);
+  write('fail', '');
+  const failed = run('ABAB', 1, '--force');
+  assert.deepEqual(failed.nextSteps.map(s => s.action), ['repair-check']);
+  assert.equal(cli(args, 1).results[1].status, 'failed');
+  write('api.json', '{}');
+  write('unmapped.proto', 'syntax = "proto3";');
+  const gaps = cli(args, 1);
+  assert.deepEqual(gaps.nextSteps.map(s => s.action), ['resolve-policy', 'repair-check', 'run-checks']);
+  assert.deepEqual(gaps.nextSteps[1].checks, ['docs']);
+  assert.deepEqual(gaps.nextSteps[2].checks, ['client']);
+  for (const file of ['api.json', 'unmapped.proto', 'fail']) rmSync(join(root, file));
+  assert.deepEqual(run('ABABB').executed, ['docs']);
+  write('refund.json', '{"cents":42}');
+  const changed = run('ABABBA');
+  assert.deepEqual(changed.reused, ['docs']);
+  writeFileSync(changed.results[0].evidence.log, '损坏');
+  rmSync(changed.results[1].evidence.log);
+  assert.deepEqual(run('ABABBAAB').executed, ['client', 'docs']);
+  write('truss/config.yaml', config.replace('probe.cjs, A', 'probe.cjs, C'));
+  const updated = run('ABABBAABACB', 1);
+  assert.deepEqual(updated.executed, ['baseline-client:required', 'client', 'docs']);
+  assert.deepEqual(updated.nextSteps.map(s => s.action), ['request-review']);
+});
+
+test('执行期间候选变化时不缓存本轮成功，恢复原输入也需要重验', t => {
+  const { cli, write, commit } = fixture(t);
+  write('truss/config.yaml', [
+    'checks:',
+    '  edit: {command: [node, mutate.cjs]}',
+    'rules: {refund: {paths: [refund.json], checks: [edit]}}',
+  ].join('\n'));
+  write('mutate.cjs', "require('node:fs').writeFileSync('refund.json', '{}')");
+  commit();
+  write('refund.json', '{"cents":50}');
+  const result = cli(['check', '--run'], 1);
+  assert.deepEqual(result.nextSteps.map(s => s.action), ['retry-snapshot']);
+  write('refund.json', '{"cents":50}');
+  assert.equal(cli(['check'], 1).results[0].status, 'missing');
+});
+
 test('记录实验不改变业务检查的验收版本', t => {
   const { cli, write } = fixture(t);
   write('refund.json', '{"cents":100}');
@@ -81,9 +150,22 @@ test('同一候选重跑后必须取得对应本轮的独立复核', t => {
   const receipt = 'truss/changes/risk/evidence/review.json';
   const approve = version => write(receipt, JSON.stringify({ version, reviewer: 'B', verdict: 'PASS', findings: '已核对退款' }));
   const first = cli([...args,'--run'], 1);
+  assert.deepEqual(first.nextSteps.map(s => s.action), ['request-review']);
+  assert.match(first.errors[0].fix, /独立复核者.*--receipt/);
+  assert.doesNotMatch(first.errors[0].fix, /--run/);
+  assert.equal(cli([...args,'--run'], 1).reviewVersion, first.reviewVersion);
+  const { acceptance } = cli(['change', 'show', 'risk']);
+  assert.equal(acceptance.reviewVersion, first.reviewVersion);
+  assert.deepEqual(acceptance.nextSteps, first.nextSteps);
   approve(first.reviewVersion);
   cli([...args,'--receipt',receipt]);
-  const next = cli([...args,'--run'], 1);
+  const reused = cli([...args,'--run']);
+  assert.equal(reused.reviewVersion, first.reviewVersion);
+  assert.deepEqual(reused.reused, ['client']);
+  assert.deepEqual(reused.executed, []);
+  assert.deepEqual(reused.nextSteps, []);
+  const next = cli([...args,'--run','--force'], 1);
+  assert.deepEqual(next.executed, ['client']);
   assert.equal(first.version, next.version);
   assert.equal(cli([...args,'--receipt',receipt], 1).errors[0].code, 'STALE_REVIEW');
   assert.notEqual(first.reviewVersion, next.reviewVersion);
@@ -159,12 +241,21 @@ test('独立审查绑定候选版本，另一工作树的目标分支前进后�
   const args = ['check','--review','--base','main'];
   const result = cli([...args, '--run'], 1, other);
   assert.equal(result.results.at(-1).status,'missing');
+  assert.match(result.nextSteps[0].fix, /--review --base 'main' --receipt/);
+  write('refund.json', '{"cents":100}');
+  const local = cli([...args, '--run'], 1);
+  assert.equal(local.version, result.version);
+  assert.deepEqual(local.executed, ['client']);
+  assert.notEqual(local.results[0].evidence.log, result.results[0].evidence.log);
   write('truss/changes/example/evidence/review.json', JSON.stringify({ version: result.reviewVersion, reviewer: 'B', findings: 'verified', verdict: 'PASS' }));
   cli([...args,'--receipt',join(root,'truss/changes/example/evidence/review.json')], 0, other);
   write('refund.json','{"cents":100,"extra":1}');
   commit();
   assert.equal(cli(args, 1, other).results.at(-1).status,'stale');
-  assert.ok(cli([...args, '--run'], 1, other).unresolved.length);
+  const blocked = cli([...args, '--run'], 1, other);
+  assert.ok(blocked.unresolved.length);
+  assert.deepEqual(blocked.nextSteps.map(s => s.action), ['update-base']);
+  assert.deepEqual(blocked.executed, ['client']);
 });
 
 test('检查在包含候选规范的目录中执行，失败保留原文', t => {
@@ -175,6 +266,10 @@ test('检查在包含候选规范的目录中执行，失败保留原文', t => 
   cli(['change','create','api','--goal','保留 cents']);
   cli(['change','stage','api','--rule','refund.md']);
   const draft = 'truss/changes/api/rules/refund.md';
+  write(draft, 'cents v2');
+  const args = ['check','--change','api','--run'];
+  assert.deepEqual(cli(args).executed, ['api']);
+  assert.deepEqual(cli(args).reused, ['api']);
   write(draft, 'amount');
   assert.equal(cli(['check','--change','api','--run'], 1).results[0].status, 'failed');
   cli(['change','publish','api'], 1);

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), 'truss-change-'));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'truss-change-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: root });
   git('init', '-q', '-b', 'main');
@@ -39,6 +39,25 @@ function fixture(t) {
   commit();
   return { root, cli, write, git, commit };
 }
+
+test('按名接续只解析目标，缺失、归档和同名冲突不会误选其他变更', t => {
+  const { cli, write, root } = fixture(t);
+  for (const name of ['refund', 'refund-api']) {
+    cli(['change', 'create', name, '--goal', '退款', '--schema', 'auto']);
+  }
+  assert.equal(cli(['change', 'list']).active.length, 2);
+  const show = name => ['change', 'show', name];
+  assert.equal(cli(show('unknown'), 1).errors[0].code, 'MISSING');
+  assert.equal(existsSync(join(root, 'truss/changes/unknown')), false);
+  write('truss/changes/refund-api/change.md', '---\nbroken: [\n---');
+  const current = cli(show('refund'));
+  assert.equal(current.name, 'refund');
+  assert.equal(current.nextAction, 'define-schema');
+  write('truss/changes/archive/2025-01-01-history/change.md', '---\ngoal: 历史\n---');
+  assert.equal(cli(show('history')).state, 'archived');
+  write('truss/changes/archive/2025-01-01-refund/change.md', '---\ngoal: 另一笔退款\n---');
+  assert.equal(cli(show('refund'), 1).errors[0].code, 'CONFLICT');
+});
 
 test('项目默认与单次选择分别生成独立快照，发布后仍可追溯', t => {
   const { root, cli, write, commit } = fixture(t);

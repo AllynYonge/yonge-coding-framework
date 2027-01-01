@@ -18,6 +18,10 @@ description: Truss 的能力路由与自我维护。请求跨多个专业领域�
 
 项目决定生效、依据过期或出现已验证的项目经验时，更新项目原文并回查。实测、复核或用户纠正揭示可复用的反例时，定位负责该判断的技能并复验。两者都在本技能正文中给出方法。
 
+## 接续
+
+已知名称直接用 `truss change show <name>` 核对目标和状态，按引用读原文，缺少依据时才定向检索。名称未知或需要总览时用 `truss change list`，只接续唯一匹配的受管活跃变更。指定名称缺失、目标不符或有歧义时请用户确认，不自动改选或新建。已归档记录只供追溯。
+
 ## 路由
 
 查询进度、接续、多步交付、产物依赖和技能选装按[变更生命周期](references/lifecycle.md)核对目标与当前宿主能力。用户改变需求或设计时按[修订方法](references/revision.md)追踪影响。
@@ -30,13 +34,13 @@ description: Truss 的能力路由与自我维护。请求跨多个专业领域�
 
 ## 变更跟踪与发布
 
-按[变更生命周期](references/lifecycle.md)匹配预设后，用 `truss change create <name> --goal <目标> --schema <名称>` 建立变更目录 `truss/changes/<name>/`。需要 Auto 时按[动态设计产物](references/auto-schema.md)完成定义。核对 `change show` 的批次、模板、补充要求和校验结果。续做时用 `truss context --change <name>` 回读原文。
+按[变更生命周期](references/lifecycle.md)匹配预设后，用 `truss change create <name> --goal <目标> --schema <名称>` 建立变更目录 `truss/changes/<name>/`。需要 Auto 时按[动态设计产物](references/auto-schema.md)完成定义。核对 `change show` 的批次、模板、补充要求和校验结果。需要定位变更内依据时用 `truss context --change <name> <关键词>`。
 
 例如，登录按钮在请求期间仍可重复点击，若只需修正按钮状态并补充组件测试，直接修复并验证。若排查发现多个客户端重试会重复创建订单，需要统一服务端幂等契约，则先跟踪这项变更，核对各调用方和失败恢复路径。
 
 待生效的整份规则用 `truss change stage <name> --rule <文件>` 登记并准备草稿。新增单元用 `truss change stage <name> --unit <id> --to <specs 相对路径>` 登记目标，并在 `truss/specs/index.md` 登记该单元。修改已有主规范写成增量规范，由索引定位基准。
 
-只需预览影响和必检项时用 `truss impact`。交付前用 `truss check` 核对已有证据，或用 `truss check --run` 执行授权检查，直接从结果核实影响与 unresolved。跟踪变更时追加 `--change <name>`。高影响或用户指定复核时加 `--review` 执行检查，按 `truss-review` 的独立复核路径交未参与本次设计与实施的一方核验 reviewVersion。
+只需预览影响和必检项时用 `truss impact`。交付前用 `truss check` 只读核对证据，或用 `truss check --run` 复用有效成功项并补跑其余授权检查。核对 `executed`、`reused`、`unresolved` 与 `nextSteps`。跟踪变更时追加 `--change <name>`。高影响或用户指定复核时加 `--review`。仅缺复核时按 `truss-review` 交未参与本次设计与实施的一方核验 reviewVersion 并取得回执。需重新实测全部检查时用 `--run --force`。
 
 获准发布时按[归档与同步](references/publication.md)核对预检、正式发布结果和变更记录。
 

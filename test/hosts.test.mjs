@@ -53,6 +53,15 @@ test('首次接入生成指引、默认 Schema 与全部技能，重复接入保
   const file = join(root, 'AGENTS.md')
   const content = readFileSync(file, 'utf8')
   assert.ok(content.includes('truss context [query] --path <path>'))
+  const skill = name => readFileSync(join(root, '.agents/skills', name, 'SKILL.md'), 'utf8')
+  for (const guide of [content, skill('truss'), skill('truss-apply')]) {
+    assert.match(guide, /已知名称直接用 `truss change show <name>`/)
+    assert.match(guide, /名称未知.*truss change list/)
+    assert.match(guide, /有歧义.*不自动改选或新建/)
+    assert.match(guide, /已归档记录只供追溯/)
+    assert.match(guide, /缺少依据时才/)
+  }
+  assert.match(skill('truss-plan'), /缺少依据时才用 `truss context --change <name> <关键词>`/)
   assert.equal(init(root).files[0].status, 'current')
   assert.equal(readFileSync(template, 'utf8'), 'plan.md: [proposal.md]\n')
   assert.equal(doctor(root).ok, true)

@@ -18,12 +18,16 @@ async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     root: string, host: string, skills: string, global: flag, path: string, source: string, change: string, limit: string,
     include: string, exclude: string, file: string, revision: string,
-    rule: string, unit: string, to: string, refresh: string, goal: string, schema: string, base: string, run: flag, review: flag, receipt: string, help: flag,
+    rule: string, unit: string, to: string, refresh: string, goal: string, schema: string, base: string, run: flag, force: flag, review: flag, receipt: string, help: flag,
   } });
   const [command, action, name] = positionals;
   if (!command || values.help) return { commands, create: 'change create <name> --goal <目标> [--schema <名称>] [--include <产物ID列表>] [--base <Git引用>] [--review]',
+    check: 'check [--change <name>] [--base <ref>] [--review] [--run [--force] | --receipt <file>]',
     schema: 'change schema [name --file <yaml> [--revision <schemaRevision>]]',
     scope: 'change scope <name> [--include <产物ID列表>] [--exclude <产物ID列表>]' };
+  if (values.force && (command !== 'check' || !values.run)) {
+    fail('ARGUMENT', '--force', '完整重跑用 check --run --force');
+  }
   if ((values.file !== undefined || values.revision !== undefined) &&
       (command !== 'change' || action !== 'schema' || !name || !values.file)) {
     fail('ARGUMENT', '--file', '使用 change schema <name> --file <yaml> [--revision <schemaRevision>]');

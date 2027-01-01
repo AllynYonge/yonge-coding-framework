@@ -55,7 +55,7 @@ checks:
 
 使用 `check --change <name> --run --review` 或 `--base <ref>` 追加持久要求。只读查询收到新增约束时返回 `READ_ONLY`。创建变更或追加基线时，CLI 在写入前验证 Git 引用。变更正文、设计资料、单元规范与待发布规则参与验收版本计算。发布登记与证据字段不参与计算。机器回执及变更的 `evidence/` 目录用于记录结果，将验收输入放在该目录外。
 
-每次 `check --run` 都会生成新的 `reviewVersion`，绑定本次执行、候选版本和实测结果。提交过期回执会返回 `STALE_REVIEW`。
+`check --run` 返回实跑项 `executed`、复用项 `reused` 和待办 `nextSteps`。同一候选全部复用时保留 `reviewVersion`。实际执行或候选变化后重新复核。仅缺复核时直接向独立复核者取得回执。需要完整实测时用 `--run --force`。提交过期回执会返回 `STALE_REVIEW`。
 
 遇到 `CONFLICT` 时运行 `change stage <name> --rule <file.md>`，对照 dest 的生效原文与 draft 合并设计。将该次返回的 current 传给同一命令的 `--refresh <current>`，再运行 `check --change <name> --run`。原文再次变化时重新核对。
 
@@ -88,6 +88,6 @@ checks:
 
 `change stage <name> --rule <文件>` 登记整份规则发布目标与基线，草稿在 `rules/`。`change stage <name> --unit <id> --to <specs 相对路径>` 登记新单元目标，同时在 `truss/specs/index.md` 登记该单元。修改已有主规范写成增量规范，由索引定位基准。单元合并、索引与归档后同步的核对见 [归档与同步](../skills/truss/references/publication.md)。
 
-`change list` 返回目标、状态和进度。`change show <name>` 提供当前文件、依赖补齐批次、计划与下一步。`truss-apply` 读取任务原文，按 `plan.ready` 实施并验证。修订时用 `change show <name> --path <变更内文件>` 核对受影响文件及任务。交接前用 `doctor --host <宿主> --skills id:apply` 核实选装情况。
+已知名称直接用 `change show <name>` 核对目标、当前文件、依赖补齐批次、计划与下一步。名称未知时用 `change list` 查找匹配的活跃变更，有歧义时请用户确认。`truss-apply` 读取任务原文，按 `plan.ready` 实施并验证。修订时用 `change show <name> --path <变更内文件>` 核对受影响文件及任务。交接前用 `doctor --host <宿主> --skills id:apply` 核实选装情况。
 
 只在用户要求完整交付或发布时执行 `change publish <name>`。在锁内核对产物、验收、计划和索引，隔离预演候选结果，复核输入后移到 `truss/changes/archive/<日期>-<name>/`，合并单元与原型、写入规则、回读索引并记录证据。验收在包含候选规则的临时目录执行，项目根 node_modules 共享，依赖 Git 元数据或忽略文件的检查须提供独立环境。出现 `interrupted` 时按原名重跑，已完成的单元返回 skipped。多工作树在集成入口对最终候选重复验收。
