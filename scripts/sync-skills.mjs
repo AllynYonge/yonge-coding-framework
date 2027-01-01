@@ -15,6 +15,9 @@ function sync(check) {
     ['.claude/CLAUDE.md', '../CLAUDE.md'],
     ['.agents/skills/project-context', '../../skills/project-context'],
     ['.claude/skills/project-context', '../../skills/project-context'],
+    ['.agents/skills/framework-evolve', '../../skills/framework-evolve'],
+    ['.claude/skills/framework-evolve', '../../skills/framework-evolve'],
+    ['.pi/skills/framework-evolve', '../../skills/framework-evolve'],
   ]
   const hosts = ['codex', 'claude']
   const files = inspectSkills(root, hosts)

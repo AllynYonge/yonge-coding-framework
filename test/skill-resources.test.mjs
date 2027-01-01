@@ -15,7 +15,7 @@ function fixture(t) {
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'truss-resources-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   for (const file of ['lib', script, 'CLAUDE.md', 'skills/truss', 'skills/truss-architecture',
-    'skills/truss-plan/scripts/check-plan.mjs', 'skills/project-context/SKILL.md']) {
+    'skills/truss-plan/scripts/check-plan.mjs', 'skills/project-context/SKILL.md', 'skills/framework-evolve/SKILL.md']) {
     cpSync(join(repo, file), join(root, file), { recursive: true, verbatimSymlinks: true })
   }
   symlinkSync(join(repo, 'node_modules'), join(root, 'node_modules'), 'dir')

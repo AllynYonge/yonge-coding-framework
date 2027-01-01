@@ -4,9 +4,10 @@ title: Truss 自主研发框架的设计取舍与评测依据
 domain: business
 tags: [rationale, constraint]
 component: [truss, project-context]
-status: active
+status: superseded
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2027-01-01
+superseded-by: 2027-01-01-truss-evolution-principles.md
 ---
 
 ## 背景
