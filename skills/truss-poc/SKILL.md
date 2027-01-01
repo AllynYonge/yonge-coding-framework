@@ -1,6 +1,6 @@
 ---
 name: truss-poc
-description: 对技术可行性、集成、性能和成本假设设计并实跑 POC，交付可复现结论。
+description: 对技术可行性、集成、性能和成本假设设计并实跑 POC，验证数量级目标与架构假设，交付可复现结论。
 metadata:
   domain: architecture
   inputs: 假设,依赖,成功标准
@@ -9,6 +9,8 @@ metadata:
 # 技术可行性实验（POC）
 
 按[假设清单](references/assumption-checklist.md)找最可能推翻选型的前提。先用 `truss context --source poc <主题>` 核对已有结论。只设计实验时交付验证卡。执行时按[实验操作与判定](references/experiment.md)从项目根目录调用[运行器](assets/poc-runner/runner.py)，实验资料放在 `truss/poc/{主题}/`。缺运行环境时说明受阻条件。按[报告模板](references/report-template.md)记录真实轮次。
+
+探索 10x、100x 提速、降本或重审架构时，按「实验操作与判定」中的「数量级目标」核实必要工作与端到端收益。先交付证据、收益评估和验证方法，用户确认后才改动项目代码。
 
 列出会改变选型或成本判断的技术假设，按依赖关系和失败影响排序。已有实验只有在平台、依赖版本、输入分布和测量条件仍适用时才能作为依据。
 

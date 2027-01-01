@@ -22,7 +22,7 @@ description: |
 | `safe-retry` | 操作含数据写入且可能在生效后、确认前中断，重试会产生重复副作用 | [patterns/execution/safe-retry.md](patterns/execution/safe-retry.md) |
 | `library-extension-contract` | 修改公共库公开 API、插件/扩展发现机制或多依赖方使用的基础框架 | [patterns/contracts/library-extension-contract.md](patterns/contracts/library-extension-contract.md) |
 | `cli-automation-contract` | 设计或改造命令行工具、校验脚本及面向自动化代理/CI 调用的入口程序 | [patterns/contracts/cli-automation-contract.md](patterns/contracts/cli-automation-contract.md) |
-| `agent-workflow-contract` | 设计或改造 AI Agent 技能、多技能编排工作流及提示词与脚本协作边界 | [patterns/contracts/agent-workflow-contract.md](patterns/contracts/agent-workflow-contract.md) |
+| `agent-workflow-contract` | 设计或改造 AI Agent 技能、多技能编排工作流，审计文档、提示词与脚本分工 | [patterns/contracts/agent-workflow-contract.md](patterns/contracts/agent-workflow-contract.md) |
 | `headless-service` | 编写桌面 IDE、Agent 等系统的架构规范，核心任务需脱离窗口运行或供多个客户端调用 | [patterns/architecture/headless-service.md](patterns/architecture/headless-service.md) |
 
 ## 迭代
