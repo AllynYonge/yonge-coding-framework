@@ -2,7 +2,7 @@
 import { realpathSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { runTool } from '../lib/skills.mjs';
-import { init, install, doctor } from '../lib/hosts.mjs';
+import { init, doctor, shouldPromptSkills, promptSkills } from '../lib/hosts.mjs';
 import { context } from '../lib/context.mjs';
 import { bindChange, changes, checkChange } from '../lib/changes.mjs';
 import { impact } from '../lib/gate.mjs';
@@ -10,11 +10,9 @@ import { project, fail, locked, comparison } from '../lib/project.mjs';
 
 const string = { type: 'string' };
 const flag = { type: 'boolean' };
-const commands = ['init', 'install', 'doctor', 'tool <id> <name> [args...]', 'context [query]', 'change list|create|schema|show|scope|stage|publish [name]', 'impact', 'check'];
-let step = 'truss';
+const commands = ['init', 'doctor', 'tool <id> <name> [args...]', 'context [query]', 'change list|create|schema|show|scope|stage|publish [name]', 'impact', 'check'];
 async function main() {
   if (process.argv[2] === 'tool') {
-    step = 'tool';
     return runTool(process.argv[3], process.argv[4], process.argv.slice(5));
   }
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
@@ -26,7 +24,6 @@ async function main() {
   if (!command || values.help) return { commands, create: 'change create <name> --goal <目标> [--schema <名称>] [--include <产物ID列表>] [--base <Git引用>] [--review]',
     schema: 'change schema [name --file <yaml> [--revision <schemaRevision>]]',
     scope: 'change scope <name> [--include <产物ID列表>] [--exclude <产物ID列表>]' };
-  step = command;
   if ((values.file !== undefined || values.revision !== undefined) &&
       (command !== 'change' || action !== 'schema' || !name || !values.file)) {
     fail('ARGUMENT', '--file', '使用 change schema <name> --file <yaml> [--revision <schemaRevision>]');
@@ -42,8 +39,17 @@ async function main() {
   }
   const root = realpathSync(values.root || process.cwd());
   switch (command) {
-    case 'init': return init(root, values);
-    case 'install': return install(root, values);
+    case 'init': {
+      const options = { ...values };
+      if (!process.stdin.isTTY || !process.stdout.isTTY || !process.stderr.isTTY || !shouldPromptSkills(root, options)) {
+        return init(root, options);
+      }
+      options.skills = await promptSkills({ root, host: options.host, global: options.global });
+      const result = init(root, options);
+      const scope = options.global ? '全局技能安装完成' : '项目初始化完成';
+      console.log(result.skills.length ? `${scope}，已安装或更新 ${result.skills.length} 个技能。` : `${scope}。`);
+      return;
+    }
     case 'doctor': return doctor(root, values);
     case 'context': return context(root, { ...values, query: positionals.slice(1).join(' ') });
     case 'change': return changes(project(root), action, name, values);
@@ -62,11 +68,11 @@ async function main() {
 
 try {
   const output = await main();
-  if (output) console.log(JSON.stringify({ ok: true, ...output, step }));
+  if (output) console.log(JSON.stringify({ ok: true, ...output }));
   if (output?.ok === false) process.exitCode = 1;
 } catch (error) {
   const { code = 'INVALID', message } = error;
   const fix = code === 'ELOCKED' ? '等待当前写入结束，再重试同一命令' : error.fix ?? '核对命令、配置、路径与运行环境后重试';
-  console.log(JSON.stringify({ ok: false, step, completed: [], errors: [{ code, message, fix }] }));
+  console.log(JSON.stringify({ ok: false, completed: [], errors: [{ code, message, fix }] }));
   process.exitCode = 1;
 }

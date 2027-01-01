@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { globSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import os, { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
 import frontMatter from 'front-matter'
@@ -10,8 +10,15 @@ import { pathToFileURL } from 'node:url'
 const repo = resolve(import.meta.dirname, '..')
 const root = resolve(process.env.TRUSS_TEST_PACKAGE ?? repo)
 const { catalog, describe, runTool } = await import(pathToFileURL(join(root, 'lib/skills.mjs')))
-const { init, install, doctor } = await import(pathToFileURL(join(root, 'lib/hosts.mjs')))
+const { init, doctor } = await import(pathToFileURL(join(root, 'lib/hosts.mjs')))
 const markdown = new MarkdownIt()
+const emptyHome = mkdtempSync(join(tmpdir(), 'truss-skills-home-'))
+const originalHomedir = os.homedir
+test.before(() => { os.homedir = () => emptyHome })
+test.after(() => {
+  os.homedir = originalHomedir
+  rmSync(emptyHome, { recursive: true, force: true })
+})
 
 test('索引、规则引用和参考资料由各自目录直接分发', () => {
   const index = 'skills/truss-architecture/.truss-files.json'
@@ -106,9 +113,8 @@ const hosts = { codex: '.agents', claude: '.claude', pi: '.pi', opencode: '.open
 for (const [host, folder] of Object.entries(hosts)) {
   test(host + ' 单项选装时交付主技能资料，项目指引可单独使用', t => {
     const dir = workspace(t)
-    const guide = init(dir, { host }).files[0].path
+    const guide = init(dir, { host, skills: 'api-data' }).files[0].path
     assert.doesNotMatch(readFileSync(guide, 'utf8'), /references\//)
-    install(dir, { host, skills: 'api-data' })
     const main = join(dir, folder, 'skills/truss')
     for (const file of ['SKILL.md', ...describe('main').assets]) {
       const path = join(main, file)
@@ -123,7 +129,7 @@ for (const [host, folder] of Object.entries(hosts)) {
 
   test(host + ' 按链接复制主技能资料，专业技能同路径资料优先', t => {
     const dir = workspace(t)
-    install(dir, { host, skills: 'id:architecture,id:prd' })
+    init(dir, { host, skills: 'id:architecture,id:prd' })
     const base = join(dir, folder, 'skills')
     const architecture = join(base, 'truss-architecture')
     assertAssetCopy(join(architecture, 'references/artifact-scope.md'), 'truss', 'references/artifact-scope.md')
@@ -135,8 +141,7 @@ for (const [host, folder] of Object.entries(hosts)) {
   for (const { id, file } of catalog) {
     test(host + ' 单独选装 ' + id + ' 可直接读取方法与全部相对引用', t => {
       const dir = workspace(t)
-      init(dir, { host })
-      install(dir, { host, skills: 'id:' + id })
+      init(dir, { host, skills: 'id:' + id })
       const base = join(dir, folder, 'skills')
       const name = 'truss-' + id
       assert.deepEqual(readdirSync(base).sort(), ['truss', name])
@@ -160,7 +165,7 @@ for (const [host, folder] of Object.entries(hosts)) {
           assert.ok(existsSync(join(dirname(source), target)), resource + ' → ' + target)
         }
       }
-      assert.deepEqual(install(dir, { host }).skills, [id])
+      assert.deepEqual(init(dir, { host }).skills, [id])
       assert.ok(doctor(dir, { host }).ok)
     })
   }
@@ -168,19 +173,18 @@ for (const [host, folder] of Object.entries(hosts)) {
 
 test('自管模板阻止整批更新，恢复后补齐缺失的资料', t => {
   const dir = workspace(t)
-  init(dir)
-  install(dir, { skills: 'api-data' })
+  init(dir, { skills: 'api-data' })
   const base = join(dir, '.agents/skills/truss-api-data')
   const template = join(base, 'templates/api-ipc.md')
   const reference = join(base, 'references/restful-api-guide.md')
   const original = readFileSync(template)
   writeFileSync(template, '用户内容')
   rmSync(reference)
-  assert.throws(() => install(dir), /api-ipc/)
+  assert.throws(() => init(dir), /api-ipc/)
   assert.equal(readFileSync(template, 'utf8'), '用户内容')
   assert.equal(existsSync(reference), false)
   assert.equal(doctor(dir).ok, false)
   writeFileSync(template, original)
-  install(dir)
+  init(dir)
   assert.equal(doctor(dir).ok, true)
 })

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, globSync, lstatSync, mkdirSync, readlinkSync, symlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { inspectSkills, install } from '../lib/hosts.mjs'
+import { init, inspectSkills } from '../lib/hosts.mjs'
 import { catalog, skillsRoot } from '../lib/skills.mjs'
 
 const root = dirname(skillsRoot)
@@ -35,7 +35,7 @@ function sync(check) {
     }
   }
   if (!check && !errors.length) {
-    changes.push(...install(root, { host: hosts }).files.filter(file => file.status !== 'current'))
+    changes.push(...init(root, { host: hosts }).files.filter(file => file.status !== 'current'))
   }
   return { ok: !errors.length, step: 'sync-skills', mode: check ? 'check' : 'sync', skillsCount: catalog.length + 1, changes, errors }
 }

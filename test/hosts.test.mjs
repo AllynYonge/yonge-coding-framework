@@ -1,14 +1,30 @@
 import assert from 'node:assert/strict'
 import { hash } from 'node:crypto'
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync, symlinkSync, lstatSync, mkdirSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync, symlinkSync, lstatSync, mkdirSync } from 'node:fs'
 import os from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { PassThrough } from 'node:stream'
 import test from 'node:test'
-import { doctor, init, install } from '../lib/hosts.mjs'
+import { doctor, init, promptSkills, shouldPromptSkills } from '../lib/hosts.mjs'
 import { catalog } from '../lib/skills.mjs'
 
+const emptyHome = realpathSync(mkdtempSync(join(os.tmpdir(), 'truss-empty-home-')))
+let activeHome = emptyHome
+const originalHomedir = os.homedir
+test.before(() => {
+  os.homedir = () => activeHome
+})
+test.beforeEach(() => {
+  activeHome = emptyHome
+})
+test.after(() => {
+  os.homedir = originalHomedir
+  rmSync(emptyHome, { recursive: true, force: true })
+})
+
 function workspace(t) {
-  const root = mkdtempSync(join(os.tmpdir(), 'truss-hosts-'))
+  const root = realpathSync(mkdtempSync(join(os.tmpdir(), 'truss-hosts-')))
   t.after(() => rmSync(root, { recursive: true }))
   return root
 }
@@ -26,12 +42,12 @@ test('仓库宿主入口直接指向主技能和专业技能源码目录', () =>
   }
 })
 
-test('首次接入生成指引与默认 Schema，重复接入保留项目定制', t => {
+test('首次接入生成指引、默认 Schema 与全部技能，重复接入保留项目定制', t => {
   const root = workspace(t)
   assert.equal(doctor(root).ok, false)
   assert.deepEqual(readdirSync(root), [])
   assert.deepEqual(init(root).hosts, ['codex'])
-  assert.deepEqual(readdirSync(root).sort(), ['AGENTS.md', 'truss'])
+  assert.deepEqual(readdirSync(root).sort(), ['.agents', 'AGENTS.md', 'truss'])
   const template = join(root, 'truss/schemas/default.yaml')
   assert.equal(readFileSync(template, 'utf8'), readFileSync(join(import.meta.dirname, '../lib/default-schema.yaml'), 'utf8'))
   writeFileSync(template, 'plan.md: [proposal.md]\n')
@@ -54,10 +70,10 @@ test('按宿主识别已有指令，只刷新受管段，并保护损坏的标�
   const content = readFileSync(file, 'utf8')
   assert.ok(content.startsWith(before) && content.endsWith(after))
   assert.ok(content.includes('truss context'))
-  assert.deepEqual(readdirSync(root).sort(), ['CLAUDE.md', 'truss'])
+  assert.deepEqual(readdirSync(root).sort(), ['.claude', 'CLAUDE.md', 'truss'])
   appendFileSync(file, '<!-- truss:start -->')
   assert.throws(() => init(root, { host: 'all' }), /CLAUDE.md/)
-  assert.deepEqual(readdirSync(root).sort(), ['CLAUDE.md', 'truss'])
+  assert.deepEqual(readdirSync(root).sort(), ['.claude', 'CLAUDE.md', 'truss'])
   assert.equal(readFileSync(file, 'utf8'), content + '<!-- truss:start -->')
 })
 
@@ -65,7 +81,9 @@ test('四个宿主按域和动作选装，按需加载单个专业方法', t => 
   const root = workspace(t)
   const options = { host: 'all', skills: 'product, id:api-data' }
   const ids = catalog.filter(entry => entry.domain === 'product' || entry.id === 'api-data').map(entry => entry.id)
-  assert.deepEqual(install(root, options).skills, ids)
+  const first = init(root, options)
+  assert.deepEqual(first.skills, ids)
+  assert.equal(first.files.filter(file => dirname(file.path) === root && file.path.endsWith('.md')).length, 2)
   for (const dir of ['.agents', '.claude', '.pi', '.opencode']) {
     const folder = join(root, dir, 'skills')
     const expected = ['truss', ...ids.map(id => 'truss-' + id)]
@@ -76,8 +94,7 @@ test('四个宿主按域和动作选装，按需加载单个专业方法', t => 
     assert.match(content, /幂等键作用域/)
     assert.match(readFileSync(join(folder, 'truss/references/publication.md'), 'utf8'), /归档与长期规范同步/)
   }
-  assert.ok(install(root, options).files.every(file => file.status === 'current'))
-  assert.equal(init(root, options).files.filter(file => file.path.endsWith('.md')).length, 2)
+  assert.ok(init(root, options).files.every(file => file.status === 'current'))
   assert.equal(doctor(root, options).ok, true)
 })
 
@@ -85,7 +102,6 @@ test('四宿主诊断并补齐架构技能引用的主技能资料，重装保�
   const root = workspace(t)
   const options = { host: 'all', skills: 'id:architecture' }
   init(root, options)
-  install(root, options)
   const resource = 'references/artifact-scope.md'
   const original = readFileSync(join(import.meta.dirname, '../skills/truss', resource))
   const copies = ['.agents', '.claude', '.pi', '.opencode'].map(dir => join(root, dir, 'skills/truss-architecture', resource))
@@ -93,7 +109,7 @@ test('四宿主诊断并补齐架构技能引用的主技能资料，重装保�
   const missing = doctor(root, options)
   assert.equal(missing.ok, false)
   assert.deepEqual(missing.files.filter(file => file.status !== 'current'), copies.map(path => ({ path, status: 'missing' })))
-  install(root)
+  init(root)
   for (const path of copies) {
     assert.ok(lstatSync(path).isFile(), path)
     assert.ok(readFileSync(path).equals(original), path)
@@ -104,29 +120,29 @@ test('四宿主诊断并补齐架构技能引用的主技能资料，重装保�
   const customized = doctor(root, options)
   assert.equal(customized.ok, false)
   assert.deepEqual(customized.files.filter(file => file.status !== 'current'), copies.map(path => ({ path, status: 'conflict' })))
-  assert.throws(() => install(root), /artifact-scope/)
+  assert.throws(() => init(root), /artifact-scope/)
   for (const path of copies) assert.equal(readFileSync(path, 'utf8'), '项目定制')
 })
 
-test('默认安装首次分发全部技能，重装只修复各宿主选装的内容', t => {
+test('默认初始化首次分发全部技能，重跑只修复各宿主选装的内容', t => {
   const fresh = workspace(t)
-  assert.deepEqual(install(fresh).skills, catalog.map(item => item.id))
+  assert.deepEqual(init(fresh).skills, catalog.map(item => item.id))
   const root = workspace(t)
-  install(root, { host: 'codex', skills: 'api-data' })
-  install(root, { host: 'claude', skills: 'prd' })
+  init(root, { host: 'codex', skills: 'api-data' })
+  init(root, { host: 'claude', skills: 'prd' })
   mkdirSync(join(root, '.pi'))
   rmSync(join(root, '.agents/skills/truss-api-data'), { recursive: true })
-  assert.deepEqual(install(root).skills, ['api-data', 'prd'])
+  assert.deepEqual(init(root).skills, ['api-data', 'prd'])
   assert.deepEqual(readdirSync(join(root, '.agents/skills')).sort(), ['truss', 'truss-api-data'])
   assert.deepEqual(readdirSync(join(root, '.claude/skills')).sort(), ['truss', 'truss-prd'])
   assert.deepEqual(readdirSync(join(root, '.pi')), [])
-  assert.ok(install(root).files.every(file => file.status === 'current'))
+  assert.ok(init(root).files.every(file => file.status === 'current'))
 })
 
 test('刷新旧受管入口并保留同目录的用户资料', t => {
   const root = workspace(t)
   const options = { skills: 'api-data' }
-  install(root, options)
+  init(root, options)
   const dir = join(root, '.agents/skills/truss-api-data')
   const path = join(dir, 'SKILL.md')
   const original = readFileSync(path, 'utf8')
@@ -134,7 +150,7 @@ test('刷新旧受管入口并保留同目录的用户资料', t => {
   writeFileSync(path, `${old}<!-- truss:sha256 ${hash('sha256', old)} -->\n`)
   writeFileSync(join(dir, 'notes.md'), '个人补充')
   assert.ok(doctor(root).files.some(file => file.path === path && file.status === 'outdated'))
-  assert.ok(install(root, options).files.some(file => file.path === path && file.status === 'updated'))
+  assert.ok(init(root, options).files.some(file => file.path === path && file.status === 'updated'))
   assert.equal(readFileSync(path, 'utf8'), original)
   assert.equal(readFileSync(join(dir, 'notes.md'), 'utf8'), '个人补充')
 })
@@ -144,10 +160,10 @@ test('技能冲突时整批停止，诊断与重试保留用户定制', t => {
   const options = { skills: 'api-data' }
   const dir = join(root, '.agents/skills')
   const file = join(dir, 'truss-api-data/SKILL.md')
-  install(root, options)
+  init(root, options)
   appendFileSync(file, '用户定制')
   const content = readFileSync(file, 'utf8')
-  assert.throws(() => install(root, { skills: 'prd,api-data' }), /truss-api-data/)
+  assert.throws(() => init(root, { skills: 'prd,api-data' }), /truss-api-data/)
   assert.deepEqual(readdirSync(dir).sort(), ['truss', 'truss-api-data'])
   assert.ok(doctor(root).files.some(entry => entry.path === file && entry.status === 'conflict'))
   assert.equal(readFileSync(file, 'utf8'), content)
@@ -155,31 +171,31 @@ test('技能冲突时整批停止，诊断与重试保留用户定制', t => {
 
 test('拒绝无效选择并区分同名领域和动作', t => {
   const root = workspace(t)
-  assert.throws(() => install(root, { host: 'unknown' }), /unknown/)
-  assert.throws(() => install(root, { skills: 'contracts,unknown' }), /unknown/)
+  assert.throws(() => init(root, { host: 'unknown' }), /unknown/)
+  assert.throws(() => init(root, { skills: 'contracts,unknown' }), /unknown/)
   assert.deepEqual(readdirSync(root), [])
-  assert.deepEqual(install(root, { skills: 'contracts' }).skills, ['api-data', 'implspec'])
-  assert.deepEqual(install(root, { skills: 'id:architecture' }).skills, ['architecture'])
-  assert.ok(install(root, { skills: 'architecture' }).skills.includes('poc'))
+  assert.deepEqual(init(root, { skills: 'contracts' }).skills, ['api-data', 'implspec'])
+  assert.deepEqual(init(root, { skills: 'id:architecture' }).skills, ['architecture'])
+  assert.ok(init(root, { skills: 'architecture' }).skills.includes('poc'))
 })
 
 test('选装后按各宿主给出缺失实施能力的准确续装参数', t => {
   const root = workspace(t)
-  init(root, { host: 'all' })
-  install(root, { host: 'codex', skills: 'api-data' })
-  install(root, { host: 'claude', skills: 'apply' })
+  init(root, { host: 'all', skills: 'none' })
+  init(root, { host: 'codex', skills: 'api-data' })
+  init(root, { host: 'claude', skills: 'apply' })
   const { handoffs } = doctor(root, { host: 'all', skills: 'id:apply' })
   assert.equal(handoffs.some(item => item.host === 'claude'), false)
   assert.deepEqual(handoffs.find(item => item.host === 'codex').command,
-    ['truss', 'install', '--host', 'codex', '--skills', 'id:apply', '--root', root])
+    ['truss', 'init', '--host', 'codex', '--skills', 'id:apply', '--root', root])
 })
 
-test('全局安装与诊断使用独立的宿主目录', t => {
+test('全局初始化与诊断使用独立的宿主目录', t => {
   const root = workspace(t)
   const userDir = workspace(t)
-  t.mock.method(os, 'homedir', () => userDir)
+  activeHome = userDir
   const options = { global: true, host: 'all', skills: 'id:api-data' }
-  install(root, options)
+  init(root, options)
   for (const dir of ['.agents', '.claude', '.pi/agent', '.config/opencode']) {
     assert.deepEqual(readdirSync(join(userDir, dir, 'skills')).sort(), ['truss', 'truss-api-data'])
   }
@@ -189,11 +205,11 @@ test('全局安装与诊断使用独立的宿主目录', t => {
 
 test('默认诊断和刷新覆盖项目内所有已受管指引', t => {
   const root = workspace(t)
-  init(root, { host: 'all' })
+  init(root, { host: 'all', skills: 'none' })
   const file = join(root, 'CLAUDE.md')
   writeFileSync(file, '项目约定\n<!-- truss:start -->旧入口<!-- truss:end -->')
   assert.equal(doctor(root).ok, false)
-  install(root)
+  init(root)
   assert.match(readFileSync(file, 'utf8'), /^项目约定[\s\S]*truss context/)
   assert.equal(doctor(root, { host: 'all' }).ok, true)
 })
@@ -202,7 +218,7 @@ test('首次初始化可创建指引别名的项目内目标，拒绝项目外�
   const root = workspace(t)
   const alias = join(root, 'AGENTS.md')
   symlinkSync('CLAUDE.md', alias)
-  assert.equal(init(root, { host: 'all' }).files.filter(file => file.path.endsWith('.md')).length, 1)
+  assert.equal(init(root, { host: 'all' }).files.filter(file => dirname(file.path) === root && file.path.endsWith('.md')).length, 1)
   assert.ok(lstatSync(alias).isSymbolicLink())
   assert.equal(doctor(root).ok, true)
   const other = workspace(t)
@@ -231,28 +247,28 @@ test('移除自管技能后只核对用户选装的动作', t => {
   writeFileSync(join(target, 'SKILL.md'), '自管 PRD')
   const link = join(dir, 'truss-prd')
   symlinkSync(target, link)
-  t.mock.method(os, 'homedir', () => root)
+  activeHome = root
   const options = { global: true, host: 'codex' }
-  install(root, { ...options, skills: 'api-data' })
+  init(root, { ...options, skills: 'api-data' })
   assert.deepEqual(doctor(root, options).skills, ['api-data'])
   rmSync(link)
   assert.equal(doctor(root, options).ok, true)
 })
 
-test('全局安装可通过宿主父目录软链首次创建技能目录', t => {
+test('全局初始化可通过宿主父目录软链首次创建技能目录', t => {
   const userDir = workspace(t)
   const dotfiles = workspace(t)
-  t.mock.method(os, 'homedir', () => userDir)
+  activeHome = userDir
   symlinkSync(dotfiles, join(userDir, '.claude'))
   const options = { global: true, host: 'claude' }
-  install(userDir, { ...options, skills: 'api-data' })
+  init(userDir, { ...options, skills: 'api-data' })
   assert.deepEqual(readdirSync(join(dotfiles, 'skills')).sort(), ['truss', 'truss-api-data'])
   assert.equal(doctor(userDir, options).ok, true)
 })
 
 test('按单个技能链接的 dotfiles 保持软链和用户内容', t => {
   const userDir = workspace(t)
-  t.mock.method(os, 'homedir', () => userDir)
+  activeHome = userDir
   const dir = join(userDir, '.agents/skills')
   const linked = join(dir, 'truss-api-data')
   const target = join(userDir, 'dotfiles/api-data')
@@ -260,12 +276,12 @@ test('按单个技能链接的 dotfiles 保持软链和用户内容', t => {
   mkdirSync(target, { recursive: true })
   symlinkSync(target, linked)
   const options = { global: true, host: 'codex' }
-  install(userDir, { ...options, skills: 'api-data' })
+  init(userDir, { ...options, skills: 'api-data' })
   assert.equal(doctor(userDir, options).ok, true)
   const file = join(target, 'SKILL.md')
   writeFileSync(file, '自管技能')
   assert.ok(doctor(userDir, options).files.some(item => item.status === 'external'))
-  install(userDir, options)
+  init(userDir, options)
   assert.equal(readFileSync(file, 'utf8'), '自管技能')
   assert.ok(lstatSync(linked).isSymbolicLink())
 })
@@ -275,18 +291,17 @@ test('指引别名只更新一次，越界目标禁止写入', t => {
   const file = join(root, 'CLAUDE.md')
   writeFileSync(file, '用户约定')
   symlinkSync('CLAUDE.md', join(root, 'AGENTS.md'))
-  assert.equal(init(root, {host:'all'}).files.filter(file => file.path.endsWith('.md')).length, 1)
-  assert.equal(doctor(root, {host:'all'}).ok, true)
+  assert.equal(init(root, { host: 'all' }).files.filter(file => dirname(file.path) === root && file.path.endsWith('.md')).length, 1)
+  assert.equal(doctor(root, { host: 'all' }).ok, true)
   assert.ok(lstatSync(join(root, 'AGENTS.md')).isSymbolicLink())
   const outside = workspace(t)
   symlinkSync(file, join(outside, 'AGENTS.md'))
   assert.throws(() => init(outside))
-});
+})
 
 test('诊断报告运行环境，缺少可选工具不影响接入结果', t => {
   const root = workspace(t)
-  init(root)
-  install(root, { skills: 'api-data' })
+  init(root, { skills: 'api-data' })
   const result = doctor(root)
   assert.equal(result.ok, true)
   const ids = result.environment.map(check => check.id)
@@ -310,24 +325,127 @@ test('诊断报告运行环境，缺少可选工具不影响接入结果', t => 
 test('全局软链技能目录按已安装子集诊断，更新保持子集并刷新指引', t => {
   const homeDir = workspace(t)
   const root = workspace(t)
-  t.mock.method(os, 'homedir', () => homeDir)
-  mkdirSync(join(homeDir,'.agents'))
-  mkdirSync(join(homeDir,'dotfiles'))
-  symlinkSync('../dotfiles',join(homeDir,'.agents/skills'))
-  const options = {global:true, host:'codex'}
-  assert.equal(doctor(root,options).ok,false)
-  install(root,{...options,skills:'api-data'})
-  assert.equal(doctor(root,options).ok,true)
-  assert.deepEqual(doctor(root,options).skills,['api-data'])
-  install(root,options)
-  assert.equal(readdirSync(join(homeDir,'dotfiles')).length,2)
+  activeHome = homeDir
+  mkdirSync(join(homeDir, '.agents'))
+  mkdirSync(join(homeDir, 'dotfiles'))
+  symlinkSync('../dotfiles', join(homeDir, '.agents/skills'))
+  const options = { global: true, host: 'codex' }
+  assert.equal(doctor(root, options).ok, false)
+  init(root, { ...options, skills: 'api-data' })
+  assert.equal(doctor(root, options).ok, true)
+  assert.deepEqual(doctor(root, options).skills, ['api-data'])
+  init(root, options)
+  assert.equal(readdirSync(join(homeDir, 'dotfiles')).length, 2)
+  const skipped = init(root)
+  assert.deepEqual(skipped.skippedGlobalSkills, ['codex'])
+  assert.equal(existsSync(join(root, '.agents')), false)
+  init(root, { skills: 'api-data' })
+  writeFileSync(join(root, 'AGENTS.md'), '用户\n<!-- truss:start -->旧指引<!-- truss:end -->')
   init(root)
-  install(root,{skills:'api-data'})
-  writeFileSync(join(root,'AGENTS.md'),'用户\n<!-- truss:start -->旧指引<!-- truss:end -->')
-  install(root)
-  assert.equal(doctor(root).ok,true)
-  assert.equal(readdirSync(join(root,'.agents/skills')).length,2)
-  rmSync(join(root,'.agents/skills/truss-api-data/SKILL.md'))
+  assert.equal(doctor(root).ok, true)
+  assert.equal(readdirSync(join(root, '.agents/skills')).length, 2)
+  rmSync(join(root, '.agents/skills/truss-api-data/SKILL.md'))
   assert.equal(doctor(root).ok, false)
-  assert.match(readFileSync(join(root,'AGENTS.md'),'utf8'), /^用户\n.*[\s\S]*truss context/)
+  assert.match(readFileSync(join(root, 'AGENTS.md'), 'utf8'), /^用户\n.*[\s\S]*truss context/)
+})
+
+test('全局已装技能时项目级 init 默认跳过本地复制，支持显式覆盖与 none 跳过', t => {
+  const homeDir = workspace(t)
+  const root = workspace(t)
+  activeHome = homeDir
+  init(root, { global: true, host: 'claude', skills: 'api-data' })
+  assert.equal(shouldPromptSkills(root, { host: 'claude' }), true)
+  const first = init(root, { host: 'claude' })
+  assert.deepEqual(first.skippedGlobalSkills, ['claude'])
+  assert.deepEqual(first.skills, [])
+  assert.equal(existsSync(join(root, '.claude')), false)
+  assert.equal(existsSync(join(root, 'CLAUDE.md')), true)
+  assert.equal(doctor(root, { host: 'claude', skills: 'id:api-data' }).handoffs.length, 0)
+  assert.equal(doctor(root, { host: 'claude', skills: 'id:prd' }).handoffs.length, 1)
+
+  const forced = init(root, { host: 'claude', skills: 'all' })
+  assert.equal(forced.skills.length, catalog.length)
+  assert.equal(existsSync(join(root, '.claude/skills/truss/SKILL.md')), true)
+
+  const bare = workspace(t)
+  const noneResult = init(bare, { host: 'codex', skills: 'none' })
+  assert.deepEqual(noneResult.skills, [])
+  assert.deepEqual(readdirSync(bare).sort(), ['AGENTS.md', 'truss'])
+  assert.throws(() => init(bare, { global: true, host: 'codex', skills: 'none' }), { code: 'SKILL' })
+})
+
+test('项目初始化后删除预设模板，重跑 init 补装或刷新技能时不恢复被删预设', t => {
+  const root = workspace(t)
+  init(root, { host: 'codex', skills: 'api-data' })
+  const preset = join(root, 'truss/schemas/bugfix.yaml')
+  assert.equal(existsSync(preset), true)
+  rmSync(preset)
+  init(root, { host: 'codex', skills: 'prd' })
+  assert.equal(existsSync(preset), false)
+  init(root)
+  assert.equal(existsSync(preset), false)
+})
+
+test('TTY 平铺技能列表支持默认全选、逐项取消、全部取消返回 none 与取消中止', async t => {
+  const root = workspace(t)
+  assert.equal(shouldPromptSkills(root), true)
+  assert.equal(shouldPromptSkills(root, { skills: 'api-data' }), false)
+  assert.equal(shouldPromptSkills(join(import.meta.dirname, '..')), false)
+
+  const runPicker = (keys, options = {}) => {
+    const input = new PassThrough()
+    const output = new PassThrough()
+    const promise = promptSkills({ root, ...options, input, output })
+    keys.forEach((key, index) => setTimeout(() => input.write(key), 20 * (index + 1)))
+    return promise
+  }
+
+  const allPicked = await runPicker(['\r'])
+  assert.equal(allPicked, catalog.map(item => 'id:' + item.id).join(','))
+
+  const partial = await runPicker([' ', '\r'])
+  const expectedPartial = catalog.slice(1).map(item => 'id:' + item.id).join(',')
+  assert.equal(partial, expectedPartial)
+
+  const deselectAllKeys = [' ', ...catalog.slice(1).flatMap(() => ['\x1b[B', ' ']), '\r']
+  assert.equal(await runPicker(deselectAllKeys), 'none')
+
+  // 按 Ctrl+C 取消时抛出 CANCELLED
+  await assert.rejects(() => runPicker(['\x03']), { code: 'CANCELLED' })
+
+  init(root, { skills: 'api-data' })
+  assert.equal(shouldPromptSkills(root), true)
+  assert.equal(await runPicker(['\r']), 'id:api-data')
+  assert.equal(await runPicker(['\x1b[B', ' ', '\r']), 'id:api-data,id:apply')
+
+  activeHome = workspace(t)
+  init(root, { global: true, host: 'claude', skills: 'prd' })
+  assert.equal(await runPicker(['\r'], { global: true, host: 'claude' }), 'id:prd')
+  assert.equal(await runPicker(['\r'], { host: 'claude' }), 'none')
+  assert.equal(await runPicker(['\r'], { host: 'codex' }), 'id:api-data')
+})
+
+test('CLI 暴露合并后的 init 入口并移除 install 命令', t => {
+  const root = workspace(t)
+  const bin = join(import.meta.dirname, '../bin/truss.mjs')
+  const run = args => spawnSync(process.execPath, [bin, ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, HOME: emptyHome },
+  })
+  const help = JSON.parse(run(['--help']).stdout)
+  assert.equal(help.commands.includes('init'), true)
+  assert.equal(help.commands.includes('install'), false)
+
+  const removed = run(['install'])
+  assert.equal(removed.status, 1)
+  assert.equal(JSON.parse(removed.stdout).errors[0].code, 'COMMAND')
+
+  const created = run(['init', '--host', 'codex', '--skills', 'api-data'])
+  assert.equal(created.status, 0, created.stdout + created.stderr)
+  const parsed = JSON.parse(created.stdout)
+  assert.equal(parsed.ok, true)
+  assert.deepEqual(parsed.skills, ['api-data'])
+  assert.equal(parsed.schema, 'auto')
+  assert.equal(existsSync(join(root, '.agents/skills/truss-api-data/SKILL.md')), true)
 })

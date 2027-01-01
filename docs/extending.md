@@ -10,7 +10,7 @@
 
 `*.test.mjs`、符号链接和子目录中的文件均不公开。技能内部模块放在本技能的 `scripts/lib/`，如 `skills/truss-implspec/scripts/lib/rule-refs.mjs`。跨技能公共模块放在仓库根目录的 `lib/`，如 `lib/spec-index.mjs`。依赖随主包安装。在仓库根目录运行 `node scripts/sync-skills.mjs --test`，自动发现并运行各技能的 `scripts/*.test.mjs`。
 
-`init` 只写入宿主指引、项目配置和模板。指引取自主技能正文首个二级标题之前的通用说明。相对资料链接放在后续章节，随 `install` 分发。在项目或全局安装范围重跑 `install` 刷新，再用 `doctor` 检查；全局操作均加 `--global`。
+`init` 在项目级写入宿主指引、项目配置、初始模板，并安装或刷新所选技能；`--global` 只管理用户目录技能池。指引取自主技能正文首个二级标题之前的通用说明，相对资料链接放在后续章节并随技能分发。在项目或全局安装范围重跑 `init` 刷新，再用 `doctor` 检查；全局操作均加 `--global`。
 
 支持 Auto 的专业技能在 `SKILL.md` 开头的 `metadata.artifacts` 下声明产物。每个类型写明 `output` 和适用条件 `when`，可附 `template`、`instruction` 和 `validate.tool`。例如在 `metadata` 下与 `domain`、`inputs` 同级写入以下内容。
 

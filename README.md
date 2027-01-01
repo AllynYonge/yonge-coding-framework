@@ -11,11 +11,10 @@ npm install --no-package-lock
 npm install --global .
 cd /path/to/project
 truss init --host codex
-truss install --host codex
 truss doctor --host codex
 ```
 
-`init` 只写入宿主指引、项目配置和模板。`install` 首次默认安装全部技能，可按领域或动作选装，加 `--global` 可跨项目使用。升级后在原安装范围重跑 `install`，按各宿主的选装记录刷新技能和资料，再用 `doctor` 检查。宿主按技能描述匹配请求，可直接告诉 Agent “给订单增加部分退款，保持已有客户端可用”。
+`truss init` 一步完成宿主指引、项目配置、初始模板和技能安装。在交互式终端运行且未传 `--skills` 时，每次都会弹出技能列表。首次默认全选，重跑时预选当前安装范围内已装的技能；非交互环境或传入 `--skills` 时按参数执行，支持领域/动作名、`all` 与 `none`。加 `--global` 可将技能安装到用户目录跨项目共用，项目选择器默认不勾选仅全局安装的技能。升级或补装技能时，在原安装范围重跑 `truss init`，再用 `doctor` 检查。宿主按技能描述匹配请求，可直接告诉 Agent “给订单增加部分退款，保持已有客户端可用”。
 
 新项目默认使用 Auto Schema。局部修复可直接验证。需要跟踪时，Agent 先匹配框架自带的新功能、接口、页面、数据迁移、缺陷修复预设，范围不符时再动态设计。用 `truss change schema` 查看预设和可选产物，用 `truss change show <name>` 查看本次决定和依赖。[预设与 Auto 教程](docs/custom-schema.md)
 

@@ -48,7 +48,7 @@
 | 测试 | `qa` | 浏览器 QA、交互体验验收、基线对比与缺陷复测 |
 | 审查 | `review` | 代码审查、指定差异内的精简改动、独立复核 |
 
-`truss init` 只写入宿主指引、项目配置和模板。用 `truss install --skills contracts,testing` 选装原生技能，`id:<动作>` 精确选择与领域同名的动作。在原安装范围重跑 `truss install` 刷新入口和资料，用 `truss doctor` 检查；全局操作均加 `--global`。Codex、Claude Code、Pi 和 OpenCode 共用方法。
+`truss init` 写入宿主指引、项目配置、初始模板并安装或刷新所选技能。交互式终端未传 `--skills` 时每次提供多选，首次默认全选，重跑预选当前范围已装的技能；命令行可通过 `--skills contracts,testing` 选装原生技能，`id:<动作>` 精确选择与领域同名的动作，`--skills none` 跳过技能复制。在原安装范围重跑 `truss init` 刷新入口和资料，用 `truss doctor` 检查；全局操作均加 `--global`。Codex、Claude Code、Pi 和 OpenCode 共用方法。
 
 框架源码仓库用 `node scripts/sync-skills.mjs` 更新各专业技能内通用资料的受管实体副本，同步前校验摘要以保护定制。用 `node scripts/sync-skills.mjs --check` 只读检查。仓库自用的 project-context 独立注册。
 

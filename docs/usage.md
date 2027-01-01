@@ -29,7 +29,7 @@ npm install --global .
 truss --help
 ```
 
-`--help` 应列出八个顶层命令。本地目录的全局安装通常链接到这份源码，保留源码目录和依赖。需要独立安装时，在源码仓库执行 `npm pack`，再用 `npm install --global <生成的tgz文件>` 安装。安装包内的手册位于全局 npm 模块目录下的 `truss/docs/usage.md`，可用 `npm root --global` 查看模块目录。
+`--help` 应列出七个顶层命令。本地目录的全局安装通常链接到这份源码，保留源码目录和依赖。需要独立安装时，在源码仓库执行 `npm pack`，再用 `npm install --global <生成的tgz文件>` 安装。安装包内的手册位于全局 npm 模块目录下的 `truss/docs/usage.md`，可用 `npm root --global` 查看模块目录。
 
 进入目标项目，按宿主接入。项目级路径相对项目根，全局路径相对当前用户主目录。
 
@@ -43,7 +43,6 @@ truss --help
 ```sh
 cd /path/to/project
 truss init --host codex
-truss install --host codex
 truss doctor --host codex
 ```
 
@@ -51,22 +50,24 @@ truss doctor --host codex
 
 ### 选装、跨项目使用与更新
 
-下列命令按需要选择。第一组为当前项目的 Codex 增加接口设计、计划与实施能力。第二组将技能放到用户目录，各目标项目分别执行 `init` 接入指引。
+在交互式终端运行 `truss init` 且未传 `--skills` 时，每次都会弹出技能列表。首次默认全选，重跑时预选目标宿主在当前安装范围内共同安装的技能。仅全局安装的技能在项目列表中默认不勾选。空格切换单个技能，回车确认。取消勾选会保留已装技能，项目内全部取消只写入指引、配置与模板。交互确认成功后显示一行摘要。管道、脚本或显式传入 `--skills` 时直接按参数执行，保持纯 JSON 输出。
+
+下列命令按需要选择。第一组为当前项目的 Codex 安装接口设计、计划与实施能力。第二组将技能放到用户目录，再进目标项目执行 `truss init`（仅有全局安装时，直接回车即可跳过本地复制）。
 
 ```sh
-truss install --host codex --skills api-data,plan,apply
+truss init --host codex --skills api-data,plan,apply
 truss doctor --host codex --skills id:apply
 ```
 
 ```sh
-truss install --global --host claude
+truss init --global --host claude
 truss doctor --global --host claude
 truss init --host claude
 ```
 
-选装会同时交付主技能 `truss`。`--skills architecture` 选择整个架构领域，`--skills id:architecture` 只选择架构设计动作。新增选装会保留此前已装的技能。升级 CLI 后，在原安装范围重跑 `install` 和 `doctor`。项目级安装使用目标项目目录，用户级安装继续带 `--global`。
+选装会同时交付主技能 `truss`。`--skills architecture` 选择整个架构领域，`--skills id:architecture` 只选择架构设计动作，`--skills all` 安装全部技能（可强制写入本地覆盖全局跳过），`--skills none` 仅初始化项目指引、配置与模板。新增选装会保留此前已装的技能。升级 CLI 后，在原安装范围重跑 `truss init` 和 `truss doctor`；项目已配置 `schema` 后重跑不会恢复用户主动删除的预设模板。项目级更新在目标项目目录执行，用户级更新继续带 `--global`。
 
-`init` 只写入宿主指引、项目配置和模板。指引文件中 `<!-- truss:start -->` 与 `<!-- truss:end -->` 之间的受管段落取自主技能正文里第一个二级标题之前的部分。`install` 首次默认安装主技能和全部专业技能，重跑时按各宿主已有范围刷新技能和资料，项目级安装还会刷新已有受管指引。`doctor` 只读检查技能入口、受管资料和运行环境。
+`init` 在项目级写入宿主指引、项目配置、初始模板和所选技能，在 `--global` 下只管理用户目录的技能池。指引文件中 `<!-- truss:start -->` 与 `<!-- truss:end -->` 之间的受管段落取自主技能正文里第一个二级标题之前的部分。`doctor` 只读检查技能入口、受管资料和运行环境。
 
 宿主按技能 Markdown 中的相对链接在本技能目录内读取资料。安装时优先使用技能自有文件；缺少时从主技能 `skills/truss/` 按同一相对路径复制，并递归解析 Markdown 引用。两处均缺失或路径越界时拒绝安装。技能目录下的 `.truss-files.json` 记录受管资料的内容摘要。刷新时发现定制冲突会报告 `conflict`，整批不写入。
 
@@ -97,8 +98,7 @@ truss init --host claude
 ```sh
 mkdir truss-demo
 cd truss-demo
-truss init --host codex
-truss install --host codex --skills plan,apply,testing
+truss init --host codex --skills plan,apply,testing
 truss doctor --host codex
 ```
 
@@ -205,12 +205,11 @@ truss context --change search 搜索词
 
 ## 命令总览
 
-常规命令默认以当前目录为项目根，可用 `--root <已存在目录>` 指定项目。自动化调用同时读取退出码和 JSON 中的 `ok`、`step`。失败时优先查看 `errors[].code`、`message`、`fix` 与已完成项 `completed`。`doctor` 通过 `files`、`environment` 和 `handoffs` 报告诊断。`tool` 将工具名后的参数原样传给脚本，脚本决定工作区参数、输出格式和退出码。
+常规命令默认以当前目录为项目根，可用 `--root <已存在目录>` 指定项目。自动化调用同时读取退出码和 JSON 中的 `ok`。失败时优先查看 `errors[].code`、`message`、`fix` 与已完成项 `completed`。`doctor` 通过 `files`、`environment` 和 `handoffs` 报告诊断。`tool` 将工具名后的参数原样传给脚本，脚本决定工作区参数、输出格式和退出码。
 
 | 命令 | 用途 |
 |---|---|
-| `truss init` | 写入宿主受管指引，准备项目配置、五种场景预设和通用模板 |
-| `truss install` | 安装或刷新选定技能、配套资料和已有受管指引 |
+| `truss init` | 写入宿主受管指引、项目配置与初始模板，并安装或刷新所选技能 |
 | `truss doctor` | 只读检查技能入口、受管资料、已装动作和运行环境 |
 | `truss tool <id> <name> [args...]` | 在当前目录运行内置主技能或专业技能的公开工具 |
 | `truss context [query]` | 按关键词和路径检索项目原文 |
@@ -222,8 +221,7 @@ truss context --change search 搜索词
 
 ```text
 truss --help
-truss init [--host <宿主>]
-truss install [--host <宿主>] [--skills <逗号分隔列表>] [--global]
+truss init [--host <宿主>] [--skills <逗号分隔列表|all|none>] [--global]
 truss doctor [--host <宿主>] [--skills <逗号分隔列表>] [--global]
 truss context [关键词] [--source <来源>] [--change <名称>] [--path <文件>] [--limit <正整数>]
 truss change create <名称> --goal <目标> [--schema <名称>] [--include <产物ID列表>] [--base <Git引用>] [--review]

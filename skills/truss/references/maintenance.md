@@ -18,7 +18,7 @@
 
 在对应安装范围执行 `truss doctor --host <宿主>`，全局加 `--global`。对照返回的 skills、files 和 environment 与实际入口，区分技能未选装、受管资料缺失、用户定制冲突及执行环境缺失。
 
-`truss init` 只写入宿主指引、项目配置和模板。新增技能用 `truss install --host <宿主> --skills id:<动作>`，刷新已有安装用 `truss install --host <宿主>`。全局安装和检查均加 `--global`。遇到摘要冲突时先核实并保留定制内容，再刷新并用 `doctor` 复查。
+`truss init` 写入宿主指引、项目配置、初始模板，并安装或刷新所选技能。新增技能用 `truss init --host <宿主> --skills id:<动作>`，刷新已有安装直接重跑 `truss init --host <宿主>`；只初始化项目骨架用 `--skills none`，全局安装与刷新加 `--global`。遇到摘要冲突时先核实并保留定制内容，再刷新并用 `doctor` 复查。
 
 资料缺失时，从引用所在的 Markdown 核对本技能内的相对路径。安装时优先使用自有文件，缺少时从主技能 `skills/truss/` 按同一相对路径复制，递归检查 Markdown 引用。两处都缺失或引用越界时拒绝安装。
 
