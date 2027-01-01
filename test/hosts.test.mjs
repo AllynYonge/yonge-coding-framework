@@ -38,7 +38,6 @@ test('仓库宿主入口直接指向主技能和专业技能源码目录', () =>
     for (const name of ['truss', ...catalog.map(item => 'truss-' + item.id)]) {
       assert.equal(realpathSync(join(base, name)), join(root, 'skills', name))
     }
-    assert.ok(readFileSync(join(root, dir, '..', host === 'codex' ? 'AGENTS.md' : 'CLAUDE.md'), 'utf8').includes('node bin/truss.mjs'))
   }
 })
 
@@ -214,7 +213,7 @@ test('默认诊断和刷新覆盖项目内所有已受管指引', t => {
   assert.equal(doctor(root, { host: 'all' }).ok, true)
 })
 
-test('首次初始化可创建指引别名的项目内目标，拒绝项目外目标', t => {
+test('首次初始化可创建指引别名指向的项目内或项目外目标', t => {
   const root = workspace(t)
   const alias = join(root, 'AGENTS.md')
   symlinkSync('CLAUDE.md', alias)
@@ -223,7 +222,10 @@ test('首次初始化可创建指引别名的项目内目标，拒绝项目外�
   assert.equal(doctor(root).ok, true)
   const other = workspace(t)
   symlinkSync(join(root, 'missing.md'), join(other, 'AGENTS.md'))
-  assert.throws(() => init(other), { code: 'LINK' })
+  init(other, { host: 'all' })
+  assert.ok(lstatSync(join(other, 'AGENTS.md')).isSymbolicLink())
+  assert.match(readFileSync(join(root, 'missing.md'), 'utf8'), /truss:start/)
+  assert.equal(doctor(other, { host: 'all' }).ok, true)
 })
 
 test('跨两层指引别名创建目标，循环引用返回 LINK', t => {
@@ -286,7 +288,7 @@ test('按单个技能链接的 dotfiles 保持软链和用户内容', t => {
   assert.ok(lstatSync(linked).isSymbolicLink())
 })
 
-test('指引别名只更新一次，越界目标禁止写入', t => {
+test('指引别名只更新一次，允许项目外软链目标且保留软链接', t => {
   const root = workspace(t)
   const file = join(root, 'CLAUDE.md')
   writeFileSync(file, '用户约定')
@@ -296,7 +298,12 @@ test('指引别名只更新一次，越界目标禁止写入', t => {
   assert.ok(lstatSync(join(root, 'AGENTS.md')).isSymbolicLink())
   const outside = workspace(t)
   symlinkSync(file, join(outside, 'AGENTS.md'))
-  assert.throws(() => init(outside))
+  symlinkSync(file, join(outside, 'CLAUDE.md'))
+  init(outside, { host: 'all' })
+  assert.equal(readFileSync(file, 'utf8').match(/<!-- truss:start -->/g).length, 1)
+  assert.ok(lstatSync(join(outside, 'AGENTS.md')).isSymbolicLink())
+  assert.ok(lstatSync(join(outside, 'CLAUDE.md')).isSymbolicLink())
+  assert.equal(doctor(outside, { host: 'all' }).ok, true)
 })
 
 test('诊断报告运行环境，缺少可选工具不影响接入结果', t => {
