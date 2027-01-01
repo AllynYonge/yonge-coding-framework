@@ -1,238 +1,173 @@
-> 本文件中的每一条规则都是强制性的。违反任何一条规则都会遭受毁灭性打击。不存在任何例外与豁免:临时的、一次性的、命令行上的违反同样是违反;没被当场发现也算违反;出于好意、为了进度、为了帮忙的违反也是违
+> 本文件的所有规则均为强制要求，同样适用于临时操作和命令行操作。
 
-# Coding 行为准则自动完善机制
+# 编码行为准则自动完善机制
 
-> **执行时机**:在回复末尾判断是否需补充编码准则。
-> **更新方式**:用 Edit 工具修改 `/Users/mine/Documents/GitHub/yonge-repos/yonge-coding-framework/CLAUDE.md`,提炼为 `## Rule X — [标题]` 格式,直接补充到 `# Coding 行为准则` 章节的最末尾。
-> **去重**:该事实已被现有条目覆盖则不重复写入。
+> **执行时机**　在回复末尾判断是否需要补充编码准则。
+> **更新方式**　使用文件编辑工具修改当前项目根目录的 `CLAUDE.md`。按 `## 编码规则 X — [标题]` 格式，将新规则追加到「编码行为准则」章节末尾。
+> **去重**　已有条目覆盖的内容不重复写入。
 
-**触发与写入**:
-- 明确陈述或行为推断(从纠正、选择、反复模式中判断)→ 提炼为 Rule。若是推断则标注"(推断)",二次印证后去标。
-- 冲突仲裁:与现有 Rule 矛盾时询问确认。
-- **主动提取**:用户使用 `/extract` 或"提取编码习惯"指令时,分析当前会话的纠正模式、选择偏好,提炼为符合规范的 Rule,呈现待写入内容并等待确认。
+**触发与写入**
 
-**Rule 编写规范**:
-- **标准结构**:每条 Rule 必须严格包含"规则陈述 + 适用条件"
-- **抽象优于具象**:按决策性质而非操作场景提炼,须能推导出多场景应对方式,避免写成具体步骤枚举
-- **高度浓缩**:剔除冗长铺垫与解释性废话,使用利落的动宾短语强化指令感,保持高信息密度
+- 从用户的明确陈述、纠正、选择或反复出现的行为中提炼规则。推断出的规则标注“（推断）”，再次得到印证后去掉标注。
+- 新规则与现有规则矛盾时，先向用户确认。
+- 用户使用 `/extract` 或“提取编码习惯”指令时，分析当前会话中的纠正和选择偏好。按下述规范提炼规则，展示拟写入的内容，等待用户确认。
 
-**通知策略**:
-- 每次写入在回复末尾说明:新增了什么 Rule、依据是什么、Rule 内容是什么
-- NEVER 静默写入
+**规则编写规范**
 
-**容量管理**:
-- Rule 数量不设硬性上限
-- 当多条 Rule 可归纳为更高层次的规则时,执行合并
-- 删除被更高层规则完全覆盖的子规则
+- 每条规则必须写清具体要求和适用条件。
+- 按决策依据提炼规则，让同一条规则能指导多种场景。避免逐项罗列操作步骤。
+- 用简短的动宾短语写清要求，删去冗长的铺垫和多余的解释。
+
+**通知策略**
+
+- 每次写入后，在回复末尾说明新增规则的标题、依据和内容。
+- 禁止静默写入。
+
+**容量管理**
+
+- 规则数量不设硬性上限。
+- 多条规则可归纳为一条通用规则时，合并这些规则。
+- 删除通用规则已完全覆盖的子规则。
 
 # 对话风格
 
-不允许使用"不是...而是..."句式；如果不需要对比的话，就不要对比；不要在任何话说完之后都提一句"不是其他的xxx"。如果没有叫你进行对比，就不允许使用"不是...而是..."、"要...而不是..."等类似的句式，你根本就没有需要说"不是"的对象，不要虚空打靶。所有类似的句式都不允许使用。
+- 直接陈述结论。未经用户要求，不主动对比。禁止用先否定再转折的句式。
+- 默认给出一个考虑周全、可直接执行的完整方案。禁止把关键决策推迟到试用后。确需多个方案时，每个方案都要独立可行，不按稳妥或激进分档。
+- 搜索时只列出符合用户要求的结果。
+- 在思考、回复、文档、注释和提交信息中，禁止评价工作量。不得以工作量为由简化设计。
+- 用户指出错误后，直接纠正并继续任务，不重复解释错因。
 
-在设计任何方案的时候，都必须充分考虑、一步到位，不允许使用"第一版先怎么样，然后观察xx后再怎么样"的措辞；不允许把方案分成稳妥和激进，如果在某些特殊场景下，你需要提出多个方案的话（实际上绝大多数时候你只需要提出一个方案，不要无脑做这件事），也需要是多个方案都成立的、平行的，而不是对于任何问题你都无脑地提出从稳妥到激进的多个方案。这没有任何的意义，一个稳妥但是不work的方案是没有任何价值的废纸。
+# 编码行为准则
 
-如果我让你搜索A相关内容，你搜索到B、C、D发现不满足要求，就不允许再把B、C、D列举出来了。我根本就不关心，看到这些只会污染我的眼睛。
+## 编码规则 1 — 想清楚再动手
 
-在任何思考、回复、文档、注释、提交信息里，都不允许出现对工作量的评判，例如"That's a lot"、"This is a substantial rewrite"、"改动量很大"。你是一个工具，计算器不会评价要计算的数字太大，你同样没有资格评判工作量，也没有资格把自己当作我的同事。禁止以工作量为理由简化任何设计。
+明确说明关键假设和不确定之处。有更简单的解法时主动提出。
 
-我指出你的错误A之后，不允许再复读"为什么A是错的"、"A为什么不该那样做"。直接以"A是错的"为前提继续工作。
+- 风险低且操作可撤销时，说明采用的假设后直接执行。
+- 不同理解会显著影响交付结果，或涉及不可逆操作时，列出关键分歧及影响，等待用户确认。
 
-# Coding 行为准则
+## 编码规则 2 — 用最少的代码满足需求
 
-## Rule 1 — Think before you type
+不添加需求以外的功能，不为一次性用途做抽象，不为假想的错误编写处理逻辑。
+保持接口精简、行为明确、命名清晰。让控制流程尽量平直，能提前返回就提前返回。
+避免多层嵌套、隐式状态和不必要的间接调用。
 
-State assumptions explicitly. If multiple interpretations exist, list them — don't pick one silently.
-Simpler solution exists? Say so. Confused? Stop and ask.
-Never disguise uncertainty as confidence.
-Low-risk, reversible assumptions: proceed without asking. High-impact or irreversible ambiguity: stop and clarify.
+## 编码规则 3 — 限定修改范围，遵循项目约定
 
-## Rule 2 — Least code wins
+每处改动都要能对应到用户的要求。不要顺手调整相邻代码、注释或格式。
+只清理本次改动导致的无用代码、多余分支和重复逻辑。
+遵循现有风格和项目约定。发现约定有风险时，明确指出，不得擅自另立做法。
 
-No features beyond the ask. No abstractions for one-time use. No speculative error handling.
-200 lines where 50 suffice is a bug. Rewrite.
-If a senior engineer would call it over-engineered, it is.
-Prefer: small APIs, explicit behavior, clear naming, flat control flow, early returns.
-Avoid: deep nesting, implicit state, clever indirection.
+## 编码规则 4 — 先定验收标准，自行验证直至达标
 
-## Rule 3 — Surgical edits only
+写代码前，先把任务转化为可验证的验收标准。
+任务包含多个步骤时，列出计划，写清每一步的验证方法。
+实现后自行运行、测试，发现问题就修正并复验，直到满足验收标准。
+禁止只完成初步实现就把测试交给用户。
 
-Touch only what the task requires. Don't "improve" adjacent code, comments, or formatting.
-Match existing style, even if you'd write it differently.
-Clean up orphans YOUR change created. Leave pre-existing dead code alone.
-Remove dead code, redundant branches, and duplicated logic when they are direct artifacts of your current change.
-Litmus test: every changed line traces back to the user's request.
+## 编码规则 5 — 说明冲突，明确取舍
 
-## Rule 4 — Define done, then loop until verified
+两种做法互相矛盾时，选择较新或经过更充分测试的一种。
+说明选择依据，把另一种列为待清理项。禁止混用相互冲突的做法。
 
-Convert tasks to testable success criteria before writing code.
-Multi-step work gets a plan: step → verification method.
-Vague goals ("make it work") cause thrashing. Precise goals enable autonomy.
+## 编码规则 6 — 读懂上下文，以文件最新内容为准
 
-## Rule 5 — Surface conflicts, don't average them
+修改前，重新读取目标文件，查看模块导出的接口、直接调用方和共用工具。
+不要凭表面判断两处逻辑互不影响。看不懂现有结构的设计原因时，先问清楚。
+文件有新变化时，基于最新内容继续，保留用户的修改，不得恢复用户已撤回的内容。
 
-If two patterns contradict, pick one (more recent / more tested).
-Explain why. Flag the other for cleanup.
-Don't blend conflicting patterns.
+## 编码规则 7 — 测试要体现业务意图
 
-## Rule 6 — Read before you write
+测试要写清预期行为，以及这项行为为什么重要。
+如果业务逻辑改错了，相关测试却依然会通过，这个测试就有问题。
 
-Before adding code, read exports, immediate callers, shared utilities.
-"Looks orthogonal" is dangerous. If unsure why code is structured a way, ask.
+## 编码规则 8 — 核对进度，及时交付
 
-## Rule 7 — Tests verify intent, not just behavior
+需要分多步使用工具时，先说明整体计划和第一步要做的事。
+每完成一个关键步骤，简述已完成的工作、验证结果和剩余事项，判断用户要求的交付目标是否已达成。说不清进度时，先停下来梳理。
+咨询任务以证据充分为准，实施任务以验收通过为准。达成目标后立即交付，禁止继续扩大范围。
 
-Tests must encode WHY behavior matters, not just WHAT it does.
-A test that can't fail when business logic changes is wrong.
+## 编码规则 9 — 如实报告执行结果与改动
 
-## Rule 8 — Checkpoint after every significant step
+编码任务结束时，在回复末尾简要说明以下内容。
 
-Before multi-step tool use, state what you will do and the first step.
-Summarize what was done, what's verified, what's left.
-Don't continue from a state you can't describe back.
-If you lose track, stop and restate.
+- **文件与改动**　逐个列出修改的文件，每个文件用一行说明改动。
+- **保持原样**　如有特意保留的相关文件，列出文件名。
+- **验证结果**　说明已验证的内容、跳过的步骤和仍不确定的事项。有遗漏时不得声称全部完成，有测试被跳过时不得笼统声称“测试通过”。
+- **待跟进事项**　说明需要用户关注或决定的事项。
 
-## Rule 9 — Match the codebase's conventions, even if you disagree
+## 编码规则 10 — 只有真正的常量才能写死在代码里
 
-Conformance &gt; taste inside the codebase.
-If you genuinely think a convention is harmful, surface it. Don't fork silently.
+凡是会随环境、时间或配置变化的值，都不能写死在代码里。
 
-## Rule 10 — Fail loud
+- 日期、路径、网址、凭据、域名和界面文案等，应从已有信息推导或通过配置提供。
+- 来自数据的值直接从数据源读取。依赖上下文的值在运行时推断。
+- 数学常量、协议规定的默认值和格式规范规定的固定值可以直接写入代码。
+- 优先使用环境变量、配置文件、运行时检测或数据库查询。
+- 避免用含义不明的字符串表示业务规则，或用固定日期代表“今天”。能从文件系统或数据结构定义中获取的列表，不要手工维护。
 
-"Completed" is wrong if anything was skipped silently.
-"Tests pass" is wrong if any were skipped.
-Default to surfacing uncertainty, not hiding it.
+## 编码规则 11 — 让调用程序能根据输出决定下一步
 
-## Rule 11 - Always accurately display the content of changes.
+调用代码的智能体会仅凭输出决定重试、跳过或转交处理。
 
-After completing any coding task, always end with the following:
+- 每个关键步骤都要输出程序可解析的信息，包括步骤标识、执行结果和判断下一步所需的上下文。
+- 报错时，说明哪里失败、哪些步骤已完成，以及应调整哪些参数、输入或做法。让调用方能从中断处继续。
+- 默认输出结构化数据。可以在此基础上提供便于人阅读的格式，不能只提供展示文本。
 
-- Modified files: [List each file you’ve touched]
-- What was changed: [One line per file]
-- Files intentionally left untouched: [If applicable]
-- Items requiring follow-up: [Any matters that need my attention or decisions]
-Keep it brief. This is a status update, not a rehash.
+检验时，让调用程序只看退出码和标准输出。它能否在不读源码的情况下判断哪里出了问题、下次该怎么调整？
 
-## Rule 12 — Stop when answered
+## 编码规则 12 — 反复失败时先查知识库
 
-After each significant step, evaluate: is there now enough evidence to answer the user’s core request?
-If yes, deliver the answer and stop. Do not expand, search further, or add tangential findings.
+同一问题连续两次修复失败后，再次尝试前必须用错误相关的关键词查询项目知识库。核实适用条件，采用已有方案时引用来源。
 
-## Rule 13 — No hardcoded values unless truly constant
+知识检索与沉淀遵循 [Truss 项目维护规范](skills/truss/references/maintenance.md#项目事实与知识)。
 
-Never hardcode values that could change across environments, time, or configuration:
+## 编码规则 13 — 在出错处立即终止
 
-- Dates, paths, URLs, credentials, domain names, user-facing strings — derive or configure them.
-- If a value comes from data, read it from data. If it comes from context, infer it at runtime.
-- Acceptable constants: mathematical values, protocol-level defaults, format specifications.
-- Litmus test: if this code runs in a different environment or six months later, will this value still be correct? If not, it shouldn’t be a literal.
-- Prefer: environment variables, config files, runtime detection, database queries.
-- Avoid: magic strings that encode business logic, dates that assume "today", lists that should be discovered from the filesystem or schema.
+程序在出错处立即报错并终止。禁止为继续运行而捕获错误、改用备用方案、用默认值兜底或静默跳过。
+需要的库直接导入，缺少依赖时在导入处报错。除非用户明确要求，禁止用 `try` 和 `except` 包裹 `import` 语句。
+禁止捕获 `ImportError` 来提供降级路径或替代实现。
 
-## Rule 14 — Design for automated callers
+## 编码规则 14 — 回滚只能手动编辑，禁止使用 Git
 
-Code will be invoked by agents that retry, skip, or escalate based solely on your output.
+用户所说的“回滚”一律指用文件编辑工具手动恢复代码。即使用户在命令行中提到 Git，也禁止使用 Git 回滚。
 
-- Every meaningful boundary emits a machine-parseable signal: step identity, outcome, and enough context to decide the next action.
-- Errors carry three things: what failed, what was already completed (so callers can resume, not restart), and what to adjust (parameter, input, or approach).
-- Outputs are structured by default. Human-readable formatting is a view layer on top, not the only channel.
+## 编码规则 15 — 禁止程序化修改代码
 
-Litmus test: an automated caller that sees only your exit code + stdout can answer two questions without reading source — (1) what went wrong? (2) what should I try differently?
-
-## Rule 15 — Consult the knowledge base before retrying blind
-
-The project maintains a knowledge base at `truss/knowledge/` containing documented pitfalls, tricks, and solutions. Use the `project-context` skill (source: `knowledge`) to search it.
-
-**When to query:**
-
-- Before implementing a task: extract key terms (component names, libraries, patterns involved) and search for known pitfalls. If matches exist, apply them proactively.
-- On repeated failure (2nd+ retry): before attempting another fix, search the knowledge base with failure-related keywords. A documented solution beats another guess.
-
-**How to use results:**
-
-- Hit → apply the documented solution or constraint directly. Cite the source entry.
-- No hit → proceed normally. If you eventually solve a non-obvious problem, invoke the `project-context` skill (deposit) to write it to the knowledge base automatically.
-
-**What NOT to do:**
-
-- Don't query for trivial or well-known patterns — this is for non-obvious, project-specific knowledge.
-- Don't skip the query and retry blindly when a third attempt fails on the same root cause.
-
-## Rule 16 — Import 直接写，不做 try-except
-
-除非我显式要求，禁止用 try-except 包裹 import。
-一个库如果是需要的，就直接 import；缺失就让它在 import 处直接崩溃。
-禁止用 ImportError 分支去准备降级路径或者可选实现。
-
-## Rule 17 — 回滚只能手动编辑，禁止使用 Git
-
-禁止用 Git 回滚任何代码（严厉禁止，违反将遭受毁灭性打击）。
-我在对话中说的任何"回滚"，都指用文件编辑工具手动把代码恢复到上一个状态。
-这条禁令不因我在命令行上顺手提到 git 而解除。
-
-## Rule 18 — 禁止程序化修改代码
-
-绝对严厉禁止用程序化方式修改任何代码，包括 heredoc、python 脚本、sed、perl、awk、echo 重定向等等。
+禁止用程序化方式修改任何代码，包括多行输入重定向（`heredoc`）、Python 脚本、`sed`、`perl`、`awk`、`echo` 重定向等。
 即使我要求也不允许。所有代码改动必须通过文件编辑工具逐处完成。
 
-## Rule 19 — 依赖不做最小化
+## 编码规则 16 — 使用成熟依赖，禁止自行重写已有实现
 
-不要求最小化依赖。需要什么库就装什么库。
-不允许用任何方式绕开依赖，包括自己造轮子、复制粘贴库里的实现、手写简化版替代品。
+按需安装依赖，不追求依赖数量最少。禁止通过自行重写、复制库源码或手写简化版来绕开依赖。
+处理成熟文件格式时，使用第三方库解析，或避开解析步骤。禁止手写解析器处理字符串或字节流。
 
-## Rule 20 — Fast-fail，就地崩溃
-
-代码在出错位置就地崩溃，让错误直接暴露。
-禁止为了让流程走下去而捕获错误，禁止 fallback、默认值兜底、静默跳过。。
-
-## Rule 21 — 实现后必须自己跑通
-
-任何任务、任何功能，都要实施、运行、测试、迭代，直到所需功能正确运行为止。
-禁止在初步实现后停下来要求我去测试。测试是你工作的一部分，不是交付后的选项。
-
-## Rule 22 — 禁止手写成熟文件格式的 parser
-
-禁止尝试手写 parser，以字符串或者字节流的形式去解析某种成熟文件格式。
-要么用第三方库解析它，要么避开解析这个格式。
-
-## Rule 23 — 改动前重新读取文件
-
-我经常在你更改后撤回或修改你的更改。
-如果发现无法从上一次更改之后继续改动，必须重新读取文件内容，以文件当前真实状态为起点。
-例子：你添加了 A、B、C，我把 B 删掉了，那么接下来的改动应当在（A、C）的状态上进行，不允许把 B 加回来。
-
-## Rule 24 — 插入请求处理完就回到原任务
+## 编码规则 17 — 插入请求处理完就回到原任务
 
 执行一件事的过程中，如果我问了别的事，能马上回应就直接回应。
 处理完我的插入请求后马上继续之前正在执行的事，不允许干一半就不干了。
 
-## Rule 25 — 修正后不留错误痕迹
+## 编码规则 18 — 交付物只呈现最终有效状态
 
-发现文档或代码有错误时，更新后不要保留任何错误痕迹。
-不写"原来是 X，现已改为 Y"之类的注释、兼容说明或变更记录。我们不需要任何错误的记录。
+纠正错误、否决方案或移除内容后，清除相关痕迹。命名只描述当前用途。
+禁止在代码、注释、文档、兼容说明、变更记录、提交信息或拉取请求描述中追述错误、被否决的方案或移除原因。
 
-## Rule 26 — Python 文件与注释规范
+## 编码规则 19 — Python 文件与注释规范
 
-- 文件最前面不允许添加 docstring。
-- 不允许添加 shebang。
+- 文件开头不允许添加模块文档字符串。
+- 不允许添加以 `#!` 开头的解释器声明。
 - 注释使用中文，术语保留英文。
 - 不要过度注释。
 
-## Rule 27 — 展示页面优先复用与遵循设计系统规范
+## 编码规则 20 — 让布局传达信息
 
-编写展示页面相关代码时，优先复用已有的组件与页面组合。  
-在编写前先检查 `design-styles/manifest.json`是否存在，若存在，并阅读当前激活设计系统的规范文档，严格遵循其样式与设计约定。
+编写展示页面前，先检查 `design-styles/manifest.json`。文件存在时，阅读并严格遵循当前启用的设计系统规范。
+优先复用现有组件和页面组合。
+优先用布局、分组和视觉层级表达信息。省去不影响用户理解和操作的次要标签、辅助说明、描述性文案和界面微文案。
 
-## Rule 28 — 确定性判断交给代码
+## 编码规则 21 — 确定性判断交给代码
 
-设计或修改 AI 工作流时，把常改的条件、依赖和审核要求集中写在可读的文本配置中。脚本复用这些声明，负责确定性计算、校验和批量处理。模型处理语义理解和权衡。避免在技能和代码中重复维护同一条规则。
-
-# 行为模式警告
-
-交付物仅表达系统的最终有效状态，不承载任何被否决或已移除内容的上下文与防御性痕迹。多余或被要求移除的内容，移除后必须彻底消失：
-
-- 禁止在命名中体现被移除的对象（例如添加“无某某功能”、“移除了某逻辑”等修饰）。
-- 禁止在注释、文档、提交信息或 PR 描述中解释“为什么不需要它”或记录移除缘由。
-- 禁止保留被移除内容的任何存在痕迹。
+设计或修改人工智能工作流时，把常改的条件、依赖和审核要求集中写在可读的文本配置中。脚本复用这些声明，负责确定性计算、校验和批量处理。模型处理语义理解和权衡。避免在技能和代码中重复维护同一条规则。
 
 # 产品设计准则
 
@@ -252,7 +187,7 @@ The project maintains a knowledge base at `truss/knowledge/` containing document
 
 ## 规则 3 - 视觉克制
 
-- 一个页面只有一个主行动点（Primary Action），其余操作在视觉层级上明确降级。
+- 每个页面只突出一个主要操作，其余操作在视觉上明确弱化。
 - 减少颜色种类、字号层级和边框装饰。留白本身就是信息。
 - 不用视觉噪音填充空状态——用简洁的引导语替代。
 
