@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { hash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync, symlinkSync, lstatSync, mkdirSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync, symlinkSync, lstatSync, mkdirSync } from 'node:fs'
 import os from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -39,6 +39,71 @@ test('仓库宿主入口直接指向主技能和专业技能源码目录', () =>
       assert.equal(realpathSync(join(base, name)), join(root, 'skills', name))
     }
   }
+})
+
+test('Git 项目只忽略所选宿主的 Truss 技能，规则对目录软链接生效', t => {
+  const root = workspace(t)
+  const outside = workspace(t)
+  const path = join(root, '.gitignore')
+  const options = { host: 'claude', skills: 'prd' }
+  assert.equal(spawnSync('git', ['init', '-q'], { cwd: root }).status, 0)
+  const run = () => init(root, options).files.find(file => file.path === path)
+  assert.deepEqual(run(), { path, status: 'created' })
+  const before = readFileSync(path)
+  assert.equal(before.toString(), '.claude/skills/truss\n.claude/skills/truss-*\n')
+  assert.deepEqual(run(), { path, status: 'current' })
+  assert.deepEqual(readFileSync(path), before)
+
+  for (const name of ['truss', 'truss-prd', 'custom-skill']) {
+    const relative = '.claude/skills/' + name
+    const external = join(outside, name)
+    if (name === 'custom-skill') mkdirSync(external)
+    else renameSync(join(root, relative), external)
+    symlinkSync(external, join(root, relative))
+    const result = spawnSync('git', ['check-ignore', '-q', '--', relative], { cwd: root })
+    assert.equal(result.status, name === 'custom-skill' ? 1 : 0, relative)
+  }
+})
+
+test('工作树保留已有规则和原文，仅补换行与缺失规则', t => {
+  const root = workspace(t)
+  writeFileSync(join(root, '.git'), 'gitdir: ../repo/.git/worktrees/example\n')
+  const path = join(root, '.gitignore')
+  const original = '# local\r\n  .agents/skills/truss  \r\nbuild/'
+  writeFileSync(path, original)
+  const options = { host: ['codex', 'pi', 'opencode'], skills: 'prd' }
+  const run = () => init(root, options).files.find(file => file.path === path)
+  assert.deepEqual(run(), { path, status: 'updated' })
+  const expected = original + '\n.agents/skills/truss-*\n.pi/skills/truss\n.pi/skills/truss-*\n.opencode/skills/truss\n.opencode/skills/truss-*\n'
+  assert.equal(readFileSync(path, 'utf8'), expected)
+  writeFileSync(path, expected.trimEnd())
+  assert.deepEqual(run(), { path, status: 'current' })
+  assert.equal(readFileSync(path, 'utf8'), expected.trimEnd())
+})
+
+test('非 Git 项目和仅初始化配置的 Git 项目不写忽略规则', t => {
+  const root = workspace(t)
+  init(root, { host: 'claude', skills: 'prd' })
+  assert.equal(existsSync(join(root, '.gitignore')), false)
+  mkdirSync(join(root, '.git'))
+  init(root, { host: 'all', skills: 'none' })
+  assert.equal(existsSync(join(root, '.gitignore')), false)
+})
+
+test('框架源码仓安装技能链接时保留 .gitignore', async t => {
+  const root = workspace(t)
+  for (const dir of ['lib', 'skills/truss', 'skills/truss-plan']) {
+    cpSync(join(import.meta.dirname, '..', dir), join(root, dir), { recursive: true })
+  }
+  symlinkSync(join(import.meta.dirname, '../node_modules'), join(root, 'node_modules'))
+  mkdirSync(join(root, '.git'))
+  const path = join(root, '.gitignore')
+  writeFileSync(path, 'node_modules/')
+  const source = await import(join(root, 'lib/hosts.mjs'))
+  const result = source.init(root, { host: 'codex', skills: 'plan' })
+  assert.ok(lstatSync(join(root, '.agents/skills/truss')).isSymbolicLink())
+  assert.ok(!result.files.some(file => file.path === path))
+  assert.equal(readFileSync(path, 'utf8'), 'node_modules/')
 })
 
 test('首次接入生成指引、默认 Schema 与全部技能，重复接入保留项目定制', t => {
@@ -369,10 +434,14 @@ test('全局已装技能时项目级 init 默认跳过本地复制，支持显�
   const homeDir = workspace(t)
   const root = workspace(t)
   activeHome = homeDir
+  mkdirSync(join(homeDir, '.git'))
+  mkdirSync(join(root, '.git'))
   init(root, { global: true, host: 'claude', skills: 'api-data' })
+  assert.equal(existsSync(join(homeDir, '.gitignore')), false)
   assert.equal(shouldPromptSkills(root, { host: 'claude' }), true)
   const first = init(root, { host: 'claude' })
   assert.deepEqual(first.skippedGlobalSkills, ['claude'])
+  assert.equal(existsSync(join(root, '.gitignore')), false)
   assert.deepEqual(first.skills, [])
   assert.equal(existsSync(join(root, '.claude')), false)
   assert.equal(existsSync(join(root, 'CLAUDE.md')), true)

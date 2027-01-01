@@ -69,6 +69,8 @@ truss init --host claude
 
 `init` 在项目级写入宿主指引、项目配置、初始模板和所选技能，在 `--global` 下只管理用户目录的技能池。指引文件中 `<!-- truss:start -->` 与 `<!-- truss:end -->` 之间的受管段落取自主技能正文里第一个二级标题之前的部分。`doctor` 只读检查技能入口、受管资料和运行环境。
 
+在 Git 项目中，`init` 会把本次安装技能的各宿主下的 `truss` 和 `truss-*` 技能目录写入 `.gitignore`，全局初始化和框架源码仓除外。
+
 宿主按技能 Markdown 中的相对链接在本技能目录内读取资料。安装时优先使用技能自有文件；缺少时从主技能 `skills/truss/` 按同一相对路径复制，并递归解析 Markdown 引用。两处均缺失或路径越界时拒绝安装。技能目录下的 `.truss-files.json` 记录受管资料的内容摘要。刷新时发现定制冲突会报告 `conflict`，整批不写入。
 
 在 Truss 源码仓库内用 `node bin/truss.mjs` 调用工作树 CLI。修改 `skills/` 后，运行 `node scripts/sync-skills.mjs` 维护 `.agents/skills/` 和 `.claude/skills/` 到 `skills/` 的目录链接，并更新专业技能目录中的受管资料副本，运行 `node scripts/sync-skills.mjs --check` 只读校验。同步时同样核对摘要，保护本地定制。
