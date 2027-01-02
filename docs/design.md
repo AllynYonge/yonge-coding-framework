@@ -65,6 +65,8 @@ examples/video-mixer/      一份完整的项目资产样例
 
 `init --link` 在宿主目录下创建绝对目录软链。安装与诊断先检查目录链接的实际目标和 `SKILL.md`，从现有链接识别选装范围。源码由各宿主共享，跳过项目元数据、入口摘要和资料清单的写入。源码仓自身沿用相对链接。
 
+非 `--global` 项目的 `init --link` 同时处理宿主指引链接，源码仓除外。`guides` 按 `lstat` 判断原始指引路径是否存在：不存在且未被其他别名目标占用时，计划生成 `link: guideSourcePath, linkType: 'file'` 的条目；已存在（含悬空软链别名）则按 `guidePath` 目标去重并沿用 `guideText` 注入。若另一已存在别名已解析到同一目标路径，优先走注入，保证各宿主处理顺序不影响结果。`AGENTS.md` 与 `CLAUDE.md` 按各自解析目标区分，互不吞掉。`apply` 按 `linkType` 调用 `symlinkSync`，技能目录默认 `'dir'`，指引文件传 `'file'`。指向 `guideSourcePath` 的指引软链在 `guidePath` 解析后命中 `file === guideSourcePath` 分支，直接返回 `current`，因此重跑 `init` / `init --link` / `doctor`（含 discover 模式）都不会写入框架源文件。`doctor` 不启用 `link` 计划，只读识别已有软链；未传 `--link` 时保持新建普通文件注入的默认行为。
+
 ## 技能
 
 ### 一个动作一个目录

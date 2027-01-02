@@ -14,6 +14,7 @@ const guideBody = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8')
   .filter(line => line !== '<!-- truss:start -->' && line !== '<!-- truss:end -->')
   .join('\n').trim()
 const guideBlock = `<!-- truss:start -->\n${guideBody}\n<!-- truss:end -->`
+const guideSourcePath = realpathSync(join(import.meta.dirname, '../AGENTS.md'))
 const emptyHome = realpathSync(mkdtempSync(join(os.tmpdir(), 'truss-empty-home-')))
 let activeHome = emptyHome
 const originalHomedir = os.homedir
@@ -440,6 +441,117 @@ test('跨两层指引别名创建目标，循环引用返回 LINK', t => {
   symlinkSync('guide.md', join(cycle, 'AGENTS.md'))
   symlinkSync('AGENTS.md', join(cycle, 'guide.md'))
   assert.throws(() => init(cycle), { code: 'LINK' })
+})
+
+test('项目缺失指引时 --link 创建指引源文件软链且重跑幂等不改源码', t => {
+  const sourceBefore = readFileSync(guideSourcePath)
+  for (const [host, guide] of [['codex', 'AGENTS.md'], ['claude', 'CLAUDE.md']]) {
+    const root = workspace(t)
+    const file = join(root, guide)
+    const options = { host, skills: 'api-data' }
+    const first = init(root, { ...options, link: true })
+    assert.ok(lstatSync(file).isSymbolicLink(), guide)
+    assert.equal(readlinkSync(file), guideSourcePath)
+    assert.deepEqual(first.files.find(item => item.path === file), { path: file, status: 'created' })
+
+    for (const rerun of [options, { ...options, link: true }, { skills: 'api-data' }]) {
+      const result = init(root, rerun)
+      assert.ok(result.files.every(item => item.status === 'current'), JSON.stringify(result.files.filter(item => item.status !== 'current')))
+    }
+    for (const opts of [options, { skills: 'api-data' }]) {
+      const report = doctor(root, opts)
+      assert.equal(report.ok, true)
+      assert.ok(report.files.every(item => item.status === 'current'))
+    }
+    assert.equal(readlinkSync(file), guideSourcePath)
+    assert.deepEqual(readFileSync(guideSourcePath), sourceBefore)
+  }
+})
+
+test('项目已有普通指引时 --link 保持注入且不替换为软链', t => {
+  const root = workspace(t)
+  const file = join(root, 'AGENTS.md')
+  writeFileSync(file, '项目约定\n')
+  const options = { host: 'codex', skills: 'api-data' }
+  init(root, { ...options, link: true })
+  assert.equal(lstatSync(file).isSymbolicLink(), false)
+  assert.equal(lstatSync(file).isFile(), true)
+  assert.equal(readFileSync(file, 'utf8'), '项目约定\n' + guideBlock + '\n')
+  assert.equal(doctor(root, options).ok, true)
+})
+
+test('悬空指引软链别名在 --link 下保留别名并向目标注入', t => {
+  for (const host of ['all', ['claude', 'codex']]) {
+    const root = workspace(t)
+    const alias = join(root, 'AGENTS.md')
+    const target = join(root, 'CLAUDE.md')
+    symlinkSync('CLAUDE.md', alias)
+    const options = { host, skills: 'none' }
+    init(root, { ...options, link: true })
+    assert.ok(lstatSync(alias).isSymbolicLink())
+    assert.equal(readlinkSync(alias), 'CLAUDE.md')
+    assert.equal(lstatSync(target).isSymbolicLink(), false)
+    assert.equal(readFileSync(target, 'utf8'), guideBlock + '\n')
+    assert.equal(doctor(root, options).ok, true)
+  }
+})
+
+test('--host all --link 在双指引均缺失时各自创建软链', t => {
+  const root = workspace(t)
+  const options = { host: 'all', skills: 'api-data' }
+  init(root, { ...options, link: true })
+  for (const guide of ['AGENTS.md', 'CLAUDE.md']) {
+    const file = join(root, guide)
+    assert.ok(lstatSync(file).isSymbolicLink(), guide)
+    assert.equal(readlinkSync(file), guideSourcePath)
+  }
+  assert.equal(doctor(root, options).ok, true)
+  assert.equal(doctor(root, { skills: 'api-data' }).ok, true)
+  const rerun = init(root, options)
+  assert.ok(rerun.files.every(item => item.status === 'current'))
+  for (const guide of ['AGENTS.md', 'CLAUDE.md']) {
+    assert.equal(readlinkSync(join(root, guide)), guideSourcePath)
+  }
+})
+
+test('--host all --link 在一指引已存在一缺失时分别注入与建链', t => {
+  for (const existing of ['AGENTS.md', 'CLAUDE.md']) {
+    const missing = existing === 'AGENTS.md' ? 'CLAUDE.md' : 'AGENTS.md'
+    const root = workspace(t)
+    const existingFile = join(root, existing)
+    const missingFile = join(root, missing)
+    writeFileSync(existingFile, '已有约定')
+    const options = { host: 'all', skills: 'none' }
+    init(root, { ...options, link: true })
+    assert.equal(lstatSync(existingFile).isSymbolicLink(), false)
+    assert.equal(readFileSync(existingFile, 'utf8'), '已有约定\n' + guideBlock + '\n')
+    assert.ok(lstatSync(missingFile).isSymbolicLink())
+    assert.equal(readlinkSync(missingFile), guideSourcePath)
+    assert.equal(doctor(root, options).ok, true)
+  }
+})
+
+test('--link --skills none 在指引缺失时仍创建软链', t => {
+  const root = workspace(t)
+  const file = join(root, 'CLAUDE.md')
+  const result = init(root, { host: 'claude', link: true, skills: 'none' })
+  assert.deepEqual(result.skills, [])
+  assert.equal(existsSync(join(root, '.claude')), false)
+  assert.equal(existsSync(join(root, 'AGENTS.md')), false)
+  assert.ok(lstatSync(file).isSymbolicLink())
+  assert.equal(readlinkSync(file), guideSourcePath)
+  assert.equal(doctor(root, { host: 'claude', skills: 'none' }).ok, true)
+})
+
+test('未传 --link 时缺失指引仍新建普通文件并注入完整指引', t => {
+  const root = workspace(t)
+  const file = join(root, 'AGENTS.md')
+  const options = { host: 'codex', skills: 'api-data' }
+  init(root, options)
+  assert.equal(lstatSync(file).isSymbolicLink(), false)
+  assert.equal(lstatSync(file).isFile(), true)
+  assert.equal(readFileSync(file, 'utf8'), guideBlock + '\n')
+  assert.equal(doctor(root, options).ok, true)
 })
 
 test('移除自管技能后只核对用户选装的动作', t => {
