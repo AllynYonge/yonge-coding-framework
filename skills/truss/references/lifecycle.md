@@ -27,13 +27,14 @@
 
 有 `template` 时先读 `templatePath`；路径为空时在宿主对应的技能目录内查找该相对路径。仍找不到时报告缺失的具体模板并先推进独立产物。省略模板时沿用项目格式。把 `instruction` 应用于该产物，按 `file` 写入，回查 `validation.errors` 并修正。未指定专项校验时按实际内容验证。`required` 只决定文件是否必需。
 
-命名模板的 `artifacts.yaml` 用相对文件路径声明依赖。按需补充具体单元、项目特有文件和前置关系。直接使用路径映射的项目模板按原声明执行。示例适用于需要接口与原型共同确定页面行为的需求。
+命名模板和路径映射把依赖存入 `change.md` 的 `artifacts`，路径相对变更目录。用 `truss change scope <name> --add-dep plan.md:review.md` 添加前置，换用 `--remove-dep` 删除关系。参数可重复。示例适用于需要接口与原型共同确定页面行为的需求。
 
 ```yaml
-api.md: [proposal.md]
-prototype.html: [proposal.md]
-units/refund-view/spec.md: [api.md, prototype.html]
-plan.md: [units/refund-view/spec.md]
+artifacts:
+  api.md: [proposal.md]
+  prototype.html: [proposal.md]
+  units/refund-view/spec.md: [api.md, prototype.html]
+  plan.md: [units/refund-view/spec.md]
 ```
 
 `dependencies.items` 提供直接阻塞项，`batches` 提供从前置到下游的补齐顺序。文件就绪后核实语义和引用。需求变化时按[修订方法](revision.md)判断复验范围。

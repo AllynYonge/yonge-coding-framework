@@ -10,6 +10,7 @@ import { project, fail, locked, comparison } from '../lib/project.mjs';
 
 const string = { type: 'string' };
 const flag = { type: 'boolean' };
+const dependencies = { type: 'string', multiple: true };
 const commands = ['init', 'doctor', 'tool <id> <name> [args...]', 'context [query]', 'change list|create|schema|show|scope|stage|publish [name]', 'impact', 'check'];
 async function main() {
   if (process.argv[2] === 'tool') {
@@ -18,7 +19,7 @@ async function main() {
   }
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     root: string, host: string, skills: string, global: flag, path: string, source: string, change: string, limit: string,
-    include: string, exclude: string, file: string, revision: string, link: flag,
+    include: string, exclude: string, 'add-dep': dependencies, 'remove-dep': dependencies, file: string, revision: string, link: flag,
     rule: string, unit: string, to: string, refresh: string, goal: string, schema: string, base: string, run: flag, force: flag, review: flag, receipt: string, help: flag,
   } });
   const [command, action, name] = positionals;
@@ -27,7 +28,7 @@ async function main() {
     init: 'init [--host <宿主>] [--skills <动作列表|all|none>] [--global] [--link]（用目录软链安装技能）',
     check: 'check [--change <name>] [--base <ref>] [--review] [--run [--force] | --receipt <file>]',
     schema: 'change schema [name --file <yaml> [--revision <schemaRevision>]]',
-    scope: 'change scope <name> [--include <产物ID列表>] [--exclude <产物ID列表>]' };
+    scope: 'change scope <name> [--include <产物ID列表>] [--exclude <产物ID列表>] [--add-dep 文件:前置文件] [--remove-dep 文件:前置文件]（依赖参数可重复）' };
   if (values.force && (command !== 'check' || !values.run)) {
     fail('ARGUMENT', '--force', '完整重跑用 check --run --force');
   }
@@ -38,8 +39,10 @@ async function main() {
   if (values.include !== undefined && (command !== 'change' || !['create', 'scope'].includes(action))) {
     fail('ARGUMENT', '--include', '在 change create 或 change scope 时选择产物');
   }
-  if (values.exclude !== undefined && (command !== 'change' || action !== 'scope')) {
-    fail('ARGUMENT', '--exclude', '使用 change scope 调整可选产物');
+  for (const key of ['exclude', 'add-dep', 'remove-dep']) {
+    if (values[key] !== undefined && (command !== 'change' || action !== 'scope')) {
+      fail('ARGUMENT', '--' + key, '使用 change scope 调整产物及依赖');
+    }
   }
   if (values.schema !== undefined && (command !== 'change' || action !== 'create')) {
     fail('ARGUMENT', '--schema', '在 change create 时选择 Schema');
@@ -59,15 +62,22 @@ async function main() {
     }
     case 'doctor': return doctor(root, values);
     case 'context': return context(root, { ...values, query: positionals.slice(1).join(' ') });
-    case 'change': return changes(project(root), action, name, values);
+    case 'change': {
+      const workspace = project(root);
+      const execute = () => changes(workspace, action, name, values);
+      return action === 'publish' ? locked({ common: workspace.cache }, execute) : execute();
+    }
     case 'impact': {
       const workspace = project(root);
       return impact(workspace, comparison(workspace, await bindChange(workspace, { ...values, run: false }))).report;
     }
     case 'check': {
       const workspace = project(root);
-      const verify = async () => checkChange(workspace, comparison(workspace, await bindChange(workspace, values)));
-      return values.run || values.receipt ? locked(workspace, verify) : verify();
+      const bind = () => bindChange(workspace, values);
+      if (!values.run && !values.receipt) return checkChange(workspace, comparison(workspace, await bind()));
+      if (!values.change) return locked(workspace, () => checkChange(workspace, comparison(workspace, values)));
+      // 验收和发布串行，运行检查命令期间允许其他命令独立更新变更字段。
+      return locked({ common: workspace.cache }, async () => checkChange(workspace, await locked(workspace, bind)));
     }
     default: fail('COMMAND', command, '使用 truss --help');
   }

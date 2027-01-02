@@ -243,7 +243,7 @@ truss context [关键词] [--source <来源>] [--change <名称>] [--path <文�
 truss change create <名称> --goal <目标> [--schema <名称>] [--include <产物ID列表>] [--base <Git引用>] [--review]
 truss change schema
 truss change schema <名称> --file <定义文件> [--revision <schemaRevision>]
-truss change scope <名称> [--include <产物ID列表>] [--exclude <产物ID列表>]
+truss change scope <名称> [--include <产物ID列表>] [--exclude <产物ID列表>] [--add-dep 文件:前置文件] [--remove-dep 文件:前置文件]
 truss change list
 truss change show <名称> [--path <变更内文件>]
 truss change stage <名称> --rule <文件> [--refresh <当前指纹>]
@@ -310,7 +310,7 @@ node bin/truss.mjs tool architecture check-baseline --root examples/video-mixer/
 | `truss/specs/index.md` | 单元索引 | Agent，`publish` 核对 |
 | `truss/knowledge/` | 有实测依据的项目经验 | Agent |
 | `truss/poc/<主题>/` | 验证卡、实验代码、轮次记录、附件和汇总报告 | Agent 与 POC 运行器 |
-| `truss/changes/<name>/` | 进行中的变更 | CLI 维护 `change.md` 和 Auto 快照，Agent 编写交付文件 |
+| `truss/changes/<name>/` | 进行中的变更 | CLI 维护含产物信息的 `change.md`，Agent 编写交付文件 |
 | `truss/changes/archive/<日期>-<name>/` | 归档资料，发布结果按 `state` 核实 | `publish` 移动 |
 
 `truss context` 在查询时从实际文件提取标题、正文、路径和引用，不维护索引缓存。
@@ -475,8 +475,7 @@ truss change show refund
 
 ```text
 truss/changes/refund/
-├── artifacts.yaml                     本次选中的文件与前置关系
-├── change.md                          CLI 维护：目标、起始提交、目标分支、复核要求、发布登记、证据
+├── change.md                          目标、基线、产物依赖或 Auto 定义、复核要求、发布登记、证据
 ├── design.md、proposal.md、testcase.md  候选设计与需求依据
 ├── plan.md                            执行清单
 ├── units/<unit-id>/spec.md            单元规范，完整或增量
@@ -485,7 +484,7 @@ truss/changes/refund/
 └── evidence/                          独立复核回执
 ```
 
-`change.md` 的目标、起始提交、目标分支、复核要求和正文决定验收范围。发布登记与证据字段变化不会让已有证据过期。
+`change.md` 的目标、起始提交、目标分支、复核要求、产物配置和正文参与验收。修改依赖或 Auto 定义会使旧证据过期。`check --run` 和 `check --receipt` 写回 `evidence` 前核对最新输入。YAML 注释、发布登记、发布标志与证据更新不影响验收版本。YAML 语法错误按报错中的文件路径、行号和列号修复。
 
 已知名称直接查询目标和状态。按任务引用读原文，缺少依据时再用 `truss context --change refund 退款上限` 定位。名称未知或需要总览时用 `truss change list`。只接续唯一匹配的受管活跃变更。指定名称找不到、目标不符或有歧义时请用户确认，禁止自动改选或新建。已归档记录只供追溯，发布中断按原名恢复。查询进度只读。
 
@@ -516,13 +515,16 @@ Auto 变更用 `truss change schema <名称> --file <定义文件>` 提交定义
 
 `skill`、`template`、`instruction` 和 `validate` 可分别省略。`skill` 可以建议第三方技能，宿主缺少该技能时提示并自主完成。`change show` 的 `dependencies.items` 给出建议技能、模板位置、补充要求及专项校验结果。`repair-artifacts` 表示要按 `validation.errors` 修订产物，再重新验收。详见[可选配置与示例](custom-schema.md#分别指定技能模板要求和校验器)。
 
-以下为命名模板的 `artifacts.yaml` 示例。Auto 的文件依赖由 CLI 写入快照的 `files` 字段。非空文件和它的全部前置就绪后，再核实内容与任务引用。
+命名模板和路径映射把文件依赖放在 `change.md` 的 YAML 头部。命名模板还会保存 `artifactPolicy`。Auto 的 `autoSchema` 只保存 `definition` 和 `registry`，查询时派生 `autoSchema.files`。旧变更和归档缺少内联配置时，CLI 自动读取同目录的 `artifacts.yaml`。
 
 ```yaml
-api.md: [proposal.md]
-design.md: [proposal.md]
-plan.md: [api.md, design.md]
+artifacts:
+  api.md: [proposal.md]
+  design.md: [proposal.md]
+  plan.md: [api.md, design.md]
 ```
+
+用 `truss change scope refund --add-dep plan.md:review.md` 让计划等待评审文件。换用 `--remove-dep plan.md:review.md` 可移除关系并保留文件。两个选项都可重复。
 
 `dependencies.items` 列出文件及其直接阻塞，`dependencies.batches` 给出补齐顺序。此例从缺少全部文件开始，先写提案，再并行准备接口和设计，最后编写计划。缺失或循环依赖会阻断发布。
 

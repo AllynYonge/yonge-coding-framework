@@ -73,12 +73,11 @@ checks:
 
 需要动态设计时，Agent 根据 `registry` 和 `constraints` 选择产物及来源，用 `change schema <name> --file <文件>` 提交定义，修订时附加 `--revision <schemaRevision>`。详见[场景预设与 Auto 教程](custom-schema.md)。
 
-命名模板用 `--include` 选择产物，`change scope <name> --include api --exclude prototype` 调整选项。两种模式都按 `dependencies.items` 读取可选的技能建议、模板与指令。建议技能缺失时由 Agent 继续完成，显式配置的 `validate.tool` 在验收和发布时独立检查。
+命名模板用 `--include` 选择产物，`change scope <name> --include api --exclude prototype` 调整选项。命名模板和路径映射可用 `change scope <name> --add-dep plan.md:review.md` 增加前置，换用 `--remove-dep` 删除关系。各模式均按 `dependencies.items` 读取可选的技能建议、模板与指令。建议技能缺失时由 Agent 继续完成，显式配置的 `validate.tool` 在验收和发布时独立检查。
 
 | 路径 | 内容 |
 |---|---|
-| `change.md` | 目标、起始提交、目标分支、复核要求、发布登记、验收证据 |
-| `artifacts.yaml` | Auto 保存定义、注册声明和文件依赖。命名模板保存路径到前置文件数组的映射 |
+| `change.md` | 目标、起始提交、目标分支、复核要求、发布登记、验收证据。YAML 头部用 `artifacts` 保存文件依赖，命名模板另存 `artifactPolicy`。Auto 用 `autoSchema` 保存定义和注册声明，读取时生成依赖 |
 | `design.md`、`proposal.md`、`data-model.md`、`ipc.md`、`testcase.md` | 候选设计与需求依据 |
 | `plan.md` | `truss-plan` 根据变更目标、设计依据与代码拆分实施任务，用 `truss tool plan check-plan <变更目录>` 校验 |
 | `units/<unit-id>/spec.md` | 单元规范，增量或完整 |

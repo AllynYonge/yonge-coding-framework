@@ -159,6 +159,7 @@ test('同一候选重跑后必须取得对应本轮的独立复核', t => {
   assert.deepEqual(acceptance.nextSteps, first.nextSteps);
   approve(first.reviewVersion);
   cli([...args,'--receipt',receipt]);
+  assert.deepEqual(cli(['change', 'show', 'risk']).evidence.map(item => item.id), ['client', 'independent-review']);
   const reused = cli([...args,'--run']);
   assert.equal(reused.reviewVersion, first.reviewVersion);
   assert.deepEqual(reused.reused, ['client']);
@@ -330,6 +331,44 @@ test('发布登记和回执不影响复验，设计和目标变更必须重新�
   write('truss/changes/archive/' + published.archivedAs + '/design.md', '按元计算');
   assert.equal(cli(args, 1).results[0].status, 'stale');
   cli(['change','publish','design'], 1);
+});
+
+test('验收期间登记单元和修改注释保留证据，修改依赖拒绝写回且必须重跑', t => {
+  const { root, cli, write, commit } = fixture(t);
+  const dir = 'truss/changes/concurrent/';
+  const file = dir + 'change.md';
+  const read = () => readFileSync(join(root, file), 'utf8');
+  write('truss/config.yaml', [
+    'checks:', '  client: {command: [node, probe.cjs], inputs: [refund.json]}',
+    'rules:', '  refunds: {paths: [refund.json], checks: [client]}',
+  ].join('\n'));
+  write('probe.cjs', [
+    "const fs = require('node:fs');",
+    "const file = 'truss/changes/concurrent/change.md';",
+    "const current = fs.readFileSync(file, 'utf8');",
+    "fs.writeFileSync(file, current.replace('goal: 并发', 'goal: 并发  # 手写注释'));",
+    "const action = current.includes('evidence:') ? ['scope', 'concurrent', '--add-dep', 'a.md:b.md']",
+    "  : ['stage', 'concurrent', '--unit', 'invoice', '--to', 'invoice.md'];",
+    "require('node:child_process').execFileSync(process.execPath, [" + JSON.stringify(join(import.meta.dirname, '../bin/truss.mjs')) + ", 'change', ...action]);",
+  ].join('\n'));
+  commit();
+  cli(['change', 'create', 'concurrent', '--goal', '并发']);
+  write(dir + 'units/invoice/spec.md', '# 发票');
+  write('refund.json', '{"cents":100}');
+  const args = ['check', '--change', 'concurrent'];
+  const first = cli([...args, '--run']);
+  assert.match(read(), /goal: 并发  # 手写注释/);
+  const saved = cli(['change', 'show', 'concurrent']);
+  assert.equal(saved.units.invoice, 'invoice.md');
+  assert.equal(saved.evidence[0].version, first.results[0].evidence.version);
+  write(file, read().replace('units:', 'rules: {}\npublishing: false\nunits:'));
+  assert.equal(cli(args).version, first.version);
+  const conflict = cli([...args, '--run', '--force'], 1);
+  assert.equal(conflict.errors[0].code, 'CONFLICT');
+  const after = cli(['change', 'show', 'concurrent']);
+  assert.deepEqual(after.artifacts, { 'a.md': ['b.md'] });
+  assert.deepEqual(after.evidence, saved.evidence);
+  assert.notEqual(cli(args, 1).version, first.version);
 });
 
 test('只读查询明确拒绝临时增加变更约束，执行后持久绑定', t => {

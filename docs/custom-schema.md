@@ -65,7 +65,7 @@ truss change schema search-perf --file search-perf.yaml
 truss change show search-perf
 ```
 
-`dependencies.batches` 依次列出 `benchmark.md` 和 `performance-analysis.md`。在 `truss/changes/search-perf/` 写入实测结果后再次运行 `change show`。CLI 把定义、使用的注册声明与文件依赖原子写入同目录的 `artifacts.yaml`。归档随变更保存。项目中的草稿文件也可能计入验收范围。
+`dependencies.batches` 依次列出 `benchmark.md` 和 `performance-analysis.md`。在 `truss/changes/search-perf/` 写入实测结果后再次运行 `change show`。CLI 在 `change.md` 的 `autoSchema` 下只保存 `definition` 和选定的 `registry`，每次读取时生成 `files`。归档随变更保存。项目中的草稿文件也可能计入验收范围。
 
 假设还需要为两个独立服务明确查询约束。在 `artifacts` 中追加下列条目。`type` 取注册表中的键，`unit` 展开路径里的 `{unit-id}`。例如 `orders` 生成 `units/order-search/spec.md`。单元规范的发布登记见[使用手册](usage.md#登记发布目标)。
 
@@ -82,7 +82,7 @@ truss change schema search-perf --file search-perf.yaml --revision <schemaRevisi
 truss change show search-perf --path benchmark.md
 ```
 
-遇到 `CONFLICT` 时重读并合并。沿 `impact.files`、`impact.tasks` 核实已有结果，重新验收。修订沿用已选类型的声明快照，新类型取当前注册表。移出定义的文件保留在目录中，需核实引用与发布登记。
+`schemaRevision` 只核对定义和注册声明。登记发布目标、更新验收证据和编辑注释都能沿用该版本。遇到 `CONFLICT` 时重读并合并。沿 `impact.files`、`impact.tasks` 核实已有结果，重新验收。修订沿用已选类型的声明快照，新类型取当前注册表。移出定义的文件保留在目录中，需核实引用与发布登记。
 
 每份定义至少列一项产物，每项填写 `reason` 和 `consumer`。实例 ID 用小写字母、数字和连字符，以字母或数字开头。自定义产物填写 `output`，可独立指定 `skill`、`template`、`instruction`、`validate`。注册类型继承相应声明，带校验器的类型使用声明的路径及校验器。`requires` 和 `after` 引用本次定义中的实例 ID。路径须在变更目录内且互不冲突。`skill` 可以是第三方技能，缺少时由宿主自主完成。
 
@@ -118,7 +118,7 @@ artifacts:
 
 将可复用模板放在 `truss/schemas/<名称>.yaml`。名称规则同产物 ID，`auto` 为动态模式保留。`truss init` 提供 [default.yaml](../lib/default-schema.yaml)，用 `--schema default` 选择。该模板要求 `plan.md`，并提供提案、接口、数据模型、原型和测试用例。命令、影响范围与复核要求见 [config.yaml](usage.md#配置验收规则)。
 
-创建时 CLI 把模板名称和条件规则快照记入 `change.md`，将本次实际需要的文件依赖写入 `artifacts.yaml`。`change list` 和 `change show` 返回 `schema`。后续范围调整按创建时的规则快照执行，项目模板变化只影响新建变更。
+创建时 CLI 在 `change.md` 的 YAML 头部记录模板名称 `schema`、条件规则快照 `artifactPolicy` 和本次文件依赖 `artifacts`。`change list` 和 `change show` 返回 `schema`。后续范围调整按创建时的规则快照执行，项目模板变化只影响新建变更。
 
 ## 同一个模板按需求选取产物
 
@@ -223,11 +223,20 @@ truss change show returns --path proposal.md
 truss change scope returns --exclude prototype
 ```
 
-`--include` 和 `--exclude` 支持逗号分隔的 ID，可以在一次调整中同时使用。加入原型后，接口与原型在提案就绪后可以并行。移出原型后文件仍保留，需核实相关任务引用与发布登记。自定义文件依赖可以补写到 `artifacts.yaml`。调整后用 `change show` 复查批次与受影响任务，再重新验收。必需产物及已选项的依赖在查询和发布时都会校验。
+`--include` 和 `--exclude` 支持逗号分隔的 ID，可以在一次调整中同时使用。加入原型后，接口与原型在提案就绪后可以并行。移出原型后文件仍保留，需核实相关任务引用与发布登记。
+
+自定义依赖用 `文件:前置文件` 表示，路径相对变更目录。例如让计划等待评审，再移除这条依赖。
+
+```sh
+truss change scope returns --add-dep plan.md:review.md
+truss change scope returns --remove-dep plan.md:review.md
+```
+
+依赖选项可重复，也可和 ID 选项组合。移除关系会保留实际文件。循环、越界路径或删除仍受模板约束的前置会使整次调整失败。调整后用 `change show` 复查批次与受影响任务，再重新验收。
 
 ## 固定文件清单
 
-每项变更都需要完全相同的一组文件时，项目模板可以直接写成路径到前置文件数组的映射。创建时整份复制为 `artifacts.yaml`，单个变更直接编辑这份文件。按 ID 选取产物的命令适用于上面的 `artifacts` 结构。
+每项变更都需要完全相同的一组文件时，项目模板可以直接写成路径到前置文件数组的映射。创建时映射存入 `change.md` 的 `artifacts`。单个变更用 `--add-dep` 和 `--remove-dep` 调整。按 ID 选取产物需要有条件规则的命名模板。
 
 ## 用退款需求走一遍
 
@@ -328,7 +337,7 @@ truss change show refund
 truss tool plan check-plan truss/changes/refund
 ```
 
-预期 `dependencies.batches` 为空，变更进入 `implementing`，`plan.ready` 为 `["1"]`。`artifacts.yaml` 管文件的准备顺序，`plan.md` 里的 `依赖` 管编码任务的执行顺序。这里的接口和页面设计可以并行准备，页面接入任务要等接口实现完成。
+预期 `dependencies.batches` 为空，变更进入 `implementing`，`plan.ready` 为 `["1"]`。`change.md` 中的 `artifacts` 管文件的准备顺序，`plan.md` 里的 `依赖` 管编码任务的执行顺序。这里的接口和页面设计可以并行准备，页面接入任务要等接口实现完成。
 
 ### 4. 追踪需求修订
 
@@ -378,7 +387,7 @@ truss change list
 
 也可以直接告诉 Agent：
 
-> 为 refund 编写 artifacts.yaml。先准备提案，接口和页面设计可以并行，计划依赖这两份设计。用 change show 核实补齐顺序，列出下一批需要编写的文件，停在规划阶段。
+> 用 change scope 调整 refund 的文件依赖。先准备提案，接口和页面设计可以并行，计划依赖这两份设计。用 change show 核实补齐顺序，列出下一批需要编写的文件，停在规划阶段。
 
 ## 配置排错
 
@@ -390,6 +399,6 @@ truss change list
 | `ARTIFACT_REQUIRED` | 恢复必需文件及依赖。调整范围时先核对依赖该文件的其他产物。 |
 | `ARTIFACT_CYCLE` | 按错误列出的路径检查循环。例如 `api.md` 依赖 `plan.md` 且计划又依赖接口时，先确定两者共同依赖的业务规则，再修正声明。 |
 | `PATH` 或 `LINK` | 使用变更内的真实文件和正斜杠。检查绝对路径、空路径段、`.`、`..` 和软链接。文件名按具体路径匹配，通配符不会展开。 |
-| `INVALID` 或 YAML 解析错误 | 核对报错位置的缩进、重复键和字段类型。场景预设使用顶层 `when` 和 `artifacts`，固定文件依赖表使用路径到数组的映射。 |
+| `YAML` 或 `INVALID` | 按 `change.md:行:列` 和解析器提示核对缩进、括号和重复键。字段类型错误时，检查模板中 ID 到声明的映射，或变更中路径到数组的映射。 |
 | 文件已有内容，变更仍为 `blocked` | 先看 `dependencies.batches`，再看 `plan.errors`。计划编号、引用锚点和任务依赖由计划校验器单独检查。 |
 | `ready` 后改了上游内容 | 产物状态只检查文件类型、大小与依赖。用 `--path` 查受影响的文件和任务，再用 `truss check --change refund` 核实证据是否过期。 |

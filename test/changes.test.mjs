@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync, existsSync
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
+import { parse, stringify } from 'yaml';
 
 function fixture(t) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'truss-change-')));
@@ -81,8 +82,15 @@ test('项目默认与单次选择分别生成独立快照，发布后仍可追�
   cli(['check', '--change', 'refund', '--run']);
   cli(['change', 'publish', 'refund']);
   assert.equal(cli(['change', 'list']).archived[0].schema, 'default');
-  assert.equal(cli(['change', 'show', 'refund']).state, 'archived');
-  rmSync(join(root, 'truss/changes/order/artifacts.yaml'));
+  const archived = cli(['change', 'show', 'refund']);
+  assert.equal(archived.state, 'archived');
+  assert.deepEqual(archived.artifacts, { 'plan.md': [] });
+  assert.deepEqual(archived.files, ['change.md', 'plan.md']);
+  assert.equal(archived.publishing, undefined);
+  assert.equal(archived.evidence[0].id, 'client');
+  const order = 'truss/changes/order/change.md';
+  assert.equal(existsSync(join(root, 'truss/changes/order/artifacts.yaml')), false);
+  write(order, readFileSync(join(root, order), 'utf8').replace('artifacts:', 'missing:'));
   assert.equal(cli(['change', 'publish', 'order'], 1).errors[0].code, 'ARTIFACT');
 });
 
@@ -102,12 +110,16 @@ test('同一模板按目标选择产物，范围调整保留自定义依赖并�
   const dir = 'truss/changes/ui/';
   write(dir + 'prototype.html', '<p>页面</p>');
   write(dir + 'review.md', '验收条件');
-  write(dir + 'artifacts.yaml', 'prototype.html: []\nplan.md: [prototype.html, review.md]\n');
+  cli(['change', 'scope', 'ui', '--add-dep', 'plan.md:review.md']);
   write(dir + 'plan.md', '- [x] 1. 核实页面\n');
   write('refund.json', '{"cents":100}');
   cli(['check', '--change', 'ui', '--run']);
   assert.equal(show('ui').state, 'publishable');
   const scope = ['change', 'scope', 'ui'];
+  cli([...scope, '--remove-dep', 'plan.md:review.md']);
+  assert.equal(show('ui').acceptance.checks[0].status, 'stale');
+  cli([...scope, '--add-dep', 'plan.md:review.md']);
+  assert.equal(show('ui').state, 'publishable');
   cli([...scope, '--include', 'api', '--exclude', 'prototype']);
   assert.deepEqual(show('ui').dependencies.batches, [['api.md'], ['plan.md']]);
   assert.ok(existsSync(join(root, dir, 'prototype.html')));
@@ -116,8 +128,125 @@ test('同一模板按目标选择产物，范围调整保留自定义依赖并�
   assert.ok(updated.dependencies.items.some(item => item.file === 'review.md'));
   assert.equal(updated.acceptance.checks[0].status, 'stale');
   assert.equal(cli([...scope, '--exclude', 'plan'], 1).errors[0].code, 'ARTIFACT_REQUIRED');
-  write(dir + 'artifacts.yaml', '{}');
+  write(dir + 'change.md', readFileSync(join(root, dir, 'change.md'), 'utf8').replace(/\nartifacts:[\s\S]*?\n---/, '\nartifacts: {}\n---'));
   assert.equal(cli(['change', 'publish', 'ui'], 1).errors[0].code, 'ARTIFACT_REQUIRED');
+});
+
+test('文件依赖支持重复参数、组合调整与原子拒绝，路径映射无需产物 ID', t => {
+  const { cli, write } = fixture(t);
+  assert.match(cli(['--help']).scope, /--add-dep.*--remove-dep/);
+  write('truss/schemas/local.yaml', 'plan.md: [api.md]\n');
+  cli(['change', 'create', 'local', '--schema', 'local', '--goal', '计划']);
+  const scope = ['change', 'scope', 'local'];
+  const show = () => cli(['change', 'show', 'local']);
+  cli([...scope, '--add-dep', 'plan.md:api.md', '--add-dep', 'api.md:notes.md']);
+  assert.deepEqual(show().dependencies.batches, [['notes.md'], ['api.md'], ['plan.md']]);
+  const before = readFileSync(show().file, 'utf8');
+  for (const [value, code] of [['notes.md:plan.md', 'ARTIFACT_CYCLE'], ['x:../y', 'PATH'],
+    ['x:change.md', 'SCHEMA'], ['x', 'ARGUMENT']]) {
+    assert.equal(cli([...scope, '--add-dep', 'api.md:extra.md',
+      '--add-dep', value], 1).errors[0].code, code);
+  }
+  assert.equal(readFileSync(show().file, 'utf8'), before);
+  cli([...scope, '--remove-dep', 'api.md:notes.md', '--add-dep', 'api.md:review.md']);
+  assert.deepEqual(show().artifacts, { 'plan.md': ['api.md'], 'api.md': ['review.md'] });
+  assert.deepEqual(show().files, ['change.md']);
+  cli(['change', 'create', 'feature', '--schema', 'feature', '--goal', '功能']);
+  const feature = ['change', 'scope', 'feature'];
+  assert.equal(cli([...feature, '--remove-dep', 'plan.md:testcase.md'], 1).errors[0].code, 'ARTIFACT_REQUIRED');
+  cli([...feature, '--include', 'api', '--add-dep', 'api.md:review.md']);
+  assert.deepEqual(cli(['change', 'show', 'feature']).artifacts['api.md'], ['review.md', 'proposal.md']);
+});
+
+test('调整依赖只更新目标键，保留行内和缩进映射的排版及正文', t => {
+  const { cli, write, root } = fixture(t);
+  const file = 'truss/changes/layout/change.md';
+  for (const header of ["{goal:   '目标', artifacts: {a: []}} # 备注", "  goal:   '目标'  # 备注\n\n\n  artifacts: {a: []}"]) {
+    const body = '\n# 标题\n\n---\n示例  ';
+    write(file, '---\n' + header + '\n---\n' + body);
+    cli(['change', 'scope', 'layout', '--add-dep', 'a:b']);
+    cli(['change', 'stage', 'layout', '--rule', 'review.md']);
+    const raw = readFileSync(join(root, file), 'utf8');
+    assert.ok(raw.includes("goal:   '目标'"));
+    assert.ok(raw.includes('# 备注'));
+    if (header.startsWith('  ')) assert.ok(raw.includes('# 备注\n\n\n  artifacts:'));
+    const change = cli(['change', 'show', 'layout']);
+    assert.deepEqual(change.artifacts, { a: ['b'] });
+    assert.deepEqual(change.rules, { 'review.md': null });
+    assert.equal(change.body, body);
+  }
+});
+
+test('YAML 错误按 change.md 实际行列定位，批量查询隔离损坏的记录', t => {
+  const { cli, write } = fixture(t);
+  write('truss/changes/broken/change.md', '---\ngoal: ok\nartifacts:\n  x: [a, }\n---\n正文');
+  const error = cli(['change', 'show', 'broken'], 1).errors[0];
+  assert.equal(error.code, 'YAML');
+  assert.match(error.message, /broken\/change\.md:4:10.*line 4, column 10/);
+  assert.match(error.fix, /缩进/);
+  assert.deepEqual(cli(['change', 'list']).active[0].errors[0], error);
+});
+
+test('旧命名模板和 Auto 归档只读，活跃变更修订后优先读内联快照', t => {
+  const { root, cli, write } = fixture(t);
+  const definition = { artifacts: { note: { output: 'note.md', reason: '记录', consumer: '评审' } }, decisions: {} };
+  const files = { 'note.md': [] };
+  for (const auto of [false, true]) {
+    const schema = auto ? 'auto' : 'local';
+    const config = auto ? { auto } : { artifactPolicy: { note: { output: 'note.md', required: true } } };
+    const header = '---\n' + stringify({ goal: '兼容', schema, ...config }) + '---\n';
+    const legacy = stringify(auto ? { definition, registry: {}, files } : files);
+    for (const prefix of ['', 'archive/2026-01-01-']) {
+      const name = schema + (prefix ? '-history' : '');
+      const dir = 'truss/changes/' + prefix + name + '/';
+      write(dir + 'change.md', header);
+      write(dir + 'artifacts.yaml', legacy);
+      const show = () => cli(['change', 'show', name]);
+      const current = show();
+      assert.deepEqual(current.dependencies.batches, [['note.md']]);
+      assert.equal(readFileSync(current.file, 'utf8'), header);
+      if (prefix) {
+        assert.equal(current.state, 'archived');
+      } else {
+        if (auto) {
+          write('draft.yaml', stringify(definition).replace('note.md', 'review.md'));
+          cli(['change', 'schema', name, '--file', 'draft.yaml', '--revision', current.schemaRevision]);
+          assert.deepEqual(show().autoSchema.files, { 'review.md': [] });
+        } else {
+          cli(['change', 'scope', name, '--add-dep', 'note.md:review.md']);
+          assert.deepEqual(show().artifacts['note.md'], ['review.md']);
+        }
+        assert.doesNotMatch(readFileSync(current.file, 'utf8'), /^  files:/m);
+      }
+      assert.equal(readFileSync(join(root, dir, 'artifacts.yaml'), 'utf8'), legacy);
+    }
+  }
+});
+
+test('Auto 修订仅绑定定义与注册声明，登记、排版与证据保留', t => {
+  const { cli, write, root } = fixture(t);
+  const dir = 'truss/changes/auto/';
+  const file = dir + 'change.md';
+  const read = () => readFileSync(join(root, file), 'utf8');
+  cli(['change', 'create', 'auto', '--schema', 'auto', '--goal', '修订']);
+  const draft = 'artifacts: {note: {output: note.md, reason: 记录, consumer: 评审}}';
+  write('draft.yaml', draft);
+  const apply = ['change', 'schema', 'auto', '--file', 'draft.yaml'];
+  const first = cli(apply);
+  const body = '\r\n# 正文  \r\n\r\n---\r\n末行';
+  const goal = "# 手写说明\n\ngoal:   '修订'   # 保留\n\n";
+  write(file, read().replace('goal: 修订', goal).replace('registry: {}', 'registry: {} # 注释')
+    .replace('autoSchema:', 'evidence: [{id: old}]\nautoSchema:').replaceAll('\n', '\r\n') + body);
+  cli(['change', 'stage', 'auto', '--rule', 'a.md']);
+  assert.equal(cli(['change', 'show', 'auto']).schemaRevision, first.schemaRevision);
+  write('draft.yaml', draft.replace('记录', '调整'));
+  cli([...apply, '--revision', first.schemaRevision]);
+  const result = cli(['change', 'show', 'auto']);
+  assert.equal(result.autoSchema.definition.artifacts.note.reason, '调整');
+  assert.deepEqual(result.rules, { 'a.md': null });
+  assert.deepEqual(result.evidence, [{ id: 'old' }]);
+  assert.ok(read().includes(goal.replaceAll('\n', '\r\n')));
+  assert.equal(result.body, body);
 });
 
 test('内置预设可直接创建，项目定制在重复初始化和续做时保留', t => {
@@ -162,7 +291,7 @@ test('项目技能同名产物由 Agent 选来源，模板与快照跟随选定�
 });
 
 test('Auto 从目标接续到自由产物，修订使证据过期，归档保留决定', t => {
-  const { cli, write, commit } = fixture(t);
+  const { cli, write, commit, root } = fixture(t);
   cli(['init']);
   commit();
   const created = cli(['change', 'create', 'perf', '--goal', '追踪退款查询性能']);
@@ -178,6 +307,10 @@ test('Auto 从目标接续到自由产物，修订使证据过期，归档保留
   const draft = 'artifacts:\n  report: {output: benchmark.md, reason: 量化耗时, consumer: 审查者}\n';
   write(dir + 'evidence/draft.yaml', draft);
   const first = cli(apply);
+  const stored = () => parse(readFileSync(join(root, dir, 'change.md'), 'utf8').split('\n---')[0]);
+  assert.deepEqual(Object.keys(stored().autoSchema), ['definition', 'registry']);
+  assert.deepEqual(show().autoSchema.files, { 'benchmark.md': [] });
+  assert.equal(existsSync(join(root, dir, 'artifacts.yaml')), false);
   assert.equal(show().nextAction, 'complete-artifacts');
   assert.equal(cli(check, 1).errors[0].code, 'ARTIFACT');
   write(dir + 'benchmark.md', 'P95 20ms');
@@ -187,6 +320,8 @@ test('Auto 从目标接续到自由产物，修订使证据过期，归档保留
   const revise = [...apply, '--revision', first.schemaRevision];
   write(dir + 'evidence/draft.yaml', draft.replace('量化耗时', '量化长尾耗时'));
   const updated = cli(revise);
+  assert.deepEqual(Object.keys(stored().autoSchema), ['definition', 'registry']);
+  assert.equal(stored().evidence[0].id, 'client');
   assert.equal(cli(revise, 1).errors[0].code, 'CONFLICT');
   assert.equal(show().acceptance.checks[0].status, 'stale');
   cli(check);
@@ -260,11 +395,11 @@ test('必选传递依赖按创建时规则校验，拒绝移除仍需的前置�
   write(template, 'artifacts: {}');
   const show = ['change', 'show', 'mobile'];
   assert.deepEqual(cli(show).dependencies.batches, [['spec.md'], ['api.md'], ['plan.md']]);
-  const file = 'truss/changes/mobile/artifacts.yaml';
+  const file = 'truss/changes/mobile/change.md';
   const before = readFileSync(join(root, file), 'utf8');
   assert.equal(cli(['change', 'scope', 'mobile', '--exclude', 'spec'], 1).errors[0].code, 'ARTIFACT_REQUIRED');
   assert.equal(readFileSync(join(root, file), 'utf8'), before);
-  write(file, 'plan.md: []');
+  write(file, before.replace(/\nartifacts:[\s\S]*?\n---/, '\nartifacts: {plan.md: []}\n---'));
   assert.equal(cli(show, 1).errors[0].code, 'ARTIFACT_REQUIRED');
   assert.equal(cli(['change', 'publish', 'mobile'], 1).errors[0].code, 'ARTIFACT_REQUIRED');
 });
