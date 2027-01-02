@@ -13,15 +13,18 @@ const flag = { type: 'boolean' };
 const commands = ['init', 'doctor', 'tool <id> <name> [args...]', 'context [query]', 'change list|create|schema|show|scope|stage|publish [name]', 'impact', 'check'];
 async function main() {
   if (process.argv[2] === 'tool') {
+    if (process.argv.slice(3, 5).includes('--link')) fail('ARGUMENT', '--link', '仅 truss init 支持 --link');
     return runTool(process.argv[3], process.argv[4], process.argv.slice(5));
   }
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     root: string, host: string, skills: string, global: flag, path: string, source: string, change: string, limit: string,
-    include: string, exclude: string, file: string, revision: string,
+    include: string, exclude: string, file: string, revision: string, link: flag,
     rule: string, unit: string, to: string, refresh: string, goal: string, schema: string, base: string, run: flag, force: flag, review: flag, receipt: string, help: flag,
   } });
   const [command, action, name] = positionals;
+  if (values.link && command !== 'init') fail('ARGUMENT', '--link', '仅 truss init 支持 --link');
   if (!command || values.help) return { commands, create: 'change create <name> --goal <目标> [--schema <名称>] [--include <产物ID列表>] [--base <Git引用>] [--review]',
+    init: 'init [--host <宿主>] [--skills <动作列表|all|none>] [--global] [--link]（用目录软链安装技能）',
     check: 'check [--change <name>] [--base <ref>] [--review] [--run [--force] | --receipt <file>]',
     schema: 'change schema [name --file <yaml> [--revision <schemaRevision>]]',
     scope: 'change scope <name> [--include <产物ID列表>] [--exclude <产物ID列表>]' };
