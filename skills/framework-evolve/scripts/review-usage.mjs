@@ -3,10 +3,13 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import frontMatter from 'front-matter'
 import { projectGuide } from '../../../lib/guide.mjs'
 
-const SKILL_NAME_RE = /\b(truss(?:-[a-z-]+)?|framework-evolve)\b/g
-const SKILL_PATH_RE = /(?:^|[\s"'`(/])(?:\.agents|\.claude|\.pi|skills)\/(?:skills\/)?(truss(?:-[a-z-]+)?|framework-evolve)\/(SKILL\.md|references\/[^\s"'`)]+|patterns\/[^\s"'`)]+|templates\/[^\s"'`)]+)/g
+// 技能名来自仓库 skills/ 下含 SKILL.md 的目录，NAMES 由 patterns() 填入。
+const SKILL_NAME_SOURCE = '(?<![a-z0-9-])(NAMES)(?![a-z0-9-])'
+const SKILL_PATH_SOURCE = '(?:^|[\\s"\'`(/])(?:\\.agents|\\.claude|\\.pi|skills)\\/(?:skills\\/)?(NAMES)\\/(SKILL\\.md|references\\/[^\\s"\'`)]+|patterns\\/[^\\s"\'`)]+|templates\\/[^\\s"\'`)]+)'
+const SKILL_SLASH_SOURCE = '(?:^|\\s)(?:\\/(?:skill:)?|\\$)(NAMES)(?![a-z0-9-])'
 const TRUSS_CLI_RE = /(?:^|[\s;&|`"'(])(?:truss|node\s+(?:[^\s]*\/)?bin\/truss\.mjs)\s+(init|doctor|context|change|impact|check|tool)\b/g
 const FRICTION_USER_RE = /(不对|错了|不是这个|不要这样|别这样|重新来|太啰嗦|不用这么复杂|回滚|撤销|搞错了|停一下|(?:复核|审查|评审|验收|测试).{0,30}(?:发现|未通过|失败|遗漏)|请.{0,12}(?:修复|返工)|wrong|revert|too verbose|stop doing|review found)/i
 const NON_ZERO_EXIT_RE = /(?:exit code|exited with code|Exit code)[:\s]+([1-9]\d*)/i
@@ -82,17 +85,38 @@ function gitLastModified(repoRoot, relPath) {
   }
 }
 
+function skillNames(repoRoot) {
+  const skillsDir = join(repoRoot, 'skills')
+  if (!existsSync(skillsDir)) return []
+  return readdirSync(skillsDir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && existsSync(join(skillsDir, entry.name, 'SKILL.md')))
+    .map(entry => entry.name)
+    .sort()
+}
+
+const patternCache = new Map()
+
+function patterns(repoRoot) {
+  const key = resolve(repoRoot)
+  if (!patternCache.has(key)) {
+    // 长名优先，避免短名先匹配到长名的一部分。
+    const names = skillNames(key).toSorted((a, b) => b.length - a.length)
+    const list = names.map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '(?!)'
+    const build = source => new RegExp(source.replace('NAMES', () => list), 'g')
+    patternCache.set(key, { names: new Set(names), name: build(SKILL_NAME_SOURCE), path: build(SKILL_PATH_SOURCE), slash: build(SKILL_SLASH_SOURCE) })
+  }
+  return patternCache.get(key)
+}
+
 export function auditSkills(repoRoot) {
   const skillsDir = join(repoRoot, 'skills')
   if (!existsSync(skillsDir)) return []
-  const dirs = readdirSync(skillsDir, { withFileTypes: true })
-    .filter(d => d.isDirectory() && (d.name === 'truss' || d.name.startsWith('truss-') || d.name === 'framework-evolve'))
-    .map(d => d.name)
-    .sort()
+  const dirs = skillNames(repoRoot)
 
   return dirs.map(name => {
     const dir = join(skillsDir, name)
     const entryFile = join(dir, 'SKILL.md')
+    const { attributes } = frontMatter(readFileSync(entryFile, 'utf8'))
     const entryLines = countLines(entryFile)
     const alwaysLoadedLines = name === 'truss' ? projectGuide(repoRoot).text.split('\n').length : 0
     const docFiles = walkFiles(dir, (full, fileName) => {
@@ -104,7 +128,7 @@ export function auditSkills(repoRoot) {
     const docLines = docFiles.reduce((sum, f) => sum + countLines(f), 0)
     return {
       name,
-      distributable: name === 'truss' || name.startsWith('truss-'),
+      distributable: name === 'truss' || attributes.metadata?.domain !== undefined,
       entryLines,
       alwaysLoadedLines,
       docFiles: docFiles.length,
@@ -237,7 +261,7 @@ function recordArchiveReads(text, result) {
   }
 }
 
-function recordCommandSignals(commandText, result) {
+function recordCommandSignals(commandText, result, skills) {
   if (!commandText || typeof commandText !== 'string') return
   for (const [, file] of commandText.matchAll(/\*\*\* (?:Update|Add|Delete) File: ([^\r\n]+)/g)) recordEdit(file.trim(), result)
   commandText = commandText.replace(/\*\*\* Begin Patch[\s\S]*?\*\*\* End Patch/g, '')
@@ -256,8 +280,14 @@ function recordCommandSignals(commandText, result) {
     const change = cmd === 'change' && args.match(/^\s+(create|show)\s+([\w.-]+)/)
     if (change) result.changes.push({ action: change[1], change: change[2], line: result.line, time: result.time })
   }
-  for (const m of commandText.matchAll(SKILL_PATH_RE)) {
+  for (const m of commandText.matchAll(skills.path)) {
     result.skillsTriggered.add(m[1])
+  }
+  // 完整技能名的花括号展开，如 skills/{hard-right-thing,faster-100x}/SKILL.md
+  for (const m of commandText.matchAll(/skills\/\{([^}]+)\}\/(?:SKILL\.md|references|patterns|templates)/g)) {
+    for (const part of m[1].split(',').map(item => item.trim()).filter(Boolean)) {
+      if (skills.names.has(part)) result.skillsTriggered.add(part)
+    }
   }
   // Support shell brace expansion like: cat skills/truss{,-engineering,-poc}/SKILL.md
   const braceMatch = commandText.matchAll(/skills\/truss\{([^}]+)\}\/SKILL\.md/g)
@@ -277,20 +307,19 @@ function recordCommandSignals(commandText, result) {
   }
 }
 
-function recordReadPath(filePath, result) {
+function recordReadPath(filePath, result, skills) {
   if (!filePath || typeof filePath !== 'string') return
   const normalized = filePath.replaceAll('\\', '/')
   recordArchiveReads(normalized, result)
-  for (const m of normalized.matchAll(SKILL_PATH_RE)) {
+  for (const m of normalized.matchAll(skills.path)) {
     result.skillsTriggered.add(m[1])
   }
 }
 
-function recordUserText(text, result) {
+function recordUserText(text, result, skills) {
   if (!text || typeof text !== 'string') return
   if (/^(?:# AGENTS\.md|<environment_context|<skill>|<system-reminder>|<permissions)/.test(text.trimStart())) return
-  const slashMatches = text.matchAll(/(?:^|\s)(?:\/(?:skill:)?|\$)(truss(?:-[a-z-]+)?|framework-evolve)\b/g)
-  for (const m of slashMatches) {
+  for (const m of text.matchAll(skills.slash)) {
     result.skillsTriggered.add(m[1])
   }
   result.test = result.check = result.currentReview = null
@@ -344,6 +373,8 @@ export function parseSessionFile(host, filePath, repoRoot, window) {
     subagent: filePath.includes('/subagents/'),
   }
 
+  const skillPatterns = patterns(repoRoot)
+
   let content
   try {
     content = readFileSync(filePath, 'utf8')
@@ -379,11 +410,11 @@ export function parseSessionFile(host, filePath, repoRoot, window) {
           const name = String(item.name || '')
           const input = item.input || {}
           if (name === 'Skill' && typeof input.skill === 'string') {
-            for (const m of input.skill.matchAll(SKILL_NAME_RE)) result.skillsTriggered.add(m[1])
+            for (const m of input.skill.matchAll(skillPatterns.name)) result.skillsTriggered.add(m[1])
           } else if (name === 'Read' || name === 'read') {
-            recordReadPath(input.file_path || input.path, result)
+            recordReadPath(input.file_path || input.path, result, skillPatterns)
           } else if (name === 'Bash' || name === 'bash') {
-            recordCommandSignals(input.command, result)
+            recordCommandSignals(input.command, result, skillPatterns)
           } else if (/^(?:Edit|Write|MultiEdit)$/i.test(name)) {
             recordEdit(input.file_path, result)
           }
@@ -391,14 +422,14 @@ export function parseSessionFile(host, filePath, repoRoot, window) {
       } else if (obj.type === 'user') {
         const msgContent = obj.message?.content
         if (typeof msgContent === 'string') {
-          recordUserText(msgContent, result)
+          recordUserText(msgContent, result, skillPatterns)
         } else if (Array.isArray(msgContent)) {
           for (const item of msgContent) {
             if (item?.type === 'tool_result') {
               if (item.is_error === true) result.toolErrors++
               recordOutput(item.content, result)
             } else if (item?.type === 'text') {
-              recordUserText(item.text, result)
+              recordUserText(item.text, result, skillPatterns)
             }
           }
         }
@@ -411,12 +442,12 @@ export function parseSessionFile(host, filePath, repoRoot, window) {
           const rawInput = pl.arguments ?? pl.input ?? ''
           const args = parseToolArgs(rawInput)
           if (name === 'Skill' && typeof args.skill === 'string') {
-            for (const m of args.skill.matchAll(SKILL_NAME_RE)) result.skillsTriggered.add(m[1])
+            for (const m of args.skill.matchAll(skillPatterns.name)) result.skillsTriggered.add(m[1])
           } else if (args.file_path || args.path) {
-            recordReadPath(args.file_path || args.path, result)
+            recordReadPath(args.file_path || args.path, result, skillPatterns)
           }
-          if (name === 'apply_patch') recordCommandSignals(rawInput, result)
-          else recordCommandSignals(args.command ?? args.cmd ?? (name === 'exec' ? args.raw : null), result)
+          if (name === 'apply_patch') recordCommandSignals(rawInput, result, skillPatterns)
+          else recordCommandSignals(args.command ?? args.cmd ?? (name === 'exec' ? args.raw : null), result, skillPatterns)
         } else if (pl.type === 'function_call_output' || pl.type === 'custom_tool_call_output') {
           const outText = typeof pl.output === 'string' ? pl.output : extractTextFromContent(pl.output)
           if (NON_ZERO_EXIT_RE.test(outText)) result.toolErrors++
@@ -424,7 +455,7 @@ export function parseSessionFile(host, filePath, repoRoot, window) {
         } else if (pl.type === 'message' && pl.role === 'assistant' && pl.phase !== 'commentary') {
           recordAssistant(extractTextFromContent(pl.content), result)
         } else if (pl.type === 'message' && pl.role === 'user') {
-          recordUserText(extractTextFromContent(pl.content), result)
+          recordUserText(extractTextFromContent(pl.content), result, skillPatterns)
         }
       }
     } else if (host === 'pi') {
@@ -436,18 +467,18 @@ export function parseSessionFile(host, filePath, repoRoot, window) {
             if (item?.type !== 'toolCall' && item?.type !== 'tool_use') continue
             const name = String(item.name || '').toLowerCase()
             const args = parseToolArgs(item.arguments ?? item.input)
-            if (name === 'read') recordReadPath(args.path || args.file_path, result)
-            else if (name === 'bash' || name === 'codemode') recordCommandSignals(args.command ?? args.code, result)
+            if (name === 'read') recordReadPath(args.path || args.file_path, result, skillPatterns)
+            else if (name === 'bash' || name === 'codemode') recordCommandSignals(args.command ?? args.code, result, skillPatterns)
             else if (name === 'edit' || name === 'write') recordEdit(args.path, result)
             else if (name === 'skill' && typeof args.skill === 'string') {
-              for (const m of args.skill.matchAll(SKILL_NAME_RE)) result.skillsTriggered.add(m[1])
+              for (const m of args.skill.matchAll(skillPatterns.name)) result.skillsTriggered.add(m[1])
             }
           }
         } else if (msg.role === 'toolResult') {
           if (msg.isError === true) result.toolErrors++
           recordOutput(msg.content, result)
         } else if (msg.role === 'user') {
-          recordUserText(extractTextFromContent(msg.content), result)
+          recordUserText(extractTextFromContent(msg.content), result, skillPatterns)
         }
       }
     }

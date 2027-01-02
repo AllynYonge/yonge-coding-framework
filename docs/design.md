@@ -39,7 +39,7 @@ lib/                       确定性逻辑
 scripts/sync-skills.mjs    仓库受管副本同步、校验与技能测试
 skills/
   truss/                   主技能，路由、自我维护与通用资料
-  truss-<id>/              专业技能，一个动作一个目录
+  <技能名>/               专业技能，一个动作一个目录，声明 metadata.domain 即可分发
   project-context/         框架仓库自用的知识检索技能
 docs/                      使用与设计说明
 examples/video-mixer/      一份完整的项目资产样例

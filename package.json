@@ -14,6 +14,8 @@
     "skills/truss-*/agents/**/*", "skills/truss-*/assets/**/*", "skills/truss-*/patterns/**/*",
     "skills/truss-*/scripts/*.mjs", "skills/truss-*/scripts/lib/*.mjs",
     "skills/truss-*/scripts/viewer/**/*", "skills/truss-*/scripts/*-rules.json",
+    "skills/hard-right-thing/SKILL.md", "skills/faster-100x/SKILL.md", "skills/halve-codebase/SKILL.md",
+    "skills/bug-to-proptest/SKILL.md", "skills/prove-invariants/SKILL.md",
     "!**/*.test.mjs", "!**/*.pyc", "!**/node_modules/**"
   ],
   "scripts": { "test": "node --test test/*.test.mjs" },

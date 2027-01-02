@@ -1,12 +1,12 @@
 # 维护 Truss 技能
 
-公共行为写在 `skills/truss/SKILL.md`。每个动作用 `skills/truss-<id>/SKILL.md` 声明同名 name、自然语言 description、metadata.domain 和以英文逗号分隔的 metadata.inputs。正文包含独立判断、触发条件、交付边界、反例和验证要求。目录名和动作名需一致。
+公共行为写在 `skills/truss/SKILL.md`。每个动作用 `skills/<技能名>/SKILL.md` 声明同名 name、自然语言 description、metadata.domain 和以英文逗号分隔的 metadata.inputs，声明了 `metadata.domain` 的目录即注册为可分发的专业技能，不声明的目录属于仓库自用。名称、领域和工具名允许小写字母、数字与连字符。沿用 `truss-` 前缀的技能，id 是去掉前缀后的部分；无前缀的技能，id 就是目录名。同一 id 不能重复。正文包含独立判断、触发条件、交付边界、反例和验证要求。目录名和动作名需一致。
 
 同目录的 `references/`、`templates/`、`patterns/`、`agents/` 和 `assets/` 随选装分发。专用资料放在所属技能，例如 `skills/truss-architecture/references/adr.md`。通用资料由主技能 `skills/truss/` 维护。
 
 技能 Markdown 用相对当前文件的链接引用本技能内的资料。例如，在架构技能的 `SKILL.md` 中写 `[资料归属](references/artifact-scope.md)`。安装时优先使用技能自有文件；缺少时按同一相对路径从 `skills/truss/references/artifact-scope.md` 复制到架构技能的安装目录。安装器递归追踪 Markdown 中的引用，目标在两处都缺失或路径越界时拒绝安装。
 
-内置主技能（`main`）和专业技能（`<id>`）的公开工具由 CLI 直接从各自的 `scripts/` 目录发现。将入口写成该目录直属的常规文件 `scripts/<工具名>.mjs`，工具名须匹配 `^[a-z]+(?:-[a-z]+)*$`，例如 `check-plan`。在调用方目录运行 `truss tool <id> <工具名> [参数]`。
+内置主技能（`main`）和专业技能（`<id>`）的公开工具由 CLI 直接从各自的 `scripts/` 目录发现。将入口写成该目录直属的常规文件 `scripts/<工具名>.mjs`，工具名须匹配 `^[a-z0-9]+(?:-[a-z0-9]+)*$`，例如 `check-plan`。在调用方目录运行 `truss tool <id> <工具名> [参数]`。
 
 `*.test.mjs`、符号链接和子目录中的文件均不公开。技能内部模块放在本技能的 `scripts/lib/`，如 `skills/truss-implspec/scripts/lib/rule-refs.mjs`。跨技能公共模块放在仓库根目录的 `lib/`，如 `lib/spec-index.mjs`。依赖随主包安装。在仓库根目录运行 `node scripts/sync-skills.mjs --test`，自动发现并运行各技能的 `scripts/*.test.mjs`。
 

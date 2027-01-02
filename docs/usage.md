@@ -69,7 +69,7 @@ truss init --host claude
 
 `init` 在项目级写入宿主指引、项目配置、初始模板和所选技能，在 `--global` 下只管理用户目录的技能池。`init` 去掉 Truss 仓库根目录 `AGENTS.md` 自身的受管标记，将全文注入宿主指引的 `<!-- truss:start -->` 与 `<!-- truss:end -->` 之间。已有完整正文时，即使没有标记也会保留原文。`doctor` 只读检查技能入口、受管资料和运行环境。
 
-在 Git 项目中，`init` 会把本次安装技能的各宿主下的 `truss` 和 `truss-*` 技能目录写入 `.gitignore`，全局初始化和框架源码仓除外。
+在 Git 项目中，`init` 会把本次安装技能的各宿主下的 `truss` 和 `truss-*` 技能目录写入 `.gitignore`，无前缀的技能按目录名逐条追加，全局初始化和框架源码仓除外。
 
 首次安装默认复制。希望宿主直接读取当前 CLI 随附的技能时，给 `init` 加 `--link`。例如在项目中选装计划和实施技能，或在用户目录交互选装。
 
@@ -82,13 +82,13 @@ truss doctor --global --host claude
 
 主技能和选中技能的目录软链指向当前框架 `skills/<技能目录>` 的绝对路径。框架更新会直接生效，通过软链编辑文件也会改动源码。重跑 `init` 时，即使省略 `--link`，已有软链的宿主仍按软链安装。未指定技能时沿用现有子集。删除一条专业技能软链后，`doctor` 会在 `handoffs` 中给出带 `--link` 的续装命令。
 
-目标被文件、真实目录（含受管复制版）或错误、悬空的软链占用时，软链安装整批中止。切换安装方式前，先把该宿主的 `truss` 和 `truss-*` 入口移到备份目录，保留软链指向的源目录。再用 `--skills` 指定原子集，按需加 `--link`。移动框架后可按同样步骤重建链接。
+目标被文件、真实目录（含受管复制版）或错误、悬空的软链占用时，软链安装整批中止。切换安装方式前，先把该宿主已安装的技能入口移到备份目录，保留软链指向的源目录。再用 `--skills` 指定原子集，按需加 `--link`。移动框架后可按同样步骤重建链接。
 
 项目级 `--link` 对宿主指引按存在性处理（`--global` 和框架源码仓除外）。指引路径不存在（按 `lstat` 判断，普通文件、已有软链和悬空软链别名都算已存在）时，创建指向框架指引源文件（仓库根 `AGENTS.md` 的真实路径）的文件软链，不复制正文，`--skills none` 时也一样。指引已存在时仍按原逻辑注入并保留软链。`AGENTS.md` 与 `CLAUDE.md` 各自判断：都缺失就各建一个软链，一个已存在一个缺失就分别注入和建链。软链建好后，重跑 `init`（含不带 `--link`）和 `doctor` 都把指引识别为 `current`，不改动框架源文件。通过该软链编辑 `AGENTS.md` 或 `CLAUDE.md` 会直接修改框架源文件。未传 `--link` 时缺失指引仍新建普通文件并注入指引块。
 
 复制安装时，宿主按技能 Markdown 中的相对链接在本技能目录内读取资料。安装时优先使用技能自有文件；缺少时从主技能 `skills/truss/` 按同一相对路径复制，并递归解析 Markdown 引用。两处均缺失或路径越界时拒绝安装。技能目录下的 `.truss-files.json` 记录受管资料的内容摘要。刷新时发现定制冲突会报告 `conflict`，整批不写入。
 
-在 Truss 源码仓库内用 `node bin/truss.mjs` 调用工作树 CLI。修改 `skills/` 后，运行 `node scripts/sync-skills.mjs` 维护 `.agents/skills/` 和 `.claude/skills/` 到 `skills/` 的目录链接，并更新专业技能目录中的受管资料副本，运行 `node scripts/sync-skills.mjs --check` 只读校验。同步时同样核对摘要，保护本地定制。
+在 Truss 源码仓库内用 `node bin/truss.mjs` 调用工作树 CLI。修改 `skills/` 后，运行 `node scripts/sync-skills.mjs` 维护 `.agents/skills/`、`.claude/skills/` 和 `.pi/skills/` 到 `skills/` 的目录链接，并更新专业技能目录中的受管资料副本，运行 `node scripts/sync-skills.mjs --check` 只读校验。同步时同样核对摘要，保护本地定制。
 
 ## 向 Agent 提出任务
 

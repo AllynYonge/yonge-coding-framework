@@ -25,8 +25,8 @@ function makeSandbox(t) {
   mkdirSync(join(piDir, 'proj-app'), { recursive: true })
 
   writeFileSync(join(repo, 'skills/truss/SKILL.md'), '---\nname: truss\n---\n\n指引第1行\n指引第2行\n\n## 路由\n路由正文\n')
-  writeFileSync(join(repo, 'skills/truss-plan/SKILL.md'), '---\nname: truss-plan\n---\nplan body\n')
-  writeFileSync(join(repo, 'skills/truss-unused/SKILL.md'), '---\nname: truss-unused\n---\n' + 'line\n'.repeat(160))
+  writeFileSync(join(repo, 'skills/truss-plan/SKILL.md'), '---\nname: truss-plan\nmetadata:\n  domain: architecture\n---\nplan body\n')
+  writeFileSync(join(repo, 'skills/truss-unused/SKILL.md'), '---\nname: truss-unused\nmetadata:\n  domain: review\n---\n' + 'line\n'.repeat(160))
   writeFileSync(join(repo, 'skills/framework-evolve/SKILL.md'), '---\nname: framework-evolve\n---\nevolve\n')
   writeFileSync(join(repo, 'AGENTS.md'), '<!-- truss:start -->\r\n项目指引\r\n<!-- truss:end -->\r\n')
 
@@ -174,6 +174,34 @@ test('准确区分三家宿主真实触发与系统提示词列表，区分业�
   assert.match(md, /truss-unused/)
   assert.match(md, /EV-001/)
   assert.match(md, /EV-003/)
+})
+
+test('无前缀技能按目录名识别，声明 domain 才计为可分发', t => {
+  const { repo, claudeDir, codexDir, piDir } = makeSandbox(t)
+  mkdirSync(join(repo, 'skills/faster-100x'), { recursive: true })
+  mkdirSync(join(repo, 'skills/project-context'), { recursive: true })
+  writeFileSync(join(repo, 'skills/faster-100x/SKILL.md'), '---\nname: faster-100x\nmetadata:\n  domain: quality\n---\nbody\n')
+  writeFileSync(join(repo, 'skills/project-context/SKILL.md'), '---\nname: project-context\n---\nbody\n')
+  writeFileSync(join(claudeDir, 'proj-app', 'session2.jsonl'), [
+    JSON.stringify({
+      type: 'assistant',
+      cwd: '/tmp/biz-app',
+      timestamp: '2027-01-01T13:00:00Z',
+      message: {
+        content: [
+          { type: 'tool_use', name: 'Skill', input: { skill: 'faster-100x' } },
+          { type: 'tool_use', name: 'Bash', input: { command: 'cat skills/{faster-100x,project-context}/SKILL.md' } },
+        ],
+      },
+    }),
+  ].join('\n'))
+
+  const report = generateReport({ repoRoot: repo, days: 30, today: '2027-01-01', claudeDir, codexDir, piDir })
+  const faster = report.skills.find(s => s.name === 'faster-100x')
+  assert.equal(faster.downstreamHits, 1)
+  assert.equal(faster.distributable, true)
+  assert.equal(report.skills.find(s => s.name === 'project-context').downstreamHits, 1)
+  assert.equal(report.skills.find(s => s.name === 'project-context').distributable, false)
 })
 
 function dailyReport(t) {

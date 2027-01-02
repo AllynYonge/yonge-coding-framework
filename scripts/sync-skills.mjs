@@ -19,7 +19,7 @@ function sync(check) {
     ['.claude/skills/framework-evolve', '../../skills/framework-evolve'],
     ['.pi/skills/framework-evolve', '../../skills/framework-evolve'],
   ]
-  const hosts = ['codex', 'claude']
+  const hosts = ['codex', 'claude', 'pi']
   const files = inspectSkills(root, hosts)
   for (const [name, target] of links) {
     const path = join(root, name)

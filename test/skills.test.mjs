@@ -40,7 +40,7 @@ if (process.env.TRUSS_TEST_PACKAGE) {
   })
 
   test('独立安装保留主技能和专业技能的工具、查看器、规则和内部模块', () => {
-    for (const name of ['truss', ...catalog.map(item => 'truss-' + item.id)]) {
+    for (const name of ['truss', ...catalog.map(item => item.dir)]) {
       const dir = join('skills', name, 'scripts')
       const files = globSync(['*.mjs', '*-rules.json', 'lib/*.mjs', 'viewer/**/*'], {
         cwd: join(repo, dir), exclude: ['*.test.mjs'], withFileTypes: true,
@@ -60,12 +60,19 @@ function workspace(t) {
 }
 
 test('按技能描述区分单点设计、完整交付与两类审查', () => {
-  assert.equal(catalog.length, 13)
-  assert.equal(new Set(catalog.map(item => item.domain)).size, 6)
+  assert.equal(catalog.length, 18)
+  assert.equal(new Set(catalog.map(item => item.domain)).size, 7)
   for (const [id, term] of Object.entries({ 'api-data': 'OpenAPI', grilling: '追问', poc: '技术可行性',
     plan: 'plan.md', apply: '实施开发计划', review: '独立复核', qa: '浏览器 QA' })) {
     assert.deepEqual(catalog.filter(item => item.description.includes(term)).map(item => item.id), [id])
   }
+})
+
+test('声明 metadata.domain 的目录注册为专业技能，仓库自用技能不进 catalog', () => {
+  assert.deepEqual(catalog.filter(item => item.domain === 'quality').map(item => item.dir).sort(),
+    ['bug-to-proptest', 'faster-100x', 'halve-codebase', 'hard-right-thing', 'prove-invariants'])
+  assert.equal(catalog.find(item => item.id === 'api-data').dir, 'truss-api-data')
+  assert.ok(!catalog.some(item => ['project-context', 'framework-evolve'].includes(item.dir)))
 })
 
 test('内置技能的公开工具与 scripts 直属入口逐一对应', () => {
@@ -151,13 +158,12 @@ for (const [host, folder] of Object.entries(hosts)) {
     assertAssetCopy(join(base, 'truss-prd/references/evolution.md'), 'truss-prd', 'references/evolution.md')
   })
 
-  for (const { id, file } of catalog) {
+  for (const { id, file, dir: name } of catalog) {
     test(host + ' 单独选装 ' + id + ' 可直接读取方法与全部相对引用', t => {
       const dir = workspace(t)
       init(dir, { host, skills: 'id:' + id })
       const base = join(dir, folder, 'skills')
-      const name = 'truss-' + id
-      assert.deepEqual(readdirSync(base).sort(), ['truss', name])
+      assert.deepEqual(readdirSync(base).sort(), ['truss', name].sort())
       const { attributes, body } = frontMatter(readFileSync(join(base, file), 'utf8'))
       const method = describe(id)
       assert.deepEqual(attributes.metadata.artifacts ?? {}, method.artifacts)

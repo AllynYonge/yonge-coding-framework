@@ -37,11 +37,11 @@ function workspace(t) {
 
 test('仓库宿主入口直接指向主技能和专业技能源码目录', () => {
   const root = join(import.meta.dirname, '..')
-  for (const [host, dir] of [['codex', '.agents'], ['claude', '.claude']]) {
+  for (const [host, dir] of [['codex', '.agents'], ['claude', '.claude'], ['pi', '.pi']]) {
     const result = doctor(root, { host })
     assert.deepEqual(result.files.filter(file => file.status !== 'current'), [])
     const base = join(root, dir, 'skills')
-    for (const name of ['truss', ...catalog.map(item => 'truss-' + item.id)]) {
+    for (const name of ['truss', ...catalog.map(item => item.dir)]) {
       assert.equal(realpathSync(join(base, name)), join(root, 'skills', name))
     }
   }
@@ -288,7 +288,7 @@ test('四个宿主按域和动作选装，按需加载单个专业方法', t => 
   assert.equal(first.files.filter(file => dirname(file.path) === root && file.path.endsWith('.md')).length, 2)
   for (const dir of ['.agents', '.claude', '.pi', '.opencode']) {
     const folder = join(root, dir, 'skills')
-    const expected = ['truss', ...ids.map(id => 'truss-' + id)]
+    const expected = ['truss', ...catalog.filter(entry => entry.domain === 'product' || entry.id === 'api-data').map(entry => entry.dir)]
     assert.deepEqual(readdirSync(folder).sort(), expected.sort())
     const content = readFileSync(join(folder, 'truss-api-data', 'SKILL.md'), 'utf8')
     assert.match(content, /^---\nname: truss-api-data\n/)
@@ -788,7 +788,7 @@ test('TTY 平铺技能列表支持默认全选、逐项取消、全部取消返�
   init(root, { skills: 'api-data' })
   assert.equal(shouldPromptSkills(root), true)
   assert.equal(await runPicker(['\r']), 'id:api-data')
-  assert.equal(await runPicker(['\x1b[B', ' ', '\r']), 'id:api-data,id:apply')
+  assert.equal(await runPicker(['\x1b[B', ' ', '\r']), 'id:api-data,id:' + catalog[1].id)
 
   activeHome = workspace(t)
   init(root, { global: true, host: 'claude', skills: 'prd' })
