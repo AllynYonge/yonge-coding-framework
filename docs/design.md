@@ -74,6 +74,8 @@ examples/video-mixer/      一份完整的项目资产样例
 
 每个专业技能是一个独立目录，一份 `SKILL.md` 给出判断方法，随包资料按 `references`、`templates`、`patterns`、`agents`、`assets` 存放。安装时每个技能单独成目录，宿主可以只装其中几个。
 
+按交付结果划分职责。架构交付单元边界，单元规范描述行为。计划定义任务和验收条件，实施凭验证证据更新进度。实验回答是否可行，性能重构交付净收益。评审聚焦指定差异，系统性瘦身需要明确目标。项目检索先复用引用，缺少依据时再查原文。
+
 `lib/skills.mjs` 在启动时校验内置专业技能，要求目录名与 `name` 一致、描述和正文非空、`metadata.domain` 是小写连字符格式、`metadata.inputs` 以英文逗号分隔。
 
 `truss tool` 从内置主技能和专业技能各自的 `scripts/` 目录发现公开工具。只读取直属的常规 `.mjs` 文件，工具名取自文件名去掉扩展名后的部分，由一个或多个小写英文字母串以单个连字符连接。`*.test.mjs`、符号链接和子目录中的文件均不公开。
@@ -92,12 +94,19 @@ examples/video-mixer/      一份完整的项目资产样例
 | contracts | `api-data`、`implspec` | 对外契约和内部实现规范的分发粒度不同，页面原型工具也归后者 |
 | testing | `testing`、`qa` | 用例设计与浏览器实测的执行环境不同 |
 | review | `review` | 代码审查、精简改动和独立复核共用一套缺陷判断和输出结构 |
+| quality | `faster-100x`、`halve-codebase`、`mistake-to-guard` | 按需实测性能极限、跨模块精简代码或防止同类错误复发 |
+
+实施和审查默认核实内部根因与外部边界。测试技能统一维护不变量证明、反例和属性测试方法。专项技能通过 [metadata.attach](extending.md#阶段挂载) 声明适用阶段。
+
+生命周期按需读取验收结果，一次给出状态 `state`、任务阶段 `phase` 和下一步。例如补计划时变更仍为 `blocked`，技能按 `planning` 匹配。产物注册与调用建议共用入口发现和声明读取逻辑，各自校验契约与宿主可用性。CLI 按技能合并原因名，复盘动作提供证据。主技能核实意图与授权，复用同一任务已处理的证据。
+
+验收与发布复用本地归档和实测回执识别重复修复与返工。建议附在门禁结果之后，独立于通过判定。路径相同只是复盘线索，共同根因仍需对照原始证据核实。
 
 ### 资料归属与分发
 
 通用资料由主技能 `skills/truss/` 维护，专用资料由所属技能维护。Markdown 链接以当前文件为基准，目标须在本技能的资料目录内。安装时优先使用本技能的文件，缺少时按同一相对路径从主技能复制，再递归解析复制来的 Markdown。两处均缺失或引用越界时拒绝安装。
 
-例如，架构技能引用 `references/artifact-scope.md` 时取得 `skills/truss/references/artifact-scope.md` 的副本。架构决策记录由 `skills/truss-architecture/references/adr.md` 维护。规范索引解析器位于 `lib/spec-index.mjs`，实现规范的规则引用解析器位于 `skills/truss-implspec/scripts/lib/rule-refs.mjs`。
+例如，需求技能引用的项目决策依据随安装复制到本地。架构决策记录由 `skills/truss-architecture/references/adr.md` 维护。规范索引解析器位于 `lib/spec-index.mjs`，实现规范的规则引用解析器位于 `skills/truss-implspec/scripts/lib/rule-refs.mjs`。
 
 源码仓库中的 `.agents/skills/` 和 `.claude/skills/` 通过目录链接加载 `skills/` 下的技能。运行 `node scripts/sync-skills.mjs` 更新引用方技能目录内通用资料的受管实体副本。同步时同样校验摘要，保护本地定制。`node scripts/sync-skills.mjs --check` 只检查一致性。
 

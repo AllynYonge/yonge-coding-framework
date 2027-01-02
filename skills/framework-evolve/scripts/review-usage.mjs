@@ -283,7 +283,7 @@ function recordCommandSignals(commandText, result, skills) {
   for (const m of commandText.matchAll(skills.path)) {
     result.skillsTriggered.add(m[1])
   }
-  // 完整技能名的花括号展开，如 skills/{hard-right-thing,faster-100x}/SKILL.md
+  // 完整技能名的花括号展开，如 skills/{halve-codebase,faster-100x}/SKILL.md
   for (const m of commandText.matchAll(/skills\/\{([^}]+)\}\/(?:SKILL\.md|references|patterns|templates)/g)) {
     for (const part of m[1].split(',').map(item => item.trim()).filter(Boolean)) {
       if (skills.names.has(part)) result.skillsTriggered.add(part)

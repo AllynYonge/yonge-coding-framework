@@ -23,6 +23,7 @@ function fixture(t) {
   const skill = join(root, 'skills/truss-architecture')
   const copy = join(skill, scope)
   const index = join(skill, '.truss-files.json')
+  appendFileSync(join(skill, 'SKILL.md'), `\n[资料归属](${scope})\n`)
   rmSync(copy, { force: true })
   rmSync(index, { force: true })
   return { root, main, skill, copy, index, entry: join(skill, 'SKILL.md'), source: join(main, scope) }

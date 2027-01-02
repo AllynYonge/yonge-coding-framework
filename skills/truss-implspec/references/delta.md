@@ -1,6 +1,6 @@
 # 增量规范统一格式
 
-变更单元规范只写相对主规范的差异。用 `truss tool implspec merge-unit-spec <变更单元目录>` 按目录名查找主规范并合并。显式 `--base` 优先。页面单元的 `prototype.html` 按画面编号合并到配套主原型（见「7. 增量原型」）。
+变更单元规范只写相对主规范的差异。独立使用时按单元 ID、章节和条目标识对照主规范，核对增删改后的完整行为。Truss 项目用 `truss tool implspec merge-unit-spec <变更单元目录>` 合并，显式 `--base` 优先。页面单元的 `prototype.html` 按画面编号合并到配套主原型（见「7. 增量原型」）。
 
 ## 1. 结构
 

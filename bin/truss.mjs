@@ -2,7 +2,7 @@
 import { realpathSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { runTool } from '../lib/skills.mjs';
-import { init, doctor, shouldPromptSkills, promptSkills } from '../lib/hosts.mjs';
+import { init, doctor, shouldPromptSkills, promptSkills, skillLocations } from '../lib/hosts.mjs';
 import { context } from '../lib/context.mjs';
 import { bindChange, changes, checkChange } from '../lib/changes.mjs';
 import { impact } from '../lib/gate.mjs';
@@ -27,6 +27,7 @@ async function main() {
   if (!command || values.help) return { commands, create: 'change create <name> --goal <目标> [--schema <名称>] [--include <产物ID列表>] [--base <Git引用>] [--review]',
     init: 'init [--host <宿主>] [--skills <动作列表|all|none>] [--global] [--link]（用目录软链安装技能）',
     check: 'check [--change <name>] [--base <ref>] [--review] [--run [--force] | --receipt <file>]',
+    suggestions: 'change show、check --change、change publish 传 --host <宿主> 按当前宿主筛选技能',
     schema: 'change schema [name --file <yaml> [--revision <schemaRevision>]]',
     scope: 'change scope <name> [--include <产物ID列表>] [--exclude <产物ID列表>] [--add-dep 文件:前置文件] [--remove-dep 文件:前置文件]（依赖参数可重复）' };
   if (values.force && (command !== 'check' || !values.run)) {
@@ -48,6 +49,9 @@ async function main() {
     fail('ARGUMENT', '--schema', '在 change create 时选择 Schema');
   }
   const root = realpathSync(values.root || process.cwd());
+  if ((command === 'change' && ['show', 'publish'].includes(action)) || (command === 'check' && values.change)) {
+    values.skillLocations = skillLocations(values.host);
+  }
   switch (command) {
     case 'init': {
       const options = { ...values };

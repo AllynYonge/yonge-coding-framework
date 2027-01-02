@@ -19,7 +19,7 @@ metadata:
 
 1. 核对本次实际存在的需求、单元规范、原型、接口、数据定义和测试用例。沿源码入口查调用方、共享模块和验证命令。依据冲突会改变交付范围时，明确受影响的任务和待定决策。
 2. 按[任务拆分与依赖分析](references/planning.md)落实每个交付结果的责任任务、文件、前置条件和验证方法。修订前重读现有计划，保留有效编号、人工补充与有证据的进度。验收条件变化时重新核对相关任务及其下游。
-3. 按[计划模板](references/plan-template.md)编写 `truss/changes/<name>/plan.md`。按需参考[平铺、分组和规范引用示例](references/examples.md)。用户只要对话中的计划时直接给出清单。
-4. 对落盘的计划运行 `truss tool plan check-plan <变更目录>`。修复 `errors` 并复验，按 `warnings` 核对任务能否在整体验收前独立完成。逐项核对 `coverage` 和 `sceneCoverage` 中的 `unmapped`，补齐范围内的用例和画面，说明排除依据。
+3. 按[计划模板](references/plan-template.md)交付清单或写入指定路径，受管变更写入 `truss/changes/<name>/plan.md`。按需参考[平铺、分组和规范引用示例](references/examples.md)。
+4. 反查每项验收条件能否落到具体任务，核对依赖无环、首批可执行、并行写入无冲突。受管计划运行 `truss tool plan check-plan <变更目录>`。修复 `errors` 并复验，核对 `warnings` 和 `coverage`、`sceneCoverage` 中的 `unmapped`，补齐范围内的用例和画面，说明排除依据。
 
-交付计划路径、校验结果、首批可执行任务和待解决的阻塞。仅请求规划时到此结束。获准实施时，由宿主安排执行与协作，每批完成后依据验证结果更新勾选并重跑校验。
+交付计划、校验结果、首批可执行任务和阻塞项。计划修订负责结构、依赖、引用与验收条件。完成勾选由实施时的验证证据决定。

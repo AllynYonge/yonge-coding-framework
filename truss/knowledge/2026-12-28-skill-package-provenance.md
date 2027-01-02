@@ -3,7 +3,7 @@ doc_type: knowledge
 title: 验证技能安装包的资料来源
 domain: engineering
 tags: [pitfall, npm, distribution]
-component: [truss, truss-architecture]
+component: [truss, truss-prd]
 language: javascript
 status: active
 created: 2026-12-28
@@ -35,8 +35,8 @@ TRUSS_TEST_PACKAGE="$d/package" node --test test/skills.test.mjs
 import assert from "node:assert/strict"
 import { join } from "node:path"
 import { assets, skillsRoot } from "./lib/skills.mjs"
-const path = "references/artifact-scope.md"
-assert.equal(assets("architecture").get(path), join(skillsRoot, "truss", path))')
+const path = "references/project-decisions.md"
+assert.equal(assets("prd").get(path), join(skillsRoot, "truss", path))')
 ```
 
 ## 踩坑记录

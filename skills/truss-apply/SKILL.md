@@ -1,6 +1,6 @@
 ---
 name: truss-apply
-description: 实施开发计划，继续未完成的变更，按任务依赖推进编码、逐项验证并恢复实施进度。适用于用户已要求开始或继续实现的工作。
+description: 直接按需求实现功能、实施开发计划或接续变更，按依赖推进编码、逐项验证并更新实施进度。
 metadata:
   domain: architecture
   inputs: 变更目标,实施范围,任务与依赖,验证入口
@@ -8,10 +8,18 @@ metadata:
 
 # 实施开发计划
 
-接续时若 `nextAction` 为 `define-schema`，按主技能的 Auto Schema 指引结合 `truss change schema` 确定产物。已有变更按 `artifacts` 和已有的 `decisions` 接续。`plan` 为空时按目标和已确认产物实施验证，直接进入验收步骤。
+独立实施时从目标、源码与调用方确定验收条件。复用有效计划，缺计划时自行安排步骤。按依赖逐项实现，实测正常、拒绝和中断路径，再核对集成结果。报告改动、证据、未执行项及原因。
+
+先查根因。外部故障、不可信输入和协议限制在边界处理。禁止用 cache、timeout、limit、cap、retry、fallback 或特判掩盖内部缺陷。根因在数据结构、所有权、并发模型或抽象时直接重构该层，非关键路径只做能根治问题的简洁改动。
+
+遇到 workaround、`do not remove` 或掩盖错误的抑制注释，先用类型、断言、测试或 CI lint 落实约束，验证后删除注释。外部边界确需抑制时，行内写明理由和范围。
+
+## 接续 Truss 变更
+
+复用主技能对 `suggestedSkills` 的调度结果。若 `nextAction` 为 `define-schema`，按 Auto Schema 指引结合 `truss change schema` 确定产物。按 `artifacts` 和已有的 `decisions` 接续。`plan` 为空时按已确认目标独立实施，再进入整体验收。
 
 1. 已知名称直接用 `truss change show <name>` 核对目标与状态，已有当前结果就复用。名称未知时用 `truss change list` 查找唯一匹配的受管活跃变更。指定名称缺失、目标不符或有歧义时，列出候选名称、目标和进度请用户确认，不自动改选或新建。同名冲突先解决。发布中断按主技能的恢复指引处理，已归档记录只供追溯。按任务引用读原文，缺少依据时才按关键词或路径查 `truss context`。
-2. 读变更目录里的 `change.md`、相关 `files`、计划和任务引用的原文。需求变化或 `nextAction` 为 `scope` 时，按主技能的修订方法核对当前条件和已选产物。按 `dependencies.batches` 和 `dependencies.items` 的模板与指令补齐已授权输入。优先使用可用的建议技能，缺失时说明并自主完成。解决 `validation.errors` 和 `plan.errors` 后重新查询。需要拆分时可用 `truss-plan`；已明确范围的单项实现可直接验证。
+2. 读变更目录里的 `change.md`、相关 `files`、计划和任务引用的原文。按 `dependencies.batches` 和 `dependencies.items` 核对前置条件。遇到 `scope`、`validation.errors`、`plan.errors` 或任务范围、依赖、验收条件变化时，列明受影响任务和证据，交回主流程修订后重新查询。任务内的实现步骤自主调整。
 3. 从 `plan.ready` 取一批编号，对照 `plan.tasks` 的标题、行号、文件、前置任务及引用。核对实际代码和本地变更，隔离共享服务、数据库和生成物。由宿主按授权安排执行，冲突项串行。按任务和共享验收条件实测成功、拒绝和中断路径。
 4. 取得证据后重读 `plan.md`，核对编号、描述和复选框位置。只勾选已验证的实施结果，保留并行修改。每批结束重跑 `change show`，核实进度与下一批。测试或复核发现反例时，即使没有计划，也按主技能的修订方法核对受影响的契约和用例，再复验。
 5. 任务全部完成后按主技能「实施与验收」核对跨组集成和整体验收。报告证据、剩余事项和续做位置。仅要求实施或验收时到此结束。用户要求完整交付或发布时交回主技能执行发布并核对结果。

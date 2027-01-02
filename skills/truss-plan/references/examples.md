@@ -1,6 +1,6 @@
 # 任务计划示例
 
-计划写在变更目录的 `plan.md`，用 `truss tool plan check-plan <变更目录>` 校验。
+以下示例可直接用作任务清单。受管计划写在变更目录的 `plan.md`，用 `truss tool plan check-plan <变更目录>` 校验。
 
 ## CLI：共享验证依据
 

@@ -4,7 +4,7 @@ artifacts:
     output: testcase.md
     required: true
     skill: truss-testing
-    instruction: 记录复现条件、预期结果与修复前后证据
+    instruction: 记录复现条件、预期结果与修复前后证据。对重复出现或涉及状态、并发的缺陷，提炼不变量或属性测试。
   plan:
     output: plan.md
     when: 修复跨模块或需要分批验证

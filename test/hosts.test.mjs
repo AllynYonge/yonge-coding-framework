@@ -300,13 +300,13 @@ test('四个宿主按域和动作选装，按需加载单个专业方法', t => 
   assert.equal(doctor(root, options).ok, true)
 })
 
-test('四宿主诊断并补齐架构技能引用的主技能资料，重装保护人工定制', t => {
+test('四宿主诊断并补齐需求技能引用的主技能资料，重装保护人工定制', t => {
   const root = workspace(t)
-  const options = { host: 'all', skills: 'id:architecture' }
+  const options = { host: 'all', skills: 'id:prd' }
   init(root, options)
-  const resource = 'references/artifact-scope.md'
+  const resource = 'references/project-decisions.md'
   const original = readFileSync(join(import.meta.dirname, '../skills/truss', resource))
-  const copies = ['.agents', '.claude', '.pi', '.opencode'].map(dir => join(root, dir, 'skills/truss-architecture', resource))
+  const copies = ['.agents', '.claude', '.pi', '.opencode'].map(dir => join(root, dir, 'skills/truss-prd', resource))
   for (const path of copies) rmSync(path)
   const missing = doctor(root, options)
   assert.equal(missing.ok, false)
@@ -322,7 +322,7 @@ test('四宿主诊断并补齐架构技能引用的主技能资料，重装保�
   const customized = doctor(root, options)
   assert.equal(customized.ok, false)
   assert.deepEqual(customized.files.filter(file => file.status !== 'current'), copies.map(path => ({ path, status: 'conflict' })))
-  assert.throws(() => init(root), /artifact-scope/)
+  assert.throws(() => init(root), /project-decisions/)
   for (const path of copies) assert.equal(readFileSync(path, 'utf8'), '项目定制')
 })
 

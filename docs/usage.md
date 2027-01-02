@@ -258,7 +258,11 @@ truss tool <动作ID> <工具名> [工具参数...]
 
 ## 专业能力
 
-宿主按已安装技能的描述匹配请求。动作按六个领域归组。
+宿主按已安装技能的描述匹配请求。动作按七个领域归组。
+
+`truss change show <名称> --host codex` 按当前任务阶段 `phase` 和本地证据给出 `suggestedSkills`。把 codex 换成实际宿主，项目安装优先于全局安装。省略宿主时只列项目候选，`needsHostCheck: true` 表示还需核实来源。没有匹配项时返回 `[]`。可用 `truss init --skills quality` 选装三个质量专项。
+
+`reasons` 是原因名数组。例如 `["stage", "repeated-bugfix"]` 表示阶段匹配且有重复修复线索。阶段取顶层 `phase`，复盘依据按 `action` 查对应的 `nextSteps` 项，查询变更时查 `acceptance.nextSteps`。主技能核实入口、条件与授权，同一任务复用已有判断。相同路径的两次修复可能根因不同，先写失败测试再实现也可能产生修订记录。
 
 | 领域 | 动作 | 提供的判断 |
 |---|---|---|
@@ -268,13 +272,18 @@ truss tool <动作ID> <工具名> [工具参数...]
 | architecture | `poc` | 技术可行性、集成、性能和成本假设的实验设计与实跑 |
 | architecture | `engineering` | 查找、组合和改进可复用的工程模式 |
 | architecture | `plan` | 生成和修订开发计划，拆分任务、分析依赖与并行条件、核对验收覆盖 |
-| architecture | `apply` | 接续实施，逐批编码、验证和更新任务进度 |
+| architecture | `apply` | 按需求直接实施或接续计划，逐批编码、验证和更新任务进度 |
 | design | `design` | 设计系统提炼，交互原型与 Pencil 画布，视觉还原核查 |
 | contracts | `api-data` | API、OpenAPI、Electron IPC 与事件契约，数据模型、Schema、索引与迁移 |
 | contracts | `implspec` | 页面、服务、模块的实现规范，规则引用、状态转换与布局核实 |
-| testing | `testing` | 测试点、决策表与回归用例，自动化测试编写与执行 |
+| testing | `testing` | 测试设计与执行，缺陷回归、不变量证明与属性测试 |
 | testing | `qa` | 浏览器 QA、交互体验验收、基线对比与缺陷复测 |
 | review | `review` | 代码审查、指定差异内的精简改动、独立复核 |
+| quality | `mistake-to-guard` | 从重复纠错中找出共同根因，用历史错误验证新约束 |
+| quality | `faster-100x` | 获准优化后复用可比基线，实测热点和架构提速收益 |
+| quality | `halve-codebase` | 明确要求系统性瘦身时，在授权范围内精简并验证等价 |
+
+单独使用时可直接给目标、源码和验收条件。例如“从源码补齐退款服务规范”由 `implspec` 定位入口与调用者，有单元清单时直接沿用。“能否快十倍”由 `poc` 交付实验证据。已有原文足够时直接引用，需要定位项目资料时用 `truss context`。
 
 CLI 从内置主技能和专业技能各自的 `scripts/` 目录直接发现公开工具。只有直属的常规 `.mjs` 文件可作为入口，工具名由小写英文字母组成，单词间用单个连字符分隔。`*.test.mjs`、符号链接和子目录中的文件均不公开。参数原样传给工具，路径相对当前工作目录。
 
@@ -432,7 +441,12 @@ Git 项目可用 `--base main` 指定集成分支，首次创建长期变更时�
 
 外部服务状态等未纳入输入的因素发生变化，或要求全部重新实测时，使用 `truss check --change refund --run --force`。实际执行会更新复核版本。
 
-按顺序处理 `nextSteps`，成功时为空。先处理 `update-base`（合入目标基线）、`resolve-policy`（补齐映射）或 `retry-snapshot`（稳定候选）。按 `repair-check` 的检查名核对失败日志并修复，再与 `run-checks` 指出的缺失或过期项一起执行一次 `--run`。仅剩 `request-review` 时直接进入[独立复核](#独立复核)。
+按顺序处理 `nextSteps` 中的必需步骤。先处理 `update-base`（合入目标基线）、`resolve-policy`（补齐映射）或 `retry-snapshot`（稳定候选）。按 `repair-check` 的检查名核对失败日志并修复，再与 `run-checks` 指出的缺失或过期项一起执行一次 `--run`。仅剩 `request-review` 时直接进入[独立复核](#独立复核)。
+
+`check --change` 与 `change publish` 同样接受 `--host <宿主>`，在 `nextSteps` 末尾列出 `blocking: false` 的复盘建议。查询已有验收结果时可查 `acceptance.nextSteps`。这些动作与 `suggestedSkills` 共用同一组证据。验收看 `ok`，发布条件看 `change show` 的 `state`。
+
+- `repeated-bugfix` 表示本次涉及的同一文件或实现单元累计有至少两个独立的 `bugfix`，当前修复也计一次。按 `matches` 回查变更名。Git 归档以有比较基线的实改路径为准，缺少快照时查计划的文件声明。模块依据登记或变更目录下的单元 ID。
+- `rework` 表示同一检查命令有日志可核对的非零退出，随后输入版本变化并通过。`checks` 中的 `from` 和 `to` 固定指向失败版本与首次修复版本。后续正常通过沿用这对版本。再次失败并修复后更新，同版重试不产生新事件。
 
 证据按输入版本缓存。检查声明 `inputs` 后，范围外的改动可以复用已有结果。关联文件、变更设计或规则草稿变动会让对应证据变成 `stale`。
 

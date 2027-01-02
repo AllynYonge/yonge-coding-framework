@@ -4,7 +4,7 @@
 
 <critical-rules>
 
-1. MUST 起草后直接写入，写完在回复中告知用户文件路径与一句话摘要——因为写入由流程自动触发，这条告知是用户追查知识库改动的唯一入口
+1. 在项目或用户授权的范围内写入，遵循已有知识库格式，写完告知用户文件路径与一句话摘要。
 2. MUST 可脚本化的问题提供完整可运行脚本——因为"描述思路"不如"复制即执行"
 3. Never 编造没有运行成功的代码示例
 4. Never 在信息不足时填充内容——不确定的节标注 `[待补充]`，不虚构
@@ -28,13 +28,13 @@
 
 收到请求后并行执行两件事：
 
-**自动查重**（静默执行）：
+**自动查重**：复用已核实的查重结果。普通目录查文档索引、标题和关键词。已配置检索的知识库可运行：
 ```bash
 uv run <本技能目录>/scripts/search.py "{待沉淀知识的要点}" --path "$ROOT/knowledge" --filter status=active
 ```
 
 - 知识库目录不存在或为空：视为无重叠。
-- 没有找到 EXTEND.md、`directories` 为空，或知识库目录不在检索目录中（`stage: scope`）：按 [config/first-time-setup.md](config/first-time-setup.md) 补齐配置，确保 `$ROOT/knowledge` 在检索目录内，再重新查重。
+- 用户要求启用混合检索时按 [config/first-time-setup.md](config/first-time-setup.md) 配置实际知识库路径。
 - 其他报错与结果字段按 [search.md](search.md) 处理。
 
 **信息采集**（按内容性质决定深度）：

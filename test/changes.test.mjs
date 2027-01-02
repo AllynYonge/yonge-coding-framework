@@ -11,13 +11,15 @@ function fixture(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: root });
   git('init', '-q', '-b', 'main');
+  const home = join(root, '.git', 'home');
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
   const write = (name, text) => {
     const file = join(root, name);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
   };
   const cli = (args, code = 0, cwd = root) => {
-    const r = spawnSync(process.execPath, [join(import.meta.dirname, '../bin/truss.mjs'), ...args], { cwd, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, '../bin/truss.mjs'), ...args], { cwd, env, encoding: 'utf8' });
     assert.equal(r.status, code, r.stdout + r.stderr);
     const output = JSON.parse(r.stdout);
     assert.equal(output.ok, code === 0);
@@ -38,7 +40,7 @@ function fixture(t) {
     '    checks: [client]',
   ].join('\n'));
   commit();
-  return { root, cli, write, git, commit };
+  return { root, home, cli, write, git, commit };
 }
 
 test('计划提示依赖整体验收的复选框，保留独立集成任务和已归档计划的可读性', t => {
@@ -295,6 +297,115 @@ test('内置预设可直接创建，项目定制在重复初始化和续做时�
   assert.equal(cli(['check', '--change', 'bugfix'], 1).errors[0].code, 'ARTIFACT_REQUIRED');
   cli(['change', 'scope', 'bugfix', '--include', 'report']);
   assert.deepEqual(cli(['change', 'show', 'bugfix']).dependencies.batches, [['testcase.md', 'report.md']]);
+});
+
+test('生命周期仅在可验收时调用一次检查，保留内部结果供调度', async t => {
+  const { status } = await import('../lib/lifecycle.mjs');
+  const { root, write } = fixture(t);
+  const change = { dir: 'truss/changes/search', artifacts: { plan: { output: 'plan.md', deps: [] } } };
+  write(change.dir + '/change.md', '搜索');
+  const gate = { ok: true, results: [], nextSteps: [] };
+  const verify = t.mock.fn(async () => gate);
+  assert.equal((await status({ root }, change, verify)).state, 'blocked');
+  assert.equal(verify.mock.callCount(), 0);
+  write(change.dir + '/plan.md', '- [x] 1. 验证搜索\n');
+  const ready = await status({ root }, change, verify);
+  assert.equal(verify.mock.callCount(), 1);
+  assert.equal(ready.state, 'publishable');
+  assert.equal(ready.gate, gate);
+});
+
+test('缺计划和修计划仍在规划，发布中断只需恢复', t => {
+  const { cli, write } = fixture(t);
+  cli(['init', '--host', 'codex', '--skills', 'faster-100x']);
+  cli(['change', 'create', 'search', '--goal', '提速', '--schema', 'feature']);
+  const dir = 'truss/changes/search/';
+  write(dir + 'proposal.md', '搜索');
+  write(dir + 'testcase.md', '计时');
+  const show = () => cli(['change', 'show', 'search']);
+  const blocked = cli(['check', '--change', 'search'], 1);
+  assert.equal(blocked.phase, 'planning');
+  assert.deepEqual(blocked.suggestedSkills, show().suggestedSkills);
+  for (const action of ['complete-artifacts', 'repair-plan']) {
+    if (action === 'repair-plan') write(dir + 'plan.md', '- [ ] 1. 提速\n  依赖：2\n');
+    const result = show();
+    assert.deepEqual([result.state, result.nextAction, result.phase], ['blocked', action, 'planning']);
+    assert.deepEqual(result.suggestedSkills.map(item => item.skill), ['faster-100x']);
+  }
+  write(dir + 'change.md', '---\ngoal: 搜索\npublishing: true\n---\n');
+  const result = show();
+  assert.deepEqual([result.state, result.phase, result.suggestedSkills], ['interrupted', null, []]);
+});
+
+test('只推荐指定宿主的入口，项目声明在阶段筛选前覆盖全局声明', t => {
+  const { cli, write, home } = fixture(t);
+  cli(['change', 'create', 'refund', '--goal', '退款']);
+  const show = host => cli(['change', 'show', 'refund', '--host', host]);
+  assert.equal(cli(['change', 'show', 'refund', '--host', 'other'], 1).errors[0].code, 'HOST');
+  const file = 'team/SKILL.md';
+  const skill = (stage, when) => '---\nname: team\nmetadata:\n  attach: {stages: [' + stage + '], when: ' + when + '}\n---\n核实';
+  const globalDir = join(home, '.pi/agent/skills');
+  mkdirSync(join(globalDir, 'team'), { recursive: true });
+  writeFileSync(join(globalDir, file), skill('planning', '全局'));
+  write('.claude/skills/' + file, skill('planning', '其他宿主'));
+  assert.deepEqual(show('codex').suggestedSkills, []);
+  assert.deepEqual(show('pi').suggestedSkills, [{
+    skill: 'team', when: '全局', host: 'pi', scope: 'global', source: join(globalDir, file),
+    reasons: ['stage'],
+  }]);
+  const local = '.pi/skills/' + file;
+  write(local, skill('implementing', '项目'));
+  assert.deepEqual(show('pi').suggestedSkills, []);
+  write(local, skill('planning', '项目'));
+  assert.equal(show('pi').suggestedSkills[0].source, local);
+  write(local, skill('other', '无效'));
+  const invalid = show('pi');
+  assert.deepEqual(invalid.suggestedSkills, []);
+  assert.equal(invalid.suggestionErrors[0].source, local);
+});
+
+test('宿主未指定时按项目入口去重并提示核实来源', t => {
+  const { cli, write } = fixture(t);
+  cli(['change', 'create', 'refund', '--goal', '退款']);
+  const show = () => cli(['change', 'show', 'refund']);
+  assert.deepEqual(show().suggestedSkills, []);
+  cli(['init', '--host', 'codex', '--skills', 'faster-100x,mistake-to-guard', '--link']);
+  cli(['init', '--host', 'pi', '--skills', 'faster-100x,halve-codebase']);
+  const source = '.opencode/skills/team/SKILL.md';
+  write(source, '---\nname: team\nmetadata:\n  attach: {stages: [implementing], when: 核对退款}\n---\n查退款');
+  const names = () => show().suggestedSkills.map(item => item.skill).sort();
+  assert.deepEqual(names(), ['faster-100x', 'halve-codebase']);
+  write('truss/changes/refund/plan.md', '- [ ] 1. 核对金额\n');
+  assert.deepEqual(names(), ['faster-100x', 'team']);
+  assert.deepEqual(show().suggestedSkills.find(item => item.skill === 'team'), {
+    skill: 'team', when: '核对退款', source, host: 'opencode', scope: 'project', needsHostCheck: true,
+    reasons: ['stage'],
+  });
+  write('truss/changes/refund/plan.md', '- [x] 1. 核对金额\n');
+  write('refund.json', '{"cents":100}');
+  assert.deepEqual(names(), ['halve-codebase', 'mistake-to-guard']);
+  cli(['check', '--change', 'refund', '--run']);
+  assert.equal(show().state, 'publishable');
+  assert.deepEqual(names(), ['mistake-to-guard']);
+});
+
+test('项目挂载声明错误可定位，不阻塞接续或其他技能', t => {
+  const { cli, write } = fixture(t);
+  cli(['change', 'create', 'refund', '--goal', '退款']);
+  const invalid = [
+    { stages: ['archived'], when: '归档' }, { stages: [], when: '阶段' },
+    { stages: ['planning', 'planning'], when: '重复' }, { stages: ['planning'], when: '  ' },
+    { stages: ['planning'], when: '多余', extra: true }, { stages: 'planning' },
+  ];
+  for (const [i, attach] of invalid.entries()) {
+    write('.claude/skills/team-' + i + '/SKILL.md', '---\n' + stringify({ name: 'team-' + i, metadata: { attach } }) + '---\n核验');
+  }
+  write('.agents/skills/a/SKILL.md', '---\nname: a\nmetadata: {attach: {stages: [planning], when: 退款}}\n---\n退款');
+  const result = cli(['change', 'show', 'refund']);
+  assert.equal(result.state, 'planning');
+  assert.deepEqual(result.suggestedSkills.map(item => item.skill), ['a']);
+  assert.equal(result.suggestionErrors.length, invalid.length);
+  assert.ok(result.suggestionErrors.every(error => error.source.includes('team-') && error.message.includes('metadata.attach')));
 });
 
 test('项目技能同名产物由 Agent 选来源，模板与快照跟随选定的实例', t => {
@@ -823,6 +934,177 @@ test('check --change 输出 affectedKnowledge 与 staleKnowledge，过滤非活�
   const show = cli(['change', 'show', 'link']);
   assert.equal(show.state, 'publishable');
   assert.equal('staleKnowledge' in show.acceptance, false);
+});
+
+test('同路径两次独立修复才提示，验收与归档重读不增加次数', t => {
+  const { cli, write, commit } = fixture(t);
+  cli(['init', '--host', 'codex', '--skills', 'mistake-to-guard,testing']);
+  commit();
+  const start = (name, cents) => {
+    cli(['change', 'create', name, '--goal', '退款', '--schema', 'bugfix']);
+    write('truss/changes/' + name + '/testcase.md', '核对退款金额');
+    write('refund.json', JSON.stringify({ cents: 100, note: cents }));
+    return cli(['check', '--change', name, '--run']);
+  };
+  assert.deepEqual(start('first', 1).nextSteps, []);
+  assert.deepEqual(cli(['change', 'publish', 'first']).nextSteps, []);
+  assert.deepEqual(cli(['change', 'show', 'first']).bugfixPaths, ['refund.json']);
+  commit();
+  const second = start('second', 2);
+  assert.equal(second.ok, true);
+  assert.equal(second.nextSteps.length, 1);
+  const [step] = second.nextSteps;
+  assert.equal(step.action, 'repeated-bugfix');
+  assert.equal(step.blocking, false);
+  assert.deepEqual(step.skills, ['mistake-to-guard', 'truss-testing']);
+  assert.deepEqual(step.matches, [{ path: 'refund.json', changes: ['first', 'second'] }]);
+  assert.match(step.fix, /truss\/config.yaml/);
+  assert.equal(cli(['change', 'show', 'second']).state, 'publishable');
+  for (let i = 0; i < 2; i++) assert.deepEqual(cli(['change', 'publish', 'second']).nextSteps, second.nextSteps);
+});
+
+test('仅统计当前命中的归档路径和单元，计划去重且只建议实际安装的技能', t => {
+  const { cli, write } = fixture(t);
+  const archive = 'truss/changes/archive/';
+  for (const [id, schema, path, unit] of [
+    ['a', 'bugfix', 'refund.json', 'pay'], ['b', 'bugfix', 'order.json', 'pay'], ['c', 'feature', 'refund.json', 'pay'],
+  ]) {
+    write(archive + id + '/change.md', '---\n' + stringify({ schema, units: { [unit]: 'pay.md' } }) + '---\n');
+    write(archive + id + '/plan.md', '- [x] 1. 修复\n  文件：' + path + ', ' + path + '\n');
+  }
+  cli(['change', 'create', 'current', '--goal', '退款']);
+  write('refund.json', '{"cents":100}');
+  const run = () => cli(['check', '--change', 'current', '--run']);
+  assert.deepEqual(run().nextSteps, []);
+  cli(['init', '--host', 'pi', '--skills', 'testing']);
+  assert.deepEqual(run().nextSteps, []);
+  const current = 'truss/changes/current/change.md';
+  write(current, '---\ngoal: 退款\nunits: {pay: pay.md}\n---\n');
+  const signal = run().nextSteps[0];
+  assert.deepEqual(signal.matches, [{ unit: 'pay', changes: ['a', 'b'] }]);
+  assert.deepEqual(signal.skills, ['truss-testing']);
+  assert.doesNotMatch(signal.fix, /mistake-to-guard/);
+  write(archive + 'd/change.md', '---\nschema: bugfix\nbugfixPaths: [refund.json]\n---\n');
+  write(archive + 'broken/change.md', '---\nbroken: [\n---\n');
+  const result = run();
+  assert.ok(result.nextSteps[0].matches.some(item => item.path === 'refund.json'));
+  assert.equal(result.suggestionErrors[0].source, archive + 'broken');
+});
+
+test('同一技能合并阶段与两种复盘依据，查询、验收与发布复用同一组证据', t => {
+  const { cli, write, commit } = fixture(t);
+  cli(['init', '--host', 'codex', '--skills', 'mistake-to-guard,testing']);
+  write('truss/changes/archive/previous/change.md', '---\nschema: bugfix\nbugfixPaths: [refund.json]\n---\n');
+  commit();
+  cli(['change', 'create', 'refund', '--goal', '金额', '--schema', 'bugfix']);
+  write('truss/changes/refund/testcase.md', '金额');
+  const host = ['--host', 'codex'];
+  const check = ['check', '--change', 'refund'];
+  write('refund.json', '{"cents":0}');
+  const failed = cli([...check, '--run', ...host], 1);
+  assert.equal(failed.phase, 'verifying');
+  assert.ok(!failed.suggestedSkills[0].reasons.includes('rework'));
+  write('refund.json', '{"cents":100}');
+  const passed = cli([...check, '--run', ...host]);
+  assert.equal(passed.phase, 'publishable');
+  assert.deepEqual(passed.suggestedSkills.map(({ skill, reasons }) => [skill, reasons]), [
+    ['mistake-to-guard', ['stage', 'repeated-bugfix', 'rework']], ['truss-testing', ['repeated-bugfix']],
+  ]);
+  assert.deepEqual(passed.nextSteps.map(step => step.action), ['repeated-bugfix', 'rework']);
+  assert.deepEqual(passed.nextSteps[0].matches, [{ path: 'refund.json', changes: ['previous', 'refund'] }]);
+  assert.deepEqual(passed.nextSteps[1].checks, [{ id: 'client', from: failed.version, to: passed.version }]);
+  const other = cli([...check, '--host', 'claude']);
+  assert.deepEqual([other.version, other.nextSteps, other.suggestedSkills], [passed.version, [], []]);
+  for (const args of [['change', 'show', 'refund'], check, ['change', 'publish', 'refund']]) {
+    const result = cli([...args, ...host]);
+    assert.ok(!('gate' in result));
+    assert.deepEqual(result.suggestedSkills, passed.suggestedSkills);
+    assert.deepEqual(result.acceptance?.nextSteps ?? result.nextSteps, passed.nextSteps);
+  }
+  const archived = cli(['change', 'show', 'refund', ...host]);
+  assert.deepEqual([archived.phase, archived.suggestedSkills], [null, []]);
+});
+
+test('同一检查在失败后修订通过才提示返工，复用与发布保留证据', t => {
+  const { cli, write, commit } = fixture(t);
+  cli(['init', '--host', 'claude', '--skills', 'mistake-to-guard']);
+  commit();
+  cli(['change', 'create', 'fix', '--goal', '退款', '--schema', 'default']);
+  write('truss/changes/fix/plan.md', '- [x] 1. 核实金额\n');
+  const args = ['check', '--change', 'fix'];
+  write('refund.json', '{"cents":0}');
+  const failed = cli([...args, '--run'], 1);
+  assert.ok(!failed.nextSteps.some(step => step.action === 'rework'));
+  write('refund.json', '{"cents":100}');
+  const passed = cli([...args, '--run']);
+  const [step] = passed.nextSteps;
+  assert.equal(step.action, 'rework');
+  assert.equal(step.blocking, false);
+  assert.deepEqual(step.skills, ['mistake-to-guard']);
+  assert.deepEqual(step.checks, [{ id: 'client', from: failed.version, to: passed.version }]);
+  assert.deepEqual(cli(args).nextSteps, passed.nextSteps);
+  assert.deepEqual(cli([...args, '--run']).nextSteps, passed.nextSteps);
+  for (const note of ['C', 'D']) {
+    write('refund.json', JSON.stringify({ cents: 100, note }));
+    const normal = cli([...args, '--run']);
+    assert.notEqual(normal.version, passed.version);
+    assert.deepEqual(normal.nextSteps, passed.nextSteps);
+  }
+  assert.deepEqual(cli([...args, '--run', '--force']).nextSteps, passed.nextSteps);
+  write('refund.json', '{"cents":-1}');
+  const secondFailure = cli([...args, '--run'], 1);
+  write('refund.json', '{"cents":100,"note":"修复"}');
+  const secondFix = cli([...args, '--run']);
+  const event = { from: secondFailure.version, to: secondFix.version };
+  assert.deepEqual(secondFix.nextSteps[0].checks, [{ id: 'client', ...event }]);
+  assert.deepEqual(cli(['change', 'show', 'fix']).evidence[0].rework, event);
+  assert.equal(cli(['change', 'show', 'fix']).state, 'publishable');
+  assert.deepEqual(cli(['change', 'publish', 'fix']).nextSteps, secondFix.nextSteps);
+});
+
+test('同版重试与正常修订不算返工', t => {
+  const { cli, write, commit } = fixture(t);
+  cli(['init', '--host', 'codex', '--skills', 'mistake-to-guard']);
+  write('.gitignore', 'ready\n');
+  write('truss/config.yaml', stringify({
+    checks: { client: { command: ['node', '-e', "process.exit(Number(!require('fs').existsSync('ready')))"] } },
+    rules: { refunds: { paths: ['refund.json'], checks: ['client'] } },
+  }));
+  commit();
+  cli(['change', 'create', 'retry', '--goal', '退款']);
+  write('refund.json', '{"cents":100}');
+  const args = ['check', '--change', 'retry', '--run'];
+  const failed = cli(args, 1);
+  write('ready', 'yes');
+  const passed = cli(args);
+  assert.equal(passed.version, failed.version);
+  assert.deepEqual(passed.nextSteps, []);
+  write('refund.json', '{"cents": 100, "verified":true}');
+  assert.deepEqual(cli(args).nextSteps, []);
+  assert.deepEqual(cli([...args, '--force']).nextSteps, []);
+});
+
+test('更换检查命令或未安装纠错专项时不报返工', t => {
+  const { cli, write, commit } = fixture(t);
+  cli(['init', '--host', 'pi', '--skills', 'testing']);
+  commit();
+  cli(['change', 'create', 'refund', '--schema', 'bugfix', '--goal', '金额']);
+  write('truss/changes/refund/testcase.md', '金额正确');
+  const run = ['check', '--change', 'refund', '--run'];
+  write('refund.json', '{"cents":0}');
+  cli(run, 1);
+  write('refund.json', '{"cents":100}');
+  assert.deepEqual(cli(run).nextSteps, []);
+  cli(['init', '--host', 'pi', '--skills', 'mistake-to-guard']);
+  write('refund.json', '{"cents":0}');
+  cli(run, 1);
+  write('truss/config.yaml', stringify({
+    checks: { client: { command: ['node', '-e', 'process.exit(0)'] } },
+    rules: { refunds: { paths: ['refund.json'], checks: ['client'] } },
+  }));
+  const result = cli(run, 1);
+  assert.ok(result.results.some(item => item.id === 'client' && item.status === 'passed'));
+  assert.ok(!result.nextSteps.some(item => item.action === 'rework'));
 });
 
 test('change publish 非阻断输出知识联动清单，验收失败结果同样附带提示', t => {

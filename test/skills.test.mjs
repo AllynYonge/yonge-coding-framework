@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { globSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
+import fs, { globSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import os, { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
@@ -8,9 +9,9 @@ import MarkdownIt from 'markdown-it'
 import { pathToFileURL } from 'node:url'
 
 const repo = resolve(import.meta.dirname, '..')
-const root = resolve(process.env.TRUSS_TEST_PACKAGE ?? repo)
-const { catalog, describe, runTool } = await import(pathToFileURL(join(root, 'lib/skills.mjs')))
-const { init, doctor } = await import(pathToFileURL(join(root, 'lib/hosts.mjs')))
+const root = fs.realpathSync(process.env.TRUSS_TEST_PACKAGE ?? repo)
+const { artifactRegistry, assets, catalog, describe, installedSkills, runTool } = await import(pathToFileURL(join(root, 'lib/skills.mjs')))
+const { init, doctor, projectSkillLocations } = await import(pathToFileURL(join(root, 'lib/hosts.mjs')))
 const markdown = new MarkdownIt()
 const emptyHome = mkdtempSync(join(tmpdir(), 'truss-skills-home-'))
 const originalHomedir = os.homedir
@@ -21,7 +22,7 @@ test.after(() => {
 })
 
 test('索引、规则引用和参考资料由各自目录直接分发', () => {
-  const index = 'skills/truss-architecture/.truss-files.json'
+  const index = 'skills/truss-prd/.truss-files.json'
   assert.deepEqual(JSON.parse(readFileSync(join(root, index), 'utf8')), JSON.parse(readFileSync(join(repo, index), 'utf8')))
   for (const file of ['lib/spec-index.mjs', 'skills/truss-implspec/scripts/lib/rule-refs.mjs',
     'skills/truss-architecture/references/adr.md', 'skills/truss/references/artifact-scope.md']) {
@@ -59,8 +60,36 @@ function workspace(t) {
   return dir
 }
 
+test('多宿主链接的声明每次发现只读一次，下一次能看到新条件', t => {
+  const dir = workspace(t)
+  const team = join(dir, 'team')
+  mkdirSync(team)
+  for (const { folder } of projectSkillLocations) {
+    mkdirSync(join(dir, folder), { recursive: true })
+    symlinkSync(team, join(dir, folder, 'team'), 'dir')
+  }
+  const read = t.mock.method(fs, 'readFileSync')
+  const reads = () => read.mock.calls.filter(call => basename(call.arguments[0]) === 'SKILL.md').length
+  syncBuiltinESMExports()
+  t.after(() => { read.mock.restore(); syncBuiltinESMExports() })
+  for (const when of ['退款', '重试']) {
+    writeFileSync(join(team, 'SKILL.md'), '---\nname: team\nmetadata: {attach: {stages: [planning], when: ' + when + '}}\n---\n核实')
+    read.mock.resetCalls()
+    const { skills, errors } = installedSkills(dir, projectSkillLocations, 'planning')
+    assert.deepEqual(errors, [])
+    assert.equal(skills.get('team').when, when)
+    assert.equal(skills.get('team').host, projectSkillLocations[0].host)
+    assert.equal(reads(), 1)
+  }
+  writeFileSync(join(team, 'SKILL.md'), '---\nname: team\nmetadata: [\n---\n核实')
+  read.mock.resetCalls()
+  const { errors } = installedSkills(dir, projectSkillLocations, 'planning')
+  assert.deepEqual(errors.map(item => item.source), projectSkillLocations.map(item => item.folder + '/team/SKILL.md'))
+  assert.equal(reads(), 1)
+})
+
 test('按技能描述区分单点设计、完整交付与两类审查', () => {
-  assert.equal(catalog.length, 18)
+  assert.equal(catalog.length, 16)
   assert.equal(new Set(catalog.map(item => item.domain)).size, 7)
   for (const [id, term] of Object.entries({ 'api-data': 'OpenAPI', grilling: '追问', poc: '技术可行性',
     plan: 'plan.md', apply: '实施开发计划', review: '独立复核', qa: '浏览器 QA' })) {
@@ -70,9 +99,53 @@ test('按技能描述区分单点设计、完整交付与两类审查', () => {
 
 test('声明 metadata.domain 的目录注册为专业技能，仓库自用技能不进 catalog', () => {
   assert.deepEqual(catalog.filter(item => item.domain === 'quality').map(item => item.dir).sort(),
-    ['bug-to-proptest', 'faster-100x', 'halve-codebase', 'hard-right-thing', 'prove-invariants'])
+    ['faster-100x', 'halve-codebase', 'mistake-to-guard'])
   assert.equal(catalog.find(item => item.id === 'api-data').dir, 'truss-api-data')
   assert.ok(!catalog.some(item => ['project-context', 'framework-evolve'].includes(item.dir)))
+})
+
+test('内置产物类型各有一个主责技能，同一技能可按单元类型复用输出路径', () => {
+  const registry = artifactRegistry(root, [])
+  for (const [type, owner] of Object.entries(registry)) assert.ok(!Array.isArray(owner), type)
+  for (const type of ['module-spec', 'service-spec', 'view-spec']) {
+    assert.equal(registry[type].skill, 'truss-implspec')
+  }
+  assert.equal(registry.plan.skill, 'truss-plan')
+})
+
+test('独立交付所需资料由本技能提供，模板和实验运行器随单项选装交付', t => {
+  for (const id of ['architecture', 'implspec', 'plan', 'apply', 'poc', 'faster-100x', 'review', 'halve-codebase']) {
+    const { dir, artifacts } = describe(id)
+    const target = workspace(t)
+    init(target, { host: 'codex', skills: 'id:' + id })
+    const standalone = join(workspace(t), dir)
+    fs.renameSync(join(target, hosts.codex, 'skills', dir), standalone)
+    const entry = frontMatter(readFileSync(join(standalone, 'SKILL.md'), 'utf8'))
+    const source = frontMatter(readFileSync(join(repo, 'skills', dir, 'SKILL.md'), 'utf8'))
+    assert.deepEqual(entry.attributes, source.attributes, dir)
+    assert.ok(entry.body.trimStart().startsWith(source.body.trim()), dir)
+    for (const [file, source] of assets(id)) {
+      assert.equal(source, join(root, 'skills', dir, file))
+      assertAssetCopy(join(standalone, file), dir, file)
+    }
+    for (const { template } of Object.values(artifacts)) {
+      if (template) assert.ok(lstatSync(join(standalone, template)).isFile())
+    }
+    if (id === 'poc') {
+      const runner = join(standalone, 'assets/poc-runner')
+      assert.match(readFileSync(join(runner, 'runner.py'), 'utf8'), /^# dependencies = \[.+\]/m)
+      assert.ok(lstatSync(join(runner, 'index.html')).isFile())
+    }
+  }
+})
+
+test('源码仓知识检索可独立携带配置读取器和运行依赖', () => {
+  const dir = join(repo, 'skills/project-context')
+  for (const file of ['scripts/lib/skill-config.ts', 'agents/context-searcher.md', 'references/config/first-time-setup.md']) {
+    assert.ok(lstatSync(join(dir, file)).isFile(), file)
+  }
+  assert.match(readFileSync(join(dir, 'scripts/search.py'), 'utf8'), /^# dependencies = \[/m)
+  assert.doesNotMatch(readFileSync(join(dir, 'SKILL.md'), 'utf8'), /<truss-[\w-]+ 目录>/)
 })
 
 test('内置技能的公开工具与 scripts 直属入口逐一对应', () => {
@@ -117,6 +190,27 @@ function assertAssetCopy(path, owner, resource) {
 }
 
 const hosts = { codex: '.agents', claude: '.claude', pi: '.pi', opencode: '.opencode' }
+test('按质量领域选装只交付三个专项，复制与链接都能读取阶段声明', t => {
+  for (const link of [false, true]) {
+    const dir = workspace(t)
+    init(dir, { host: 'all', skills: 'quality', link })
+    for (const folder of Object.values(hosts)) {
+      const base = join(dir, folder, 'skills')
+      assert.deepEqual(readdirSync(base).sort(), ['faster-100x', 'halve-codebase', 'mistake-to-guard', 'truss'])
+      for (const [name, stages] of Object.entries({
+        'faster-100x': ['planning', 'implementing'],
+        'halve-codebase': ['planning', 'verifying'],
+        'mistake-to-guard': ['verifying', 'publishable'],
+      })) {
+        const { attributes } = frontMatter(readFileSync(join(base, name, 'SKILL.md'), 'utf8'))
+        assert.deepEqual(attributes.metadata.attach, describe(name).attach)
+        assert.deepEqual(attributes.metadata.attach.stages, stages)
+        assert.ok(attributes.metadata.attach.when.trim())
+      }
+    }
+  }
+})
+
 test('单独选装需求技能后，两个入口都能直接读取主技能维护的项目取舍依据', t => {
   const dir = workspace(t)
   init(dir, { host: 'codex', skills: 'id:prd' })
@@ -147,12 +241,12 @@ for (const [host, folder] of Object.entries(hosts)) {
     }
   })
 
-  test(host + ' 按链接复制主技能资料，专业技能同路径资料优先', t => {
+  test(host + ' 按链接复制项目取舍依据，专业技能同路径资料优先', t => {
     const dir = workspace(t)
     init(dir, { host, skills: 'id:architecture,id:prd' })
     const base = join(dir, folder, 'skills')
     const architecture = join(base, 'truss-architecture')
-    assertAssetCopy(join(architecture, 'references/artifact-scope.md'), 'truss', 'references/artifact-scope.md')
+    assertAssetCopy(join(base, 'truss-prd/references/project-decisions.md'), 'truss', 'references/project-decisions.md')
     assertAssetCopy(join(architecture, 'references/adr.md'), 'truss-architecture', 'references/adr.md')
     assert.equal(existsSync(join(architecture, 'references/publication.md')), false)
     assertAssetCopy(join(base, 'truss-prd/references/evolution.md'), 'truss-prd', 'references/evolution.md')
