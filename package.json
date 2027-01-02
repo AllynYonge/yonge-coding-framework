@@ -6,7 +6,7 @@
   "engines": { "node": ">=24" },
   "bin": { "truss": "bin/truss.mjs" },
   "files": [
-    "bin", "lib", "docs/*.md", "CLAUDE.md",
+    "bin", "lib", "docs/**/*.md", "CHANGELOG.md", "CONTRIBUTING.md", "CLAUDE.md",
     "skills/truss/SKILL.md", "skills/truss/references/**/*", "skills/truss/templates/**/*",
     "skills/truss/agents/**/*", "skills/truss/assets/**/*", "skills/truss/patterns/**/*",
     "skills/truss/scripts/*.mjs", "skills/truss/scripts/lib/*.mjs",
