@@ -1,5 +1,0 @@
-data-model.md: []
-testcase.md:
-  - data-model.md
-plan.md:
-  - testcase.md

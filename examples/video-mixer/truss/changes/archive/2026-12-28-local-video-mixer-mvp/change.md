@@ -3,48 +3,24 @@ goal: 支持本地创建混剪工程、编排卡槽、填入素材并导出 MP4 
 start: null
 review: false
 schema: default
-artifactPolicy:
+artifacts:
   proposal:
     output: proposal.md
-    when: 新增或修改业务需求，需要明确范围和验收标准
     skill: truss-prd
+    deps: []
   api:
     output: api.md
-    when: 新增或修改接口、IPC 或事件契约
     skill: truss-api-data
-    after:
-      - proposal
+    deps: [proposal.md]
   data-model:
     output: data-model.md
-    when: 改变数据结构、索引或迁移方式
     skill: truss-api-data
-    after:
-      - proposal
-  prototype:
-    output: prototype.html
-    when: 需要表达页面布局或交互变化
-    skill: truss-design
-    after:
-      - proposal
-  testcase:
-    output: testcase.md
-    when: 需要独立设计业务规则、边界或回归用例
-    skill: truss-testing
-    after:
-      - proposal
-      - api
-      - data-model
-      - prototype
+    deps: [proposal.md]
   plan:
     output: plan.md
     required: true
     skill: truss-plan
-    after:
-      - proposal
-      - api
-      - data-model
-      - prototype
-      - testcase
+    deps: [proposal.md, api.md, data-model.md]
 units:
   mixer-view-project-list: features/video-mixer/units/mixer-view-project-list/mixer-view-project-list.md
   mixer-view-editor: features/video-mixer/units/mixer-view-editor/mixer-view-editor.md

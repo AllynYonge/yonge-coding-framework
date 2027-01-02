@@ -3,48 +3,28 @@ goal: 在工程列表中重命名和复制工程，保留副本的卡槽结构�
 start: null
 review: false
 schema: default
-artifactPolicy:
+artifacts:
   proposal:
     output: proposal.md
-    when: 新增或修改业务需求，需要明确范围和验收标准
     skill: truss-prd
+    deps: []
   api:
     output: api.md
-    when: 新增或修改接口、IPC 或事件契约
     skill: truss-api-data
-    after:
-      - proposal
+    deps: [proposal.md]
   data-model:
     output: data-model.md
-    when: 改变数据结构、索引或迁移方式
     skill: truss-api-data
-    after:
-      - proposal
-  prototype:
-    output: prototype.html
-    when: 需要表达页面布局或交互变化
-    skill: truss-design
-    after:
-      - proposal
+    deps: [proposal.md]
   testcase:
     output: testcase.md
-    when: 需要独立设计业务规则、边界或回归用例
     skill: truss-testing
-    after:
-      - proposal
-      - api
-      - data-model
-      - prototype
+    deps: [proposal.md, api.md, data-model.md]
   plan:
     output: plan.md
     required: true
     skill: truss-plan
-    after:
-      - proposal
-      - api
-      - data-model
-      - prototype
-      - testcase
+    deps: [proposal.md, api.md, data-model.md, testcase.md]
 rules:
   api.md: 33152:c4021950d1648fb864ac517726562bbc4c79a4f4cf88520f39d221d0f48f8412
   data-model.md: 33152:d1d0c09c3b7b2b2c384ea01067083d1bbe091be0b8e79ecf3ae4c09504f00f05

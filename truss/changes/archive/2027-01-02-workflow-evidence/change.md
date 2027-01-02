@@ -3,50 +3,12 @@ goal: 统一最终验收、分离计划进度、按新证据修订产物并增�
 start: e85420e21ef565d580be7527c13b62aa8e16afc8
 review: false
 schema: default
-artifactPolicy:
-  proposal:
-    output: proposal.md
-    when: 新增或修改业务需求，需要明确范围和验收标准
-    skill: truss-prd
-  api:
-    output: api.md
-    when: 新增或修改接口、IPC 或事件契约
-    skill: truss-api-data
-    after:
-      - proposal
-  data-model:
-    output: data-model.md
-    when: 改变数据结构、索引或迁移方式
-    skill: truss-api-data
-    after:
-      - proposal
-  prototype:
-    output: prototype.html
-    when: 需要表达页面布局或交互变化
-    skill: truss-design
-    after:
-      - proposal
-  testcase:
-    output: testcase.md
-    when: 需要独立设计业务规则、边界或回归用例
-    skill: truss-testing
-    after:
-      - proposal
-      - api
-      - data-model
-      - prototype
+artifacts:
   plan:
     output: plan.md
     required: true
     skill: truss-plan
-    after:
-      - proposal
-      - api
-      - data-model
-      - prototype
-      - testcase
-artifacts:
-  plan.md: []
+    deps: []
 evidence:
   - id: npm:test
     hash: a2abe75def5f167d0045a26f24aafcf8ec808e5db1e5b70f0bfc2bdc22243262

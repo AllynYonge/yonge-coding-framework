@@ -3,24 +3,18 @@ goal: truss init --link 在项目缺失宿主指引文件时创建指向框架�
 start: f9341443e902f832ed8638342ab3a6bc912719fa
 review: false
 schema: api-change
-artifactPolicy:
+artifacts:
   api:
     output: api.md
     required: true
     skill: truss-api-data
     instruction: 标明兼容承诺、错误语义及受影响的调用方
+    deps: []
   testcase:
     output: testcase.md
     required: true
     skill: truss-testing
-    requires:
-      - api
-  plan:
-    output: plan.md
-    when: 需要协调多个调用方的上线次序
-    skill: truss-plan
-    requires:
-      - testcase
+    deps: [api.md]
 evidence:
   - id: npm:test
     hash: b1d3e8d04660c16d557d1dabbda04a33fd7b14b2cd4f7c1d7f941418f36c8d4d
