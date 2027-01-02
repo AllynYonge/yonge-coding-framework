@@ -37,6 +37,7 @@ function makeSandbox(t) {
     '- **[EV-001] 已超期试用项**',
     '  - 实施日期：2026-12-10',
     '  - 到期日期：2026-12-25',
+    '  - 观察指标：同一版本的重复验收轮数',
     '  - 回退条件：5次未触发则回退',
     '- **[EV-002] 正常试用项**',
     '  - 实施日期：2027-01-01',
@@ -69,6 +70,15 @@ test('解析改进记录中的超期试用项、达标观察项与分类计数',
   assert.equal(parsed.watch[1].readyToPromote, false)
   assert.equal(parsed.adoptedCount, 1)
   assert.equal(parsed.rejectedCount, 1)
+})
+
+test('到期复盘逐项保留原定指标与回退条件，缺少指标时明确提示', t => {
+  const { repo, claudeDir, codexDir, piDir } = makeSandbox(t)
+  const report = generateReport({ repoRoot: repo, today: '2027-01-15', days: 1, claudeDir, codexDir, piDir })
+  assert.deepEqual(report.records.overdueTrials.map(item => item.metric), ['同一版本的重复验收轮数', null])
+  const md = formatMarkdown(report)
+  assert.match(md, /\[EV-001\].*\n + - 观察指标：同一版本的重复验收轮数\n + - 回退条件：5次未触发则回退/)
+  assert.match(md, /\[EV-002\].*\n + - 观察指标：未填\n + - 回退条件：无明显帮助则回退/)
 })
 
 test('准确区分三家宿主真实触发与系统提示词列表，区分业务项目与框架自身开发', t => {

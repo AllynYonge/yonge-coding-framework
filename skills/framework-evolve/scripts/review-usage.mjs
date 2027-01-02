@@ -137,7 +137,7 @@ export function parseRecords(recordsPath, todayStr) {
         const diffDays = Math.ceil((Date.parse(dueDate) - Date.parse(todayStr)) / 86400000)
         if (diffDays <= 3) status = 'due_soon'
       }
-      trials.push({ id: current.id, title: current.title, startDate: current.startDate || null, dueDate, status, rollback: current.rollback || '' })
+      trials.push({ id: current.id, title: current.title, startDate: current.startDate, dueDate, status, metric: current.metric, rollback: current.rollback })
     } else if (current.section === 'watch') {
       watch.push({
         id: current.id,
@@ -177,6 +177,7 @@ export function parseRecords(recordsPath, todayStr) {
           seen: seenMatch ? Number(seenMatch[1]) : 1,
           startDate: null,
           dueDate: null,
+          metric: null,
           rollback: '',
         }
       }
@@ -187,6 +188,8 @@ export function parseRecords(recordsPath, todayStr) {
       if (start) current.startDate = start[1]
       const due = line.match(/到期日期[：:]\s*(\d{4}-\d{2}-\d{2})/)
       if (due) current.dueDate = due[1]
+      const metric = line.match(/^\s*-\s+观察指标[：:]\s*(\S.*)$/)
+      if (metric) current.metric = metric[1].trim()
       const rb = line.match(/回退条件[：:]\s*(.+)$/)
       if (rb) current.rollback = rb[1].trim()
     }
@@ -624,6 +627,8 @@ export function formatMarkdown(report) {
       lines.push('- **到期或缺少截止日期的试用项（需处理）**：')
       for (const item of report.records.overdueTrials) {
         lines.push(`  - [${item.id}] ${item.title}（状态：${item.status}，到期：${item.dueDate || '未填'}）`)
+        lines.push(`    - 观察指标：${item.metric ?? '未填'}`)
+        lines.push(`    - 回退条件：${item.rollback || '未填'}`)
       }
     } else {
       lines.push('- 暂无超期试用项。')

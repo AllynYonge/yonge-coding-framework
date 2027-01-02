@@ -110,6 +110,19 @@ function assertAssetCopy(path, owner, resource) {
 }
 
 const hosts = { codex: '.agents', claude: '.claude', pi: '.pi', opencode: '.opencode' }
+test('单独选装需求技能后，两个入口都能直接读取主技能维护的项目取舍依据', t => {
+  const dir = workspace(t)
+  init(dir, { host: 'codex', skills: 'id:prd' })
+  const resource = 'references/project-decisions.md'
+  for (const name of ['truss', 'truss-prd']) {
+    const base = join(dir, hosts.codex, 'skills', name)
+    const { body } = frontMatter(readFileSync(join(base, 'SKILL.md'), 'utf8'))
+    const links = markdown.parse(body, {}).flatMap(token => token.children ?? [])
+    assert.ok(links.some(link => link.type === 'link_open' && link.attrGet('href') === resource), name)
+    assertAssetCopy(join(base, resource), 'truss', resource)
+  }
+})
+
 for (const [host, folder] of Object.entries(hosts)) {
   test(host + ' 单项选装时交付主技能资料，项目指引可单独使用', t => {
     const dir = workspace(t)
