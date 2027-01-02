@@ -675,3 +675,138 @@ test('归档重写变更内链接后证据仍然有效', t => {
   assert.deepEqual(after.completed, ['client']);
   assert.equal(after.ok, true);
 });
+
+test('check --change 输出 affectedKnowledge 与 staleKnowledge，过滤非活跃知识且不阻断验收或改变证据版本', t => {
+  const { root, cli, write, commit } = fixture(t);
+  write('package.json', JSON.stringify({ dependencies: { sdk: '^1.0.0' } }));
+  write('src/orders/refund.ts', 'export const refund = 1;\n');
+  write('test/refund.test.js', '// v1\n');
+  write('test/other.test.js', '// other\n');
+  write('truss/knowledge/paths-hit.md', [
+    '---', 'title: 路径命中经验', 'paths: [src/orders/**]', 'evidence: [test/refund.test.js]', '---', '', '# 正文标题', '说明',
+  ].join('\n'));
+  write('truss/knowledge/evidence-hit.md', [
+    '---', 'title: 证据命中经验', 'status: effective', 'paths: [docs/unrelated/**]', 'evidence: [test/refund.test.js]', '---', '', '# 证据命中',
+  ].join('\n'));
+  write('truss/knowledge/stale-missing.md', [
+    '---', 'title: 证据缺失经验', 'paths: [src/orders/**]', 'evidence: [test/missing.test.js]', '---', '', '# 缺失证据',
+  ].join('\n'));
+  write('truss/knowledge/stale-dep.md', [
+    '---', 'dependencies: {sdk: "^1.0.0"}', 'evidence: [test/other.test.js]', '---', '', '# 依赖漂移正文', '依赖说明',
+  ].join('\n'));
+  write('truss/knowledge/unrelated.md', [
+    '---', 'title: 无关经验', 'paths: [lib/other/**]', 'evidence: [test/other.test.js]', '---', '', '# 无关经验',
+  ].join('\n'));
+  write('truss/knowledge/superseded.md', [
+    '---', 'title: 已替代经验', 'status: superseded', 'paths: [src/orders/**]', 'evidence: [test/gone.test.js]', '---', '', '# 已替代',
+  ].join('\n'));
+  write('truss/knowledge/deprecated.md', [
+    '---', 'title: 已废弃经验', 'status: deprecated', 'paths: [src/orders/**]', 'evidence: [test/gone2.test.js]', '---', '', '# 已废弃',
+  ].join('\n'));
+  commit();
+  cli(['change', 'create', 'link', '--goal', '知识联动验收']);
+  write('src/orders/refund.ts', 'export const refund = 2;\n');
+  write('test/refund.test.js', '// v2\n');
+  write('package.json', JSON.stringify({ dependencies: { sdk: '^2.0.0' } }));
+  write('refund.json', '{"cents": 100, "note": "link"}');
+  write('docs/guide.md', '# 指南\n');
+
+  const plainRun = cli(['check', '--run']);
+  assert.equal(plainRun.ok, true);
+  assert.equal('staleKnowledge' in plainRun, false);
+  assert.equal('affectedKnowledge' in plainRun, false);
+  const plainRead = cli(['check']);
+  assert.equal(plainRead.ok, true);
+  assert.equal('staleKnowledge' in plainRead, false);
+  assert.equal('affectedKnowledge' in plainRead, false);
+
+  const result = cli(['check', '--change', 'link', '--run']);
+  assert.equal(result.ok, true);
+  assert.equal('settlement' in result, false);
+  assert.deepEqual(result.affectedKnowledge, [
+    { path: 'truss/knowledge/evidence-hit.md', title: '证据命中经验', matchedFiles: ['test/refund.test.js'] },
+    { path: 'truss/knowledge/paths-hit.md', title: '路径命中经验', matchedFiles: ['src/orders/refund.ts', 'test/refund.test.js'] },
+    { path: 'truss/knowledge/stale-missing.md', title: '证据缺失经验', matchedFiles: ['src/orders/refund.ts'] },
+  ]);
+  assert.deepEqual(result.staleKnowledge, [
+    { path: 'truss/knowledge/stale-dep.md', title: '依赖漂移正文',
+      reviewReasons: [{ type: 'dependency', name: 'sdk', expected: '^1.0.0', actual: '^2.0.0' }] },
+    { path: 'truss/knowledge/stale-missing.md', title: '证据缺失经验',
+      reviewReasons: [{ type: 'missing-evidence', path: 'test/missing.test.js' }] },
+  ]);
+
+  const notePath = 'truss/knowledge/paths-hit.md';
+  write(notePath, readFileSync(join(root, notePath), 'utf8') + '\n补充背景，不改变验收版本。\n');
+  const afterEdit = cli(['check', '--change', 'link']);
+  assert.equal(afterEdit.ok, true);
+  assert.equal(afterEdit.version, result.version);
+  assert.equal(afterEdit.reviewVersion, result.reviewVersion);
+  assert.deepEqual(afterEdit.completed, result.completed);
+  const show = cli(['change', 'show', 'link']);
+  assert.equal(show.state, 'publishable');
+  assert.equal('staleKnowledge' in show.acceptance, false);
+});
+
+test('change publish 非阻断输出知识联动清单，验收失败结果同样附带提示', t => {
+  const { root, cli, write, commit } = fixture(t);
+  write('truss/knowledge/pub.md', [
+    '---', 'title: 发布联动经验', 'status: active', 'paths: [refund.json]', 'evidence: [test/missing-evidence.js]', '---', '', '# 发布联动',
+  ].join('\n'));
+  write('truss/knowledge/old-pub.md', [
+    '---', 'title: 已替代发布经验', 'status: superseded', 'paths: [refund.json]', 'evidence: [test/missing-old.js]', '---', '', '# 已替代',
+  ].join('\n'));
+  commit();
+  cli(['change', 'create', 'pub', '--goal', '发布时联动知识']);
+  write('refund.json', '{"cents": 100, "note": "publish"}');
+  cli(['check', '--change', 'pub', '--run']);
+  const expectedAffected = [{ path: 'truss/knowledge/pub.md', title: '发布联动经验', matchedFiles: ['refund.json'] }];
+  const expectedStale = [{ path: 'truss/knowledge/pub.md', title: '发布联动经验',
+    reviewReasons: [{ type: 'missing-evidence', path: 'test/missing-evidence.js' }] }];
+  const published = cli(['change', 'publish', 'pub']);
+  assert.equal(published.ok, true);
+  assert.equal(published.archivedAs.endsWith('-pub'), true);
+  assert.equal('settlement' in published, false);
+  assert.deepEqual(published.affectedKnowledge, expectedAffected);
+  assert.deepEqual(published.staleKnowledge, expectedStale);
+
+  const again = cli(['change', 'publish', 'pub']);
+  assert.equal(again.ok, true);
+  assert.deepEqual(again.affectedKnowledge, expectedAffected);
+  assert.deepEqual(again.staleKnowledge, expectedStale);
+
+  cli(['change', 'create', 'pub-fail', '--goal', '业务验收失败时仍提示知识']);
+  write('refund.json', '{"cents": 50}');
+  const blocked = cli(['change', 'publish', 'pub-fail'], 1);
+  assert.equal(blocked.errors[0].code, 'BLOCKED');
+  assert.deepEqual(blocked.affectedKnowledge, expectedAffected);
+  assert.deepEqual(blocked.staleKnowledge, expectedStale);
+  assert.equal(existsSync(join(root, 'truss/changes/pub-fail/change.md')), true);
+});
+
+test('无知识目录或无命中时 check --change 与 publish 返回空数组', t => {
+  const { cli, write } = fixture(t);
+  cli(['change', 'create', 'none', '--goal', '无知识目录']);
+  write('refund.json', '{"cents": 100, "note": "none"}');
+  const checked = cli(['check', '--change', 'none', '--run']);
+  assert.equal(checked.ok, true);
+  assert.deepEqual(checked.staleKnowledge, []);
+  assert.deepEqual(checked.affectedKnowledge, []);
+  const published = cli(['change', 'publish', 'none']);
+  assert.equal(published.ok, true);
+  assert.deepEqual(published.staleKnowledge, []);
+  assert.deepEqual(published.affectedKnowledge, []);
+
+  write('truss/knowledge/unmatched.md', [
+    '---', 'title: 未命中经验', 'paths: [lib/other/**]', 'evidence: [truss/config.yaml]', '---', '', '# 未命中',
+  ].join('\n'));
+  cli(['change', 'create', 'unmatched', '--goal', '有知识但无命中']);
+  write('refund.json', '{"cents": 100, "note": "unmatched"}');
+  const unmatchedCheck = cli(['check', '--change', 'unmatched', '--run']);
+  assert.equal(unmatchedCheck.ok, true);
+  assert.deepEqual(unmatchedCheck.staleKnowledge, []);
+  assert.deepEqual(unmatchedCheck.affectedKnowledge, []);
+  const unmatchedPublish = cli(['change', 'publish', 'unmatched']);
+  assert.equal(unmatchedPublish.ok, true);
+  assert.deepEqual(unmatchedPublish.staleKnowledge, []);
+  assert.deepEqual(unmatchedPublish.affectedKnowledge, []);
+});

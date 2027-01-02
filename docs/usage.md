@@ -415,6 +415,15 @@ Git 项目可用 `--base main` 指定集成分支，首次创建长期变更时�
 
 `check` 在 `impact` 的基础上返回 `version`（候选输入版本）、`reviewVersion`（复核绑定版本）、`results`、`completed` 和 `errors`。退出码 0 表示全部通过。单独运行 `check` 只读核对证据，`executed` 和 `reused` 均为空。
 
+传入 `--change <name>` 时，`check` 额外返回两个非阻断数组（未传 `--change` 时不返回）：
+
+| 字段 | 含义 |
+|---|---|
+| `affectedKnowledge` | 生效知识中 `paths`（glob）或 `evidence` 命中本次 `changed` 文件的条目，含 `path`、`title`、`matchedFiles` |
+| `staleKnowledge` | 生效知识中触发复核的条目（如 `evidence` 文件缺失或 `dependencies` 声明版本漂移），含 `path`、`title`、`reviewReasons` |
+
+两者只扫描 `truss/knowledge/` 中 `status` 为缺失、`active` 或 `effective` 的条目，无命中或无知识目录时为 `[]`。它们不影响 `ok`、`version` 和 `reviewVersion`，可按需据此核实并更新旧知识。
+
 `check --run` 逐项复用当前工作树内版本、命令和日志均有效的成功证据。实跑项见 `executed`，复用项见 `reused`。例如修复客户端后再次执行 `truss check --change refund --run`，若文档检查的输入未变，结果可能包含以下字段。
 
 ```json
@@ -562,7 +571,7 @@ truss change publish refund
 
 `check --change <name> --run --review` 或 `--base <ref>` 追加持久要求，只读查询收到新增约束时返回 `READ_ONLY`。
 
-用户要求完整交付或发布时执行 `publish`。在锁内核对依赖、验收、计划和索引登记，在隔离目录预演链接改写、单元合并、原型与规则写入，检查候选规范。复核输入后正式归档和写入，回读索引、记录证据与基线。核对 `ok`、`archivedAs`、`dir`、`rewrittenLinks`、`units`、`rules`、`indexErrors` 和 `evidence`。
+用户要求完整交付或发布时执行 `publish`。在锁内核对依赖、验收、计划和索引登记，在隔离目录预演链接改写、单元合并、原型与规则写入，检查候选规范。复核输入后正式归档和写入，回读索引、记录证据与基线。核对 `ok`、`archivedAs`、`dir`、`rewrittenLinks`、`units`、`rules`、`indexErrors` 和 `evidence`，以及非阻断的 `affectedKnowledge` 和 `staleKnowledge`（含义同 `check --change`）。发布后按[归档与同步](../skills/truss/references/publication.md)按需更新命中的旧知识、同步项目权威文档或沉淀可复用经验，无新增时直接结束。
 
 验收不通过时 `publish` 直接返回 `check` 的结果。`plan.md` 存在时，任务未全部完成返回 `INCOMPLETE`。单元未在索引登记为指向目标路径的活跃主规范时返回 `UNIT_INDEX`。
 

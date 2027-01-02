@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
-import { context } from '../lib/context.mjs';
+import { context, knowledgeLinkage } from '../lib/context.mjs';
 
 function workspace(t) {
   const dir = mkdtempSync(join(tmpdir(), 'truss-context-'));
@@ -104,4 +104,21 @@ test('自动发现跳过私密、隐藏、被忽略和链接文件，拒绝越�
   assert.throws(() => context(root, { change: '../latest' }), { code: 'CHANGE' });
   write('truss/knowledge/example.md', '---\nevidence: [../outside.md]\n---\n# Example');
   assert.throws(() => context(root), { code: 'PATH' });
+});
+
+test('knowledgeLinkage 识别生效状态与标题回退并跳过私密知识文件', t => {
+  const { root, write } = workspace(t);
+  assert.deepEqual(knowledgeLinkage(root, ['src/a.ts']), { staleKnowledge: [], affectedKnowledge: [] });
+  write('truss/knowledge/plain.md', '---\npaths: [src/**]\n---\n无标题正文\n');
+  write('truss/knowledge/draft.md', '---\nstatus: draft\npaths: [src/**]\nevidence: [missing.md]\n---\n# 草稿');
+  write('truss/knowledge/private-note.md', '---\npaths: [src/**]\nevidence: [missing.md]\n---\n# 私密');
+  write('truss/knowledge/hidden.md', '---\npaths: [src/**]\n---\n# 点文件\n正文');
+  write('truss/knowledge/config-note.md', '---\npaths: [.config/**]\n---\n# 配置');
+  const result = knowledgeLinkage(root, ['src/.hidden/a.ts', '.config/app.yaml']);
+  assert.deepEqual(result.staleKnowledge, []);
+  assert.deepEqual(result.affectedKnowledge, [
+    { path: 'truss/knowledge/config-note.md', title: '配置', matchedFiles: ['.config/app.yaml'] },
+    { path: 'truss/knowledge/hidden.md', title: '点文件', matchedFiles: ['src/.hidden/a.ts'] },
+    { path: 'truss/knowledge/plain.md', title: 'plain.md', matchedFiles: ['src/.hidden/a.ts'] },
+  ]);
 });

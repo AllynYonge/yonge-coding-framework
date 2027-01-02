@@ -125,6 +125,8 @@ examples/video-mixer/      一份完整的项目资产样例
 
 规范和知识文档可以声明 `evidence` 和 `dependencies`。检索时核对证据文件是否存在、依赖版本是否与根 `package.json` 的声明一致，不一致就把 `needsReview` 标为真并列出原因。经验是否仍然成立由 Agent 重新核实，框架只负责指出依据变了。
 
+`lib/context.mjs` 的 `knowledgeLinkage` 复用同一套知识扫描、`status` 生效判断、`conditions` 元数据校验、`review()` 与标题解析，对照变更的 `changed` 文件计算 `affectedKnowledge`（`paths` 或 `evidence` 命中）与 `staleKnowledge`（`review()` 非空）。`checkChange` 在指定 `--change` 时把它并入 `check` 结果，`publish` 把它并入发布结果（含验收未通过的返回）。它不参与 `gate.mjs` 的快照与版本计算，也不影响 `ok`；普通 `truss check` 与 `change show` 不调用它。
+
 ## 影响分析与验收
 
 ### 输入
