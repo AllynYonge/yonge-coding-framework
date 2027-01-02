@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { hash } from 'node:crypto'
-import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync, symlinkSync, lstatSync, mkdirSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync, symlinkSync, lstatSync, mkdirSync } from 'node:fs'
 import os from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { PassThrough } from 'node:stream'
 import test from 'node:test'
 import { doctor, init, promptSkills, shouldPromptSkills } from '../lib/hosts.mjs'
-import { catalog } from '../lib/skills.mjs'
+import { catalog, skillsRoot } from '../lib/skills.mjs'
 
 const guideBody = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8')
   .split(/\r?\n/)
@@ -68,6 +68,79 @@ test('Git 项目只忽略所选宿主的 Truss 技能，规则对目录软链接
     const result = spawnSync('git', ['check-ignore', '-q', '--', relative], { cwd: root })
     assert.equal(result.status, name === 'custom-skill' ? 1 : 0, relative)
   }
+})
+
+test('项目和全局软链按已装子集重跑，诊断给出同范围的续装命令', t => {
+  for (const global of [false, true]) {
+    const root = workspace(t)
+    activeHome = workspace(t)
+    const target = global ? activeHome : root
+    const folder = global ? '.pi/agent/skills' : '.pi/skills'
+    const base = join(target, folder)
+    const options = { host: 'pi', global }
+    assert.equal(spawnSync('git', ['init', '-q'], { cwd: root }).status, 0)
+    const source = join(skillsRoot, 'truss/SKILL.md')
+    const before = readFileSync(source)
+    init(root, { ...options, skills: 'prd', link: true })
+    for (const link of [true, false]) {
+      const result = init(root, { ...options, link })
+      assert.deepEqual(result.skills, ['prd'])
+      assert.ok(result.files.every(file => file.status === 'current'))
+    }
+    assert.deepEqual(readFileSync(source), before)
+    assert.deepEqual(readdirSync(base).sort(), ['truss', 'truss-prd'])
+    for (const name of ['truss', 'truss-prd']) {
+      assert.equal(readlinkSync(join(base, name)), join(skillsRoot, name))
+      if (!global) assert.equal(spawnSync('git', ['check-ignore', join(folder, name)], { cwd: root }).status, 0)
+    }
+    if (global) assert.deepEqual(readdirSync(root), ['.git'])
+    const report = doctor(root, options)
+    assert.equal(report.ok, true)
+    assert.deepEqual(report.skills, ['prd'])
+    assert.ok(report.files.every(file => file.status === 'current'))
+    const { command } = report.handoffs.find(item => item.id === 'apply')
+    assert.deepEqual(command, ['truss', 'init', '--host', 'pi', '--skills', 'id:apply', '--link', ...(global ? ['--global'] : ['--root', root])])
+    const run = spawnSync(process.execPath, [join(import.meta.dirname, '../bin/truss.mjs'), ...command.slice(1)],
+      { cwd: root, env: { ...process.env, HOME: activeHome } })
+    assert.equal(run.status, 0, String(run.stdout))
+    assert.equal(readlinkSync(join(base, 'truss-apply')), join(skillsRoot, 'truss-apply'))
+  }
+})
+
+test('切换复制版及遇到文件、目录、错链或悬空链接时整批不写入', t => {
+  const root = workspace(t)
+  const base = join(root, '.agents/skills')
+  const options = { link: true, skills: 'prd,apply' }
+  init(root, { skills: 'prd' })
+  const copy = join(base, 'truss/SKILL.md')
+  const original = readFileSync(copy)
+  assert.throws(() => init(root, options), /切换安装方式/)
+  assert.deepEqual(readFileSync(copy), original)
+  assert.equal(existsSync(join(base, 'truss-apply')), false)
+  renameSync(base, join(root, 'backup'))
+  init(root, { link: true, skills: 'prd' })
+  const path = join(base, 'truss-prd')
+  for (const create of [
+    () => writeFileSync(path, '用户文件'),
+    () => mkdirSync(path),
+    () => symlinkSync(join(skillsRoot, 'truss-apply'), path),
+    () => symlinkSync(join(root, 'missing'), path),
+  ]) {
+    rmSync(path, { recursive: true })
+    create()
+    const report = doctor(root)
+    assert.equal(report.ok, false)
+    assert.equal(report.handoffs.find(item => item.id === 'prd').status, 'conflict')
+    assert.throws(() => init(root, options), /truss-prd/)
+    assert.equal(existsSync(join(base, 'truss-apply')), false)
+  }
+})
+
+test('项目指引软链指向框架技能时禁止写入源码', t => {
+  const root = workspace(t)
+  symlinkSync(join(skillsRoot, 'truss/SKILL.md'), join(root, 'AGENTS.md'))
+  assert.throws(() => init(root, { link: true }), /入口冲突/)
+  assert.equal(existsSync(join(root, 'truss')), false)
 })
 
 test('工作树保留已有规则和原文，仅补换行与缺失规则', t => {
@@ -397,6 +470,38 @@ test('全局初始化可通过宿主父目录软链首次创建技能目录', t 
   assert.equal(doctor(userDir, options).ok, true)
 })
 
+test('仅主技能链接到框架内错误或缺失目录时仍报告冲突', t => {
+  for (const dir of ['truss-prd', 'missing']) {
+    const root = workspace(t)
+    init(root, { skills: 'none' })
+    const path = join(root, '.agents/skills/truss')
+    mkdirSync(dirname(path), { recursive: true })
+    symlinkSync(join(skillsRoot, dir), path)
+    const report = doctor(root)
+    assert.equal(report.ok, false)
+    assert.ok(report.files.some(file => file.path === path && file.status === 'conflict'))
+    assert.throws(() => init(root), /入口冲突/)
+  }
+})
+
+test('主技能链接到用户 dotfiles 时默认保留自管入口', t => {
+  activeHome = workspace(t)
+  const base = join(activeHome, '.agents/skills')
+  const target = join(activeHome, 'dotfiles/truss')
+  mkdirSync(base, { recursive: true })
+  mkdirSync(target, { recursive: true })
+  writeFileSync(join(target, 'SKILL.md'), '自管主技能')
+  symlinkSync(target, join(base, 'truss'))
+  const options = { host: 'codex', global: true }
+  const report = doctor(activeHome, options)
+  assert.equal(report.ok, true)
+  assert.ok(report.files.some(file => file.status === 'external'))
+  init(activeHome, options)
+  assert.equal(readlinkSync(join(base, 'truss')), target)
+  assert.equal(readFileSync(join(target, 'SKILL.md'), 'utf8'), '自管主技能')
+  assert.throws(() => init(activeHome, { ...options, link: true }), /入口冲突/)
+})
+
 test('按单个技能链接的 dotfiles 保持软链和用户内容', t => {
   const userDir = workspace(t)
   activeHome = userDir
@@ -485,6 +590,21 @@ test('全局软链技能目录按已安装子集诊断，更新保持子集并�
   assert.match(readFileSync(join(root, 'AGENTS.md'), 'utf8'), /^用户\n.*[\s\S]*truss context/)
 })
 
+test('全局已有技能时显式 --link 安装项目软链，none 仍跳过', t => {
+  activeHome = workspace(t)
+  const root = workspace(t)
+  const options = { host: 'codex', link: true }
+  init(root, { global: true, host: 'codex', skills: 'prd' })
+  init(root, { ...options, skills: 'none' })
+  assert.equal(existsSync(join(root, '.agents/skills')), false)
+  const result = init(root, options)
+  assert.equal(result.skippedGlobalSkills, undefined)
+  assert.equal(result.skills.length, catalog.length)
+  for (const name of ['truss', 'truss-prd']) {
+    assert.equal(readlinkSync(join(root, '.agents/skills', name)), join(skillsRoot, name))
+  }
+})
+
 test('全局已装技能时项目级 init 默认跳过本地复制，支持显式覆盖与 none 跳过', t => {
   const homeDir = workspace(t)
   const root = workspace(t)
@@ -563,6 +683,8 @@ test('TTY 平铺技能列表支持默认全选、逐项取消、全部取消返�
   assert.equal(await runPicker(['\r'], { global: true, host: 'claude' }), 'id:prd')
   assert.equal(await runPicker(['\r'], { host: 'claude' }), 'none')
   assert.equal(await runPicker(['\r'], { host: 'codex' }), 'id:api-data')
+  init(root, { host: 'pi', link: true, skills: 'prd' })
+  assert.equal(await runPicker(['\r'], { host: 'pi' }), 'id:prd')
 })
 
 test('CLI 暴露合并后的 init 入口并移除 install 命令', t => {
@@ -575,7 +697,16 @@ test('CLI 暴露合并后的 init 入口并移除 install 命令', t => {
   })
   const help = JSON.parse(run(['--help']).stdout)
   assert.equal(help.commands.includes('init'), true)
+  assert.match(help.init, /--link/)
+  for (const command of ['doctor', 'check', 'context', 'change', 'impact', 'tool']) {
+    const invalid = run([command, '--link'])
+    assert.equal(invalid.status, 1)
+    assert.equal(JSON.parse(invalid.stdout).errors[0].code, 'ARGUMENT')
+  }
   assert.equal(help.commands.includes('install'), false)
+  assert.equal(JSON.parse(run(['tool', 'plan', '--link']).stdout).errors[0].code, 'ARGUMENT')
+  const forwarded = run(['tool', 'plan', 'check-plan', '--', '--link'])
+  assert.equal(JSON.parse(forwarded.stdout).change, '--link')
 
   const removed = run(['install'])
   assert.equal(removed.status, 1)
