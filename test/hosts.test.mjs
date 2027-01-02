@@ -9,6 +9,11 @@ import test from 'node:test'
 import { doctor, init, promptSkills, shouldPromptSkills } from '../lib/hosts.mjs'
 import { catalog } from '../lib/skills.mjs'
 
+const guideBody = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8')
+  .split(/\r?\n/)
+  .filter(line => line !== '<!-- truss:start -->' && line !== '<!-- truss:end -->')
+  .join('\n').trim()
+const guideBlock = `<!-- truss:start -->\n${guideBody}\n<!-- truss:end -->`
 const emptyHome = realpathSync(mkdtempSync(join(os.tmpdir(), 'truss-empty-home-')))
 let activeHome = emptyHome
 const originalHomedir = os.homedir
@@ -92,8 +97,8 @@ test('非 Git 项目和仅初始化配置的 Git 项目不写忽略规则', t =>
 
 test('框架源码仓安装技能链接时保留 .gitignore', async t => {
   const root = workspace(t)
-  for (const dir of ['lib', 'skills/truss', 'skills/truss-plan']) {
-    cpSync(join(import.meta.dirname, '..', dir), join(root, dir), { recursive: true })
+  for (const path of ['lib', 'skills/truss', 'skills/truss-plan', 'CLAUDE.md']) {
+    cpSync(join(import.meta.dirname, '..', path), join(root, path), { recursive: true })
   }
   symlinkSync(join(import.meta.dirname, '../node_modules'), join(root, 'node_modules'))
   mkdirSync(join(root, '.git'))
@@ -119,12 +124,12 @@ test('首次接入生成指引、默认 Schema 与全部技能，重复接入保
   const content = readFileSync(file, 'utf8')
   const skill = name => readFileSync(join(root, '.agents/skills', name, 'SKILL.md'), 'utf8')
   const main = skill('truss')
-  assert.ok(readFileSync(join(import.meta.dirname, '../CLAUDE.md'), 'utf8').includes(content.trim()))
+  assert.equal(content, guideBlock + '\n')
   assert.match(content, /开发流程.*明确目标.*truss context.*读取 `truss` 主技能.*truss check.*交付与维护/s)
   assert.match(content, /一次性局部小修.*直接.*验证.*影响.*开发流程/)
   assert.match(content, /已有变更.*接续/)
   assert.match(content, /单项.*专业技能.*停止/)
-  assert.doesNotMatch(content, /^## |truss change schema/m)
+  assert.doesNotMatch(content, /truss change schema/)
   assert.match(main, /用户要求跟踪.*创建 Change/)
   assert.match(main, /受跟踪变更按 `truss-apply`/)
   for (const guide of [main, skill('truss-apply')]) {
@@ -141,6 +146,47 @@ test('首次接入生成指引、默认 Schema 与全部技能，重复接入保
   assert.equal(readFileSync(file, 'utf8'), content)
 })
 
+test('首次接入写入编码规则和产品设计准则，受管标记不嵌套', t => {
+  const root = workspace(t)
+  init(root, { host: 'codex', skills: 'none' })
+  const content = readFileSync(join(root, 'AGENTS.md'), 'utf8')
+  assert.match(content, /编码规则 1 /)
+  assert.match(content, /产品设计准则/)
+  assert.equal(content.match(/<!-- truss:start -->/g).length, 1)
+  assert.equal(content.match(/<!-- truss:end -->/g).length, 1)
+})
+
+test('已有无标记的完整正文时保留原文和换行，诊断为最新', t => {
+  const root = workspace(t)
+  const path = join(root, 'AGENTS.md')
+  const original = '项目约定\r\n' + guideBody.replaceAll('\n', '\r\n')
+  writeFileSync(path, original)
+  const options = { host: 'codex', skills: 'none' }
+  assert.deepEqual(init(root, options).files.find(file => file.path === path), { path, status: 'current' })
+  assert.equal(readFileSync(path, 'utf8'), original)
+  const result = doctor(root, options)
+  assert.equal(result.ok, true)
+  assert.deepEqual(result.files.find(file => file.path === path), { path, status: 'current' })
+})
+
+test('旧版入口替换为完整指引', t => {
+  const root = workspace(t)
+  const path = join(root, 'AGENTS.md')
+  writeFileSync(path, '<!-- truss:start -->旧入口<!-- truss:end -->')
+  init(root, { host: 'codex', skills: 'none' })
+  assert.equal(readFileSync(path, 'utf8'), guideBlock)
+})
+
+test('主技能开头摘要与 AGENTS.md 的 Truss 指引块保持一致', () => {
+  const agents = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8')
+  const match = agents.match(/(?:^|\n)# Truss\n([\s\S]*?)(?:\n<!-- truss:end -->|$)/)
+  assert.ok(match)
+  const blockBody = match[1].trim()
+  const skill = readFileSync(new URL('../skills/truss/SKILL.md', import.meta.url), 'utf8')
+  const preamble = skill.replace(/^---\n[\s\S]*?\n---\n/, '').split('\n## ')[0].trim()
+  assert.equal(preamble, blockBody)
+})
+
 test('按宿主识别已有指令，只刷新受管段，并保护损坏的标记', t => {
   const root = workspace(t)
   const file = join(root, 'CLAUDE.md')
@@ -152,10 +198,11 @@ test('按宿主识别已有指令，只刷新受管段，并保护损坏的标�
   assert.ok(content.startsWith(before) && content.endsWith(after))
   assert.ok(content.includes('truss context'))
   assert.deepEqual(readdirSync(root).sort(), ['.claude', 'CLAUDE.md', 'truss'])
-  appendFileSync(file, '<!-- truss:start -->')
+  const damaged = before + '<!-- truss:start -->旧入口<!-- truss:end --><!-- truss:start -->' + after
+  writeFileSync(file, damaged)
   assert.throws(() => init(root, { host: 'all' }), /CLAUDE.md/)
   assert.deepEqual(readdirSync(root).sort(), ['.claude', 'CLAUDE.md', 'truss'])
-  assert.equal(readFileSync(file, 'utf8'), content + '<!-- truss:start -->')
+  assert.equal(readFileSync(file, 'utf8'), damaged)
 })
 
 test('四个宿主按域和动作选装，按需加载单个专业方法', t => {

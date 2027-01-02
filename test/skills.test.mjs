@@ -114,7 +114,7 @@ for (const [host, folder] of Object.entries(hosts)) {
   test(host + ' 单项选装时交付主技能资料，项目指引可单独使用', t => {
     const dir = workspace(t)
     const guide = init(dir, { host, skills: 'api-data' }).files[0].path
-    assert.doesNotMatch(readFileSync(guide, 'utf8'), /references\//)
+    assert.doesNotMatch(readFileSync(guide, 'utf8'), /\]\((?:\.\/)?references\//)
     const main = join(dir, folder, 'skills/truss')
     for (const file of ['SKILL.md', ...describe('main').assets]) {
       const path = join(main, file)

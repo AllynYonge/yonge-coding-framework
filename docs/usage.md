@@ -67,7 +67,7 @@ truss init --host claude
 
 选装会同时交付主技能 `truss`。`--skills architecture` 选择整个架构领域，`--skills id:architecture` 只选择架构设计动作，`--skills all` 安装全部技能（可强制写入本地覆盖全局跳过），`--skills none` 仅初始化项目指引、配置与模板。新增选装会保留此前已装的技能。升级 CLI 后，在原安装范围重跑 `truss init` 和 `truss doctor`；项目已配置 `schema` 后重跑不会恢复用户主动删除的预设模板。项目级更新在目标项目目录执行，用户级更新继续带 `--global`。
 
-`init` 在项目级写入宿主指引、项目配置、初始模板和所选技能，在 `--global` 下只管理用户目录的技能池。指引文件中 `<!-- truss:start -->` 与 `<!-- truss:end -->` 之间的受管段落取自主技能正文里第一个二级标题之前的部分。`doctor` 只读检查技能入口、受管资料和运行环境。
+`init` 在项目级写入宿主指引、项目配置、初始模板和所选技能，在 `--global` 下只管理用户目录的技能池。`init` 去掉 Truss 仓库根目录 `AGENTS.md` 自身的受管标记，将全文注入宿主指引的 `<!-- truss:start -->` 与 `<!-- truss:end -->` 之间。已有完整正文时，即使没有标记也会保留原文。`doctor` 只读检查技能入口、受管资料和运行环境。
 
 在 Git 项目中，`init` 会把本次安装技能的各宿主下的 `truss` 和 `truss-*` 技能目录写入 `.gitignore`，全局初始化和框架源码仓除外。
 
