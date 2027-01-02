@@ -8,10 +8,10 @@ metadata:
 
 # 实施开发计划
 
-接续时若 `nextAction` 为 `define-schema`，按主技能的 Auto Schema 指引结合 `truss change schema` 确定产物。已有定义按 `autoSchema.definition` 接续。`plan` 为空时按目标和已确认产物实施验证，直接进入验收步骤。
+接续时若 `nextAction` 为 `define-schema`，按主技能的 Auto Schema 指引结合 `truss change schema` 确定产物。已有变更按 `artifacts` 和已有的 `decisions` 接续。`plan` 为空时按目标和已确认产物实施验证，直接进入验收步骤。
 
 1. 已知名称直接用 `truss change show <name>` 核对目标与状态，已有当前结果就复用。名称未知时用 `truss change list` 查找唯一匹配的受管活跃变更。指定名称缺失、目标不符或有歧义时，列出候选名称、目标和进度请用户确认，不自动改选或新建。同名冲突先解决。发布中断按主技能的恢复指引处理，已归档记录只供追溯。按任务引用读原文，缺少依据时才按关键词或路径查 `truss context`。
-2. 读变更目录里的 `change.md`、相关 `files`、计划和任务引用的原文。需求变化时按主技能的修订方法重判 `artifactPolicy`。按 `dependencies.batches` 和 `dependencies.items` 的模板与指令补齐已授权输入。优先使用可用的建议技能，缺失时说明并自主完成。解决 `validation.errors` 和 `plan.errors` 后重新查询。需要拆分时可用 `truss-plan`；已明确范围的单项实现可直接验证。
+2. 读变更目录里的 `change.md`、相关 `files`、计划和任务引用的原文。需求变化或 `nextAction` 为 `scope` 时，按主技能的修订方法核对当前条件和已选产物。按 `dependencies.batches` 和 `dependencies.items` 的模板与指令补齐已授权输入。优先使用可用的建议技能，缺失时说明并自主完成。解决 `validation.errors` 和 `plan.errors` 后重新查询。需要拆分时可用 `truss-plan`；已明确范围的单项实现可直接验证。
 3. 从 `plan.ready` 取一批编号，对照 `plan.tasks` 的标题、行号、文件、前置任务及引用。核对实际代码和本地变更，隔离共享服务、数据库和生成物。由宿主按授权安排执行，冲突项串行。按任务和共享验收条件实测成功、拒绝和中断路径。
 4. 取得证据后重读 `plan.md`，核对编号、描述和复选框位置。只勾选已验证的实施结果，保留并行修改。每批结束重跑 `change show`，核实进度与下一批。测试或复核发现反例时，即使没有计划，也按主技能的修订方法核对受影响的契约和用例，再复验。
 5. 任务全部完成后按主技能「实施与验收」核对跨组集成和整体验收。报告证据、剩余事项和续做位置。仅要求实施或验收时到此结束。用户要求完整交付或发布时交回主技能执行发布并核对结果。

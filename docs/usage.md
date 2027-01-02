@@ -518,22 +518,25 @@ truss change show refund
 
 ### 声明产物依赖与修订
 
-Auto 变更用 `truss change schema <名称> --file <定义文件>` 提交定义。修订以 `change show` 的 `autoSchema.definition` 为底稿，提交完整定义时追加 `--revision <schemaRevision>`。项目语义规则逐条记录判断和理由，路径规则由 CLI 根据实际改动核对。缺少定义或项目必需项会阻止验收和发布。
+Auto 变更用 `truss change schema <名称> --file <定义文件>` 提交定义。修订以 `change show` 的 `artifacts` 和已有的 `decisions` 为底稿，提交完整定义时追加 `--revision <schemaRevision>`。项目语义规则逐条记录判断和理由，路径规则由 CLI 根据实际改动核对。缺少定义或项目必需项会阻止验收和发布。
 
 命名模板由 Agent 判断 `when`，CLI 按 ID 生成清单并检查 `required` 和依赖。用 `truss change create login-ui --goal '调整登录页' --schema default --include prototype` 选择原型，模板自动加入必需的计划。需要新增接口时运行 `truss change scope login-ui --include api`。
 
 `skill`、`template`、`instruction` 和 `validate` 可分别省略。`skill` 可以建议第三方技能，宿主缺少该技能时提示并自主完成。`change show` 的 `dependencies.items` 给出建议技能、模板位置、补充要求及专项校验结果。`repair-artifacts` 表示要按 `validation.errors` 修订产物，再重新验收。详见[可选配置与示例](custom-schema.md#分别指定技能模板要求和校验器)。
 
-命名模板和路径映射把文件依赖放在 `change.md` 的 YAML 头部。命名模板还会保存 `artifactPolicy`。Auto 的 `autoSchema` 只保存 `definition` 和 `registry`，查询时派生 `autoSchema.files`。旧变更和归档缺少内联配置时，CLI 自动读取同目录的 `artifacts.yaml`。
+三种模式都把本次选定的产物放在 `change.md` 的 `artifacts`。每项保存输出文件 `output` 和直接前置路径 `deps`。命名模板的当前候选见 `change show` 的 `candidates`。以下是路径映射模板的编译结果。
 
 ```yaml
+schema: refund-flow
 artifacts:
-  api.md: [proposal.md]
-  design.md: [proposal.md]
-  plan.md: [api.md, design.md]
+  api.md: {output: api.md, deps: [proposal.md]}
+  design.md: {output: design.md, deps: [proposal.md]}
+  plan.md: {output: plan.md, deps: [api.md, design.md]}
 ```
 
 用 `truss change scope refund --add-dep plan.md:review.md` 让计划等待评审文件。换用 `--remove-dep plan.md:review.md` 可移除关系并保留文件。两个选项都可重复。
+
+如列表提示 `ARTIFACT` 且缺少统一清单，旧归档可按目录查阅原文。进行中的变更需按当前格式重建清单。CLI 只从 `change.md` 读取产物声明。
 
 `dependencies.items` 列出文件及其直接阻塞，`dependencies.batches` 给出补齐顺序。此例从缺少全部文件开始，先写提案，再并行准备接口和设计，最后编写计划。缺失或循环依赖会阻断发布。
 
@@ -625,7 +628,7 @@ Agent 在交付后判断一条经验该维护在哪里。
 | `PENDING` / `STALE_REVIEW` | 复核缺少有效实测，或回执版本不符 | 完成检查后重新取得复核 |
 | `PLAN` / `INCOMPLETE` | 计划格式有误或任务未完成 | 按报告修正 `plan.md` |
 | `ARTIFACT` / `ARTIFACT_CYCLE` | 缺少声明的文件或依赖成环 | 用 `change show` 看补齐批次，按报错路径消除循环 |
-| `SCHEMA` / `ARTIFACT_ID` / `ARTIFACT_REQUIRED` | 模板、绑定或产物范围错误 | 核对模板和变更规则快照，恢复必需项及其前置 |
+| `SCHEMA` / `ARTIFACT_ID` / `ARTIFACT_REQUIRED` | 模板、绑定或产物范围错误 | 核对当前模板和已选清单，恢复必需项及其前置 |
 | `UNIT_PROTO` / `UNIT_TITLE` | 原型登记或主规范标题与单元不一致 | 核对索引、HTML 路径与一级标题中的单元 ID |
 | `BROKEN_LINK` / `BROKEN_ANCHOR` | 发布预检发现无效链接或锚点 | 按 `where` 核实正式规范、单元引用及归档后的相对路径 |
 | `UNIT` / `UNIT_BASE` / `UNIT_INDEX` / `UNIT_TARGET` | 单元目录、基准、索引登记或发布目标有问题 | 按 `fix` 修正后重跑 |

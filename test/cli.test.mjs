@@ -366,8 +366,11 @@ test('验收期间登记单元和修改注释保留证据，修改依赖拒绝�
   const conflict = cli([...args, '--run', '--force'], 1);
   assert.equal(conflict.errors[0].code, 'CONFLICT');
   const after = cli(['change', 'show', 'concurrent']);
-  assert.deepEqual(after.artifacts, { 'a.md': ['b.md'] });
+  assert.deepEqual(after.artifacts, { 'a.md': { output: 'a.md', deps: ['b.md'] } });
   assert.deepEqual(after.evidence, saved.evidence);
+  assert.equal(cli(args, 1).errors[0].code, 'ARTIFACT');
+  write(dir + 'a.md', '结果');
+  write(dir + 'b.md', '依据');
   assert.notEqual(cli(args, 1).version, first.version);
 });
 

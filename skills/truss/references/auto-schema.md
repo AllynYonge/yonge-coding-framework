@@ -16,4 +16,4 @@ artifacts:
 ```
 
 4. 把完整定义写入工作区外的临时 YAML。运行 `truss change schema <name> --file <文件>`，回读 `truss change show <name>`。按 `dependencies.batches` 补齐文件，核实内容、引用和验证结果。建议技能缺失时说明并自行完成。存在 `plan.md` 时按计划接续，否则按目标实施并取证。
-5. 修订时以 `autoSchema.definition` 为起点。按[修订方法](revision.md)核对下游，保留有效决定并调整受影响的产物、依赖和条件判断。提交完整定义时加 `--revision <schemaRevision>`。该版本只绑定 `change.md` 中 `autoSchema` 的 `definition` 和 `registry`。CLI 读取时生成 `files`。遇到冲突重读并合并，核对已有文件与发布登记，重跑验收。
+5. 修订时从同一次 `change show` 复制 `artifacts` 和已有的 `decisions`，只用这两项作底稿。每个实例可沿用 `deps` 中的文件路径，或改用 `requires`、`after` 引用 ID。保留选定的 `source`、`unit` 和校验器绑定。按[修订方法](revision.md)核对下游。提交完整定义时加 `--revision <schemaRevision>`，版本仅绑定这两项输入。冲突时重读并合并，核对已有文件与发布登记，重跑验收。

@@ -143,7 +143,7 @@ examples/video-mixer/      一份完整的项目资产样例
 
 ### 证据版本
 
-`version` 覆盖比较基线、受影响规则、检查定义、候选文件指纹和变更语义摘要。设计、计划和规则草稿按内容参与验收。`change.md` 通过目标、基线、复核要求、产物策略、`artifacts` 或 `autoSchema` 及正文参与计算。YAML 注释、键顺序、`rules`、`units`、`publishing` 和 `evidence` 不影响摘要。旧 `artifacts.yaml` 仅在缺少内联字段时作为语义输入。`archive-progress.json` 和 `evidence/` 不计入版本。
+`version` 覆盖比较基线、受影响规则、检查定义、候选文件指纹和变更语义摘要。设计、计划和规则草稿按内容参与验收。`change.md` 通过目标、基线、复核要求、`schema`、`artifacts`、可选的 `decisions` 及正文参与计算。YAML 注释、键顺序、`rules`、`units`、`publishing` 和 `evidence` 不影响摘要。`archive-progress.json` 和 `evidence/` 不计入版本。
 
 单元主规范与主原型由 `publish` 写入，它们不参与影响计算和版本计算。规则目标以草稿内容参与，所以草稿改动会让证据过期。发布目标不参与自己写入内容的版本，重跑 `publish` 时已有证据仍然有效。
 
@@ -165,13 +165,15 @@ examples/video-mixer/      一份完整的项目资产样例
 
 ### 选择 Schema
 
-`lib/lifecycle.mjs` 按名称读取安装包和项目中的场景预设，项目同名文件优先。`truss change schema` 将具有顶层 `when` 和 `artifacts` 的模板列入 `presets`。Agent 根据场景选择模板，再用产物级 `when` 判断可选项。CLI 依据 `required`、`requires` 和 `after` 计算文件依赖。Auto 只保存 `definition` 和 `registry`。读取时由 `compile()` 生成 `artifactPolicy` 和 `autoSchema.files`。示例见[自定义 Schema 教程](custom-schema.md)。
+`lib/lifecycle.mjs` 按名称读取项目和安装包中的模板，项目同名文件优先。`truss change schema` 将具有顶层 `when` 和 `artifacts` 的模板列入 `presets`。Agent 根据场景选择模板，再用产物级 `when` 判断可选项。
+
+三种输入都编译为 `change.md` 的 `artifacts`。命名模板按 `required`、显式选择和 `requires` 闭包确定范围，双方入选时计入 `after`。路径映射以输出路径作键。Auto 在提交时解析来源和单元路径，校验项目约束，按需保存顶层 `decisions`。查询、验收与发布按已选项的 `output` 和 `deps` 解析同一张依赖图。示例见[自定义 Schema 教程](custom-schema.md)。
 
 ### 目录与交付状态
 
 `change list` 按目录位置分组，`state` 由产物依赖、计划进度、验收证据和发布记录推导。`change show` 给出执行依据。中断状态优先于归档位置，恢复完成后清除发布标记。见[变更接续与发布设计](change-lifecycle.md)。
 
-CLI 在项目锁内重读 `change.md`，用 `yaml.parseDocument` 定位目标键，原子保存修改并保留其他字段和正文。`stage` 只更新对应的登记字段。Auto 修订只核对定义与注册声明的规范化摘要。验收写回前在项目锁内复核语义摘要，输入变化时拒绝保存本轮结果。
+CLI 在项目锁内重读 `change.md`，用 `yaml.parseDocument` 定位目标键，原子保存修改并保留其他字段和正文。`stage` 只更新对应的登记字段。Auto 修订只核对 `artifacts` 和 `decisions` 的规范化摘要。验收写回前在项目锁内复核语义摘要，输入变化时拒绝保存本轮结果。
 
 ### 规则基线
 

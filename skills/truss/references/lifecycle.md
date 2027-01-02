@@ -19,22 +19,22 @@
 
 ## 确定本次产物
 
-用户指定的 Schema 优先，其他情况读取 `truss/config.yaml`。项目默认 Auto 时，在创建前用 `truss change schema` 查看 `presets`，逐项核对顶层 `when`、必需项、可选项和依赖。选择能覆盖任务且多余交付最少的模板。若范围不符、需要另选产物来源，或需执行 `constraints` 中的 Auto 规则，则使用 Auto 并复用适用模板的产物关系。显式指定 Auto 时直接动态设计。Auto 在 `define-schema` 或需求变化时按[动态设计产物](auto-schema.md)提交定义。续做沿用 `change show` 的 `autoSchema.definition` 和 `artifactPolicy`。
+用户指定的 Schema 优先，其他情况读取 `truss/config.yaml`。项目默认 Auto 时，在创建前用 `truss change schema` 查看 `presets`，逐项核对顶层 `when`、必需项、可选项和依赖。选择能覆盖任务且多余交付最少的模板。若范围不符、需要另选产物来源，或需执行 `constraints` 中的 Auto 规则，则使用 Auto 并复用适用模板的产物关系。显式指定 Auto 时直接动态设计。Auto 在 `define-schema` 或需求变化时按[动态设计产物](auto-schema.md)提交定义。续做读 `change show` 的 `artifacts` 和已有的 `decisions`。
 
-命名模板读 `truss/schemas/<名称>.yaml`，续做读 `artifactPolicy`。对照需求、调用方、已确认决策和实际改动逐项判断 `when`。只选择本次需要交付的产物，条件涉及未决业务范围时先澄清。列明判断依据。纯页面样式调整可选 prototype，只有数据索引变化可选 data-model。
+命名模板优先读 `truss/schemas/<名称>.yaml`，其次读内置预设。续做用 `change show` 的 `candidates` 对照已选清单。对照需求、调用方、已确认决策和实际改动逐项判断 `when`。只选择本次需要交付的产物，条件涉及未决业务范围时先澄清。列明判断依据。纯页面样式调整可选 prototype，只有数据索引变化可选 data-model。
 
 命名模板创建时将适用 ID 传入 `--include proposal,api`。已有变更用 `truss change scope <name> --include api --exclude prototype` 调整。CLI 补齐 required 和 requires，计算 after 顺序。按批次读 `dependencies.items` 的输入和生成要求。
 
 有 `template` 时先读 `templatePath`；路径为空时在宿主对应的技能目录内查找该相对路径。仍找不到时报告缺失的具体模板并先推进独立产物。省略模板时沿用项目格式。把 `instruction` 应用于该产物，按 `file` 写入，回查 `validation.errors` 并修正。未指定专项校验时按实际内容验证。`required` 只决定文件是否必需。
 
-命名模板和路径映射把依赖存入 `change.md` 的 `artifacts`，路径相对变更目录。用 `truss change scope <name> --add-dep plan.md:review.md` 添加前置，换用 `--remove-dep` 删除关系。参数可重复。示例适用于需要接口与原型共同确定页面行为的需求。
+`change.md` 的 `artifacts` 只保存已选产物。`output` 和 `deps` 中的路径相对变更目录。命名模板和路径映射可用 `truss change scope <name> --add-dep plan.md:review.md` 添加前置，换用 `--remove-dep` 删除自定义关系。参数可重复。以下是路径映射的编译结果。
 
 ```yaml
 artifacts:
-  api.md: [proposal.md]
-  prototype.html: [proposal.md]
-  units/refund-view/spec.md: [api.md, prototype.html]
-  plan.md: [units/refund-view/spec.md]
+  api.md: {output: api.md, deps: [proposal.md]}
+  prototype.html: {output: prototype.html, deps: [proposal.md]}
+  units/refund-view/spec.md: {output: units/refund-view/spec.md, deps: [api.md, prototype.html]}
+  plan.md: {output: plan.md, deps: [units/refund-view/spec.md]}
 ```
 
 `dependencies.items` 提供直接阻塞项，`batches` 提供从前置到下游的补齐顺序。文件就绪后核实语义和引用。需求变化时按[修订方法](revision.md)判断复验范围。

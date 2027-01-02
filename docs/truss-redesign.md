@@ -72,7 +72,7 @@ truss/
   schemas/data-migration.yaml         数据迁移
   schemas/bugfix.yaml                 需跟踪的缺陷
   schemas/default.yaml                显式选择时要求 plan.md
-  changes/refund/change.md            目标、产物依赖或 Auto 定义与注册声明、验收记录和发布登记
+  changes/refund/change.md            目标、已选产物快照、条件判断、验收记录和发布登记
   changes/refund/design.md            待实施的设计
   changes/refund/plan.md              执行清单，truss tool plan check-plan 校验
   changes/refund/rules/refund.md      候选规则

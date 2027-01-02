@@ -13,9 +13,9 @@
 
 新项目默认采用 [Auto Schema](custom-schema.md)。创建前，Agent 先按目标匹配 `change schema` 返回的场景预设。命名模板按 `--include` 选择可选产物，后续用 `change scope` 调整。需要个性化产物或执行 Auto 约束时，Agent 在 `define-schema` 阶段记录每项产物的用途、使用者和依赖。同名候选由 Agent 选择来源。
 
-CLI 核验项目约束，将 Auto 定义和选定的注册声明存入 `change.md` 的 `autoSchema`。读取时按快照计算文件依赖。修订需提交读取时的 `schemaRevision`，仅定义和注册声明决定该版本。验收与发布复查实际路径和必需项。计划按本次交付需要选取。
+CLI 将选定产物的路径、前置与绑定统一存入 `change.md` 的 `artifacts`。Auto 有语义条件时另存 `decisions`。两者决定修订时提交的 `schemaRevision`。验收与发布复查实际改动路径、条件判断和必需类型。计划按本次交付需要选取。
 
-- 项目 Schema 定义条件、技能、必需项和可选顺序。Agent 判断适用条件，CLI 把命名模板的规则快照存入 `artifactPolicy`，把本次文件依赖存入 `artifacts`。命名模板和路径映射均可用 `change scope` 的 `--add-dep`、`--remove-dep` 调整自定义依赖。发布前核对必需项和前置。产物就绪、任务完成、证据有效各自核实。
+- 项目 Schema 定义条件、技能、必需项和可选顺序。命名模板在 `change show` 的 `candidates` 中提供当前候选。若新增必需项，按 `nextAction: scope` 补齐。命名模板和路径映射均可用 `change scope` 的 `--add-dep`、`--remove-dep` 调整自定义依赖。验收和发布前核对已选产物与前置。
 - 修订时由文件依赖追到受影响产物、任务引用和下游任务，核实实现与证据后更新。宿主负责语义判断，CLI 计算确定性关系，沿用验收版本机制处理证据失效。
 - 产物的技能建议、模板、补充指令和专项校验可独立配置。建议技能缺失时由宿主提示并继续生成，校验失败时按文件定位问题。技能选择和进度查询独立于业务项目的写入操作。
 

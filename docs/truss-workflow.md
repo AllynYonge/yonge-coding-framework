@@ -77,7 +77,7 @@ checks:
 
 | 路径 | 内容 |
 |---|---|
-| `change.md` | 目标、起始提交、目标分支、复核要求、发布登记、验收证据。YAML 头部用 `artifacts` 保存文件依赖，命名模板另存 `artifactPolicy`。Auto 用 `autoSchema` 保存定义和注册声明，读取时生成依赖 |
+| `change.md` | 目标、起始提交、目标分支、复核要求、发布登记、验收证据。YAML 头部用 `schema` 标识来源，用 `artifacts` 保存已选产物的输出、前置和绑定。Auto 有语义条件时另存 `decisions` |
 | `design.md`、`proposal.md`、`data-model.md`、`ipc.md`、`testcase.md` | 候选设计与需求依据 |
 | `plan.md` | `truss-plan` 根据变更目标、设计依据与代码拆分实施任务，用 `truss tool plan check-plan <变更目录>` 校验 |
 | `units/<unit-id>/spec.md` | 单元规范，增量或完整 |

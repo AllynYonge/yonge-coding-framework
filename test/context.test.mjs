@@ -49,6 +49,21 @@ test('变更方案和草稿不能充当现行退款规则，删除生效原文�
   assert.equal(context(root, { source: 'spec' }).total, 0);
 });
 
+test('没有正文的变更可以从已选产物、用途和文件前置追溯到目标', t => {
+  const { root, write } = workspace(t);
+  const dir = 'truss/changes/query/';
+  write(dir + 'change.md', [
+    '---', 'goal: 查询优化', 'schema: auto', 'artifacts:',
+    '  results: {output: result.md, deps: [data.md], reason: benchmark, consumer: 服务组, required: true}', '---',
+  ].join('\n'));
+  const hit = context(root, { change: 'query', query: 'benchmark', path: dir + 'data.md' }).results[0];
+  assert.equal(hit.title, '查询优化');
+  assert.equal(hit.snippet, hit.title);
+  assert.equal(hit.line, 2);
+  assert.deepEqual(hit.references, [dir + 'result.md', dir + 'data.md']);
+  assert.equal(context(root, { change: 'query', query: 'prototype' }).total, 0);
+});
+
 test('按意图和适用范围查询，依赖声明变化或依据缺失时保留经验原文并提示复核', t => {
   const { root, write } = workspace(t);
   write('truss/knowledge/order.md', [
