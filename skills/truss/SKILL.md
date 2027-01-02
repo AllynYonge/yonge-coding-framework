@@ -23,7 +23,7 @@ description: Truss 开发流程。创建项目、开发功能、调整业务行�
 
 ## 路由
 
-查询进度、接续、多步交付、产物依赖和技能选装按[变更生命周期](references/lifecycle.md)核对目标与当前宿主能力。用户改变需求或设计时按[修订方法](references/revision.md)追踪影响。
+查询进度、接续、多步交付、产物依赖和技能选装按[变更生命周期](references/lifecycle.md)核对目标与当前宿主能力。新决定、测试或复核证据改变行为边界时，按[修订方法](references/revision.md)追踪影响。
 
 从用户要拿到的结果和当前缺少的判断出发。宿主负责执行顺序和协作。生成或修订 `plan.md`、拆分实施任务、分析并行依赖时选用 `truss-plan`。单一请求直接匹配已安装技能的描述。跨领域时，先解决会改变后续决定的问题，带着已确认的条件、原文位置和剩余疑点选择下一项能力。交付条件已满足就结束。
 
@@ -43,9 +43,9 @@ description: Truss 开发流程。创建项目、开发功能、调整业务行�
 
 ## 实施与验收
 
-获准实施时，受跟踪变更按 `truss-apply` 推进，其余任务按目标和验收条件直接实施。
+获准实施时，受跟踪变更按 `truss-apply` 推进，其余任务按目标和验收条件直接实施。派单写清验收目标、范围和额外检查。开发中按需做针对性验证，最终必检统一由 `truss check --run` 执行。已覆盖的同一命令只跑一次，另行执行未覆盖项和明确要求的独立复测。
 
-只需预览影响和必检项时用 `truss impact`。交付前用 `truss check` 只读核对证据，或用 `truss check --run` 复用有效成功项并补跑其余授权检查。核对 `executed`、`reused`、`unresolved` 与 `nextSteps`。跟踪变更时追加 `--change <name>`。高影响或用户指定复核时加 `--review`。仅缺复核时按 `truss-review` 交未参与本次设计与实施的一方核验 reviewVersion 并取得回执。需重新实测全部检查时用 `--run --force`。
+用 `truss impact` 预览必检项，`truss check` 只读核对证据，`--run` 复用有效成功项并补跑其余授权检查。核对 `executed`、`reused`、`unresolved` 与 `nextSteps`，从 `results[].evidence.log` 核实通过、失败和跳过数，单列未执行项及原因。跟踪变更时追加 `--change <name>`。高影响或用户指定复核时加 `--review`。仅缺复核时按 `truss-review` 交未参与本次设计与实施的一方核验 reviewVersion 并取得回执。需重新实测全部检查时用 `--run --force`。
 
 单项实施或验收停在请求的交付点。用户要求完整交付或发布受跟踪变更时，验收与必要复核通过后执行 `truss change publish <name>`，按[归档与同步](references/publication.md)核对结果。中断时按原名重试。
 

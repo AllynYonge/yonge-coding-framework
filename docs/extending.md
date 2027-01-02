@@ -40,4 +40,4 @@ artifacts:
 1. 用一条真实请求确定用户期望的交付边界。检查相近动作的描述，确保单项设计、完整交付与独立复核可分别触发。
 2. 在 `SKILL.md` 中核对描述、输入和方法。方法应能单独使用，按需引用项目原文，核实已有规则和待实施方案的归属。
 3. 修改 `skills/` 后运行 `node scripts/sync-skills.mjs`，更新各专业技能内通用资料的受管实体副本，再运行 `node scripts/sync-skills.mjs --check` 只读校验。同步前核对 `.truss-files.json` 中的摘要，遇到定制冲突先核实并保留定制内容。`.agents/skills/` 和 `.claude/skills/` 通过目录链接加载技能，仓库自用的 project-context 独立注册。
-4. 执行 `npm test`。在隔离目录安装 `npm pack` 产物，核实四宿主的选装、发现、按需读取和更新。对行为变更用真实任务核对交付物、遗漏项和实测依据。
+4. 通过 `truss check --run` 核对 `npm:test` 的执行证据，跟踪变更时追加 `--change <名称>`。在隔离目录安装 `npm pack` 产物，核实四宿主的选装、发现、按需读取和更新。对行为变更用真实任务核对交付物、遗漏项和实测依据。

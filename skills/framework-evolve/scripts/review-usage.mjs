@@ -1,13 +1,14 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { projectGuide } from '../../../lib/guide.mjs'
 
 const SKILL_NAME_RE = /\b(truss(?:-[a-z-]+)?|framework-evolve)\b/g
 const SKILL_PATH_RE = /(?:^|[\s"'`(/])(?:\.agents|\.claude|\.pi|skills)\/(?:skills\/)?(truss(?:-[a-z-]+)?|framework-evolve)\/(SKILL\.md|references\/[^\s"'`)]+|patterns\/[^\s"'`)]+|templates\/[^\s"'`)]+)/g
-const TRUSS_CLI_RE = /(?:^|[\s;&|`(])(?:truss|node\s+(?:[^\s]*\/)?bin\/truss\.mjs)\s+(init|doctor|context|change|impact|check|tool)\b/g
-const FRICTION_USER_RE = /(不对|错了|不是这个|不要这样|别这样|重新来|太啰嗦|不用这么复杂|回滚|撤销|搞错了|停一下|wrong|revert|too verbose|stop doing)/i
+const TRUSS_CLI_RE = /(?:^|[\s;&|`"'(])(?:truss|node\s+(?:[^\s]*\/)?bin\/truss\.mjs)\s+(init|doctor|context|change|impact|check|tool)\b/g
+const FRICTION_USER_RE = /(不对|错了|不是这个|不要这样|别这样|重新来|太啰嗦|不用这么复杂|回滚|撤销|搞错了|停一下|(?:复核|审查|评审|验收|测试).{0,30}(?:发现|未通过|失败|遗漏)|请.{0,12}(?:修复|返工)|wrong|revert|too verbose|stop doing|review found)/i
 const NON_ZERO_EXIT_RE = /(?:exit code|exited with code|Exit code)[:\s]+([1-9]\d*)/i
 
 function countLines(filePath) {
@@ -17,20 +18,31 @@ function countLines(filePath) {
   return text.split(/\r?\n/).length
 }
 
-function countAlwaysLoadedLines(skillMdPath) {
-  if (!existsSync(skillMdPath)) return 0
-  const lines = readFileSync(skillMdPath, 'utf8').split(/\r?\n/)
-  let bodyStart = 0
-  if (lines[0] === '---') {
-    const end = lines.indexOf('---', 1)
-    if (end !== -1) bodyStart = end + 1
+function localDate(date) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, '0')).join('-')
+}
+
+function gitDirectory(cwd) {
+  if (!cwd || !existsSync(cwd)) return null
+  try {
+    return execFileSync('git', ['-C', cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return null
   }
-  let count = 0
-  for (let i = bodyStart; i < lines.length; i++) {
-    if (lines[i].startsWith('## ')) break
-    count++
-  }
-  return count
+}
+
+function repository(cwd, root, common) {
+  if (!cwd) return null
+  const dir = resolve(cwd)
+  if (dir === root) return root
+  const git = gitDirectory(dir)
+  if (git) return git === common ? root : git
+  // 已清理的 Herdr 工作树只在保留完整仓库路径结构时归入源码仓。
+  const parent = dirname(dir)
+  if (!existsSync(dir) && basename(parent) === basename(root) &&
+      basename(dirname(parent)) === 'worktrees' && basename(dirname(dirname(parent))) === '.herdr') return root
+  return dir
 }
 
 function walkFiles(dir, predicate) {
@@ -82,7 +94,7 @@ export function auditSkills(repoRoot) {
     const dir = join(skillsDir, name)
     const entryFile = join(dir, 'SKILL.md')
     const entryLines = countLines(entryFile)
-    const alwaysLoadedLines = name === 'truss' ? countAlwaysLoadedLines(entryFile) : 0
+    const alwaysLoadedLines = name === 'truss' ? projectGuide(repoRoot).text.split('\n').length : 0
     const docFiles = walkFiles(dir, (full, fileName) => {
       if (full === entryFile) return false
       if (!fileName.endsWith('.md')) return false
@@ -194,11 +206,52 @@ function extractTextFromContent(content) {
   return parts.join('\n')
 }
 
+function recordEdit(path, result) {
+  const review = result.currentReview
+  if (!review || !path) return
+  review.edited = true
+  if (/truss\/(?:changes|specs)\/.*\.(?:md|html|yaml)$/.test(path) && !review.artifacts.includes(path)) review.artifacts.push(path)
+}
+
+function recordAssistant(text, result) {
+  if (/(?:已完成|已实现|验收通过|全部通过|已交付|publishable|\bcompleted\b)/i.test(text)) result.delivery = result.line
+}
+
+function recordOutput(output, result) {
+  if (!result.check) return
+  const text = extractTextFromContent(output).replaceAll('\\"', '"').replaceAll('\\n', '\n')
+  if (!/["']?executed["']?\s*:\s*\[/.test(text)) return
+  if (/["']?executed["']?\s*:\s*\[[^\]]*["']npm:test["']/.test(text)) {
+    result.duplicateChecks.push({ ...result.check, receipt: result.line })
+  }
+  result.check = null
+}
+
+function recordArchiveReads(text, result) {
+  for (const [, change] of text.matchAll(/truss\/changes\/archive\/\d{4}-\d\d-\d\d-([\w.-]+)\/[\w./-]+/g)) {
+    if (result.changes.some(item => item.action === 'archive' && item.change === change)) continue
+    result.changes.push({ action: 'archive', change, line: result.line, time: result.time })
+  }
+}
+
 function recordCommandSignals(commandText, result) {
   if (!commandText || typeof commandText !== 'string') return
+  for (const [, file] of commandText.matchAll(/\*\*\* (?:Update|Add|Delete) File: ([^\r\n]+)/g)) recordEdit(file.trim(), result)
+  commandText = commandText.replace(/\*\*\* Begin Patch[\s\S]*?\*\*\* End Patch/g, '')
+  if (/\b(?:cat|head|tail|read|readFileSync)\b/.test(commandText)) recordArchiveReads(commandText, result)
+  // 排除进程检索和定向测试，保留带环境变量与输出重定向的完整命令。
+  const commands = commandText.replace(/\b(?:grep|rg)\b[^\n;]*/g, '')
+  if (/(?:^|[;&\n"'\x60])\s*(?:\w+=\S+\s+)*npm\s+test(?=\s*(?:$|[;&|"'<>\\\x60\n]|\d?>))/.test(commands)) result.test = result.line
   for (const m of commandText.matchAll(TRUSS_CLI_RE)) {
     const cmd = m[1]
     result.cliCommands.set(cmd, (result.cliCommands.get(cmd) ?? 0) + 1)
+    const args = commandText.slice(m.index + m[0].length).split(/[\r\n;&|\x60'"]/)[0]
+    if (cmd === 'check' && /(?:^|\s)--run\b/.test(args) && result.test) {
+      result.check = { test: result.test, check: result.line }
+      result.test = null
+    }
+    const change = cmd === 'change' && args.match(/^\s+(create|show)\s+([\w.-]+)/)
+    if (change) result.changes.push({ action: change[1], change: change[2], line: result.line, time: result.time })
   }
   for (const m of commandText.matchAll(SKILL_PATH_RE)) {
     result.skillsTriggered.add(m[1])
@@ -224,6 +277,7 @@ function recordCommandSignals(commandText, result) {
 function recordReadPath(filePath, result) {
   if (!filePath || typeof filePath !== 'string') return
   const normalized = filePath.replaceAll('\\', '/')
+  recordArchiveReads(normalized, result)
   for (const m of normalized.matchAll(SKILL_PATH_RE)) {
     result.skillsTriggered.add(m[1])
   }
@@ -231,14 +285,23 @@ function recordReadPath(filePath, result) {
 
 function recordUserText(text, result) {
   if (!text || typeof text !== 'string') return
-  const slashMatches = text.matchAll(/(?:^|\s)\/(?:skill:)?(truss(?:-[a-z-]+)?|framework-evolve)\b/g)
+  if (/^(?:# AGENTS\.md|<environment_context|<skill>|<system-reminder>|<permissions)/.test(text.trimStart())) return
+  const slashMatches = text.matchAll(/(?:^|\s)(?:\/(?:skill:)?|\$)(truss(?:-[a-z-]+)?|framework-evolve)\b/g)
   for (const m of slashMatches) {
     result.skillsTriggered.add(m[1])
   }
-  const trimmed = text.trim()
-  if (trimmed.length > 0 && trimmed.length <= 240 && FRICTION_USER_RE.test(trimmed)) {
-    result.userCorrections.push(trimmed.replace(/\s+/g, ' ').slice(0, 100))
+  result.test = result.check = result.currentReview = null
+  const trimmed = text.trim().replace(/\s+/g, ' ')
+  const index = trimmed.search(FRICTION_USER_RE)
+  if (index >= 0 && (result.delivery || trimmed.length <= 240 || /复核发现|审查发现|评审发现|review found/i.test(trimmed))) {
+    const start = Math.max(0, index - 20)
+    result.userCorrections.push(trimmed.slice(start, start + 100))
+    if (result.delivery) {
+      result.currentReview = { delivery: result.delivery, feedback: result.line, edited: false, artifacts: [] }
+      result.rework.push(result.currentReview)
+    }
   }
+  result.delivery = null
 }
 
 function parseToolArgs(raw) {
@@ -262,7 +325,7 @@ function inferProjectName(cwd, filePath, host) {
   return 'unknown'
 }
 
-export function parseSessionFile(host, filePath, repoRoot) {
+export function parseSessionFile(host, filePath, repoRoot, window) {
   const result = {
     host,
     file: filePath,
@@ -272,6 +335,10 @@ export function parseSessionFile(host, filePath, repoRoot) {
     cliCommands: new Map(),
     toolErrors: 0,
     userCorrections: [],
+    duplicateChecks: [],
+    rework: [],
+    changes: [],
+    subagent: filePath.includes('/subagents/'),
   }
 
   let content
@@ -282,7 +349,7 @@ export function parseSessionFile(host, filePath, repoRoot) {
   }
 
   const lines = content.split(/\r?\n/)
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
     if (!line.trim()) continue
     let obj
     try {
@@ -290,13 +357,20 @@ export function parseSessionFile(host, filePath, repoRoot) {
     } catch {
       continue
     }
-    if (!result.timestamp && typeof obj.timestamp === 'string') {
-      result.timestamp = obj.timestamp
+    if (host === 'codex' && obj.type === 'session_meta') {
+      result.cwd = obj.payload?.cwd
+      result.subagent ||= Boolean(obj.payload?.source?.subagent)
     }
+    if (host === 'claude' || (host === 'pi' && obj.type === 'session')) result.cwd ||= obj.cwd
+    // 无时间戳的连续工具结果沿用上一条消息时间，跨日仍保留会话身份。
+    if (obj.timestamp) result.time = Date.parse(obj.timestamp)
+    if (window && !(result.time >= window.start && result.time < window.end)) continue
+    if (Number.isFinite(result.time)) result.timestamp ||= new Date(result.time).toISOString()
+    result.line = index + 1
 
     if (host === 'claude') {
-      if (!result.cwd && typeof obj.cwd === 'string') result.cwd = obj.cwd
       if (obj.type === 'assistant' && Array.isArray(obj.message?.content)) {
+        recordAssistant(extractTextFromContent(obj.message.content), result)
         for (const item of obj.message.content) {
           if (item?.type !== 'tool_use') continue
           const name = String(item.name || '')
@@ -307,6 +381,8 @@ export function parseSessionFile(host, filePath, repoRoot) {
             recordReadPath(input.file_path || input.path, result)
           } else if (name === 'Bash' || name === 'bash') {
             recordCommandSignals(input.command, result)
+          } else if (/^(?:Edit|Write|MultiEdit)$/i.test(name)) {
+            recordEdit(input.file_path, result)
           }
         }
       } else if (obj.type === 'user') {
@@ -315,8 +391,9 @@ export function parseSessionFile(host, filePath, repoRoot) {
           recordUserText(msgContent, result)
         } else if (Array.isArray(msgContent)) {
           for (const item of msgContent) {
-            if (item?.type === 'tool_result' && item.is_error === true) {
-              result.toolErrors++
+            if (item?.type === 'tool_result') {
+              if (item.is_error === true) result.toolErrors++
+              recordOutput(item.content, result)
             } else if (item?.type === 'text') {
               recordUserText(item.text, result)
             }
@@ -324,9 +401,7 @@ export function parseSessionFile(host, filePath, repoRoot) {
         }
       }
     } else if (host === 'codex') {
-      if (obj.type === 'session_meta' && typeof obj.payload?.cwd === 'string') {
-        result.cwd = obj.payload.cwd
-      } else if (obj.type === 'response_item' && obj.payload) {
+      if (obj.type === 'response_item' && obj.payload) {
         const pl = obj.payload
         if (pl.type === 'function_call' || pl.type === 'custom_tool_call') {
           const name = String(pl.name || '')
@@ -337,36 +412,37 @@ export function parseSessionFile(host, filePath, repoRoot) {
           } else if (args.file_path || args.path) {
             recordReadPath(args.file_path || args.path, result)
           }
-          if (typeof args.command === 'string') recordCommandSignals(args.command, result)
-          if (typeof args.cmd === 'string') recordCommandSignals(args.cmd, result)
-          if (typeof rawInput === 'string' && (name === 'exec' || name === 'shell_command' || name === 'exec_command')) {
-            recordCommandSignals(rawInput, result)
-          }
+          if (name === 'apply_patch') recordCommandSignals(rawInput, result)
+          else recordCommandSignals(args.command ?? args.cmd ?? (name === 'exec' ? args.raw : null), result)
         } else if (pl.type === 'function_call_output' || pl.type === 'custom_tool_call_output') {
           const outText = typeof pl.output === 'string' ? pl.output : extractTextFromContent(pl.output)
           if (NON_ZERO_EXIT_RE.test(outText)) result.toolErrors++
+          recordOutput(outText, result)
+        } else if (pl.type === 'message' && pl.role === 'assistant' && pl.phase !== 'commentary') {
+          recordAssistant(extractTextFromContent(pl.content), result)
         } else if (pl.type === 'message' && pl.role === 'user') {
           recordUserText(extractTextFromContent(pl.content), result)
         }
       }
     } else if (host === 'pi') {
-      if (obj.type === 'session' && typeof obj.cwd === 'string') {
-        result.cwd = obj.cwd
-      } else if (obj.type === 'message' && obj.message) {
+      if (obj.type === 'message' && obj.message) {
         const msg = obj.message
         if (msg.role === 'assistant' && Array.isArray(msg.content)) {
+          recordAssistant(extractTextFromContent(msg.content), result)
           for (const item of msg.content) {
             if (item?.type !== 'toolCall' && item?.type !== 'tool_use') continue
             const name = String(item.name || '').toLowerCase()
             const args = parseToolArgs(item.arguments ?? item.input)
             if (name === 'read') recordReadPath(args.path || args.file_path, result)
-            else if (name === 'bash') recordCommandSignals(args.command, result)
+            else if (name === 'bash' || name === 'codemode') recordCommandSignals(args.command ?? args.code, result)
+            else if (name === 'edit' || name === 'write') recordEdit(args.path, result)
             else if (name === 'skill' && typeof args.skill === 'string') {
               for (const m of args.skill.matchAll(SKILL_NAME_RE)) result.skillsTriggered.add(m[1])
             }
           }
         } else if (msg.role === 'toolResult') {
           if (msg.isError === true) result.toolErrors++
+          recordOutput(msg.content, result)
         } else if (msg.role === 'user') {
           recordUserText(extractTextFromContent(msg.content), result)
         }
@@ -375,9 +451,10 @@ export function parseSessionFile(host, filePath, repoRoot) {
   }
 
   const normalizedRepo = resolve(repoRoot)
-  const isSelfRepo = result.cwd ? resolve(result.cwd) === normalizedRepo : filePath.includes('yonge-coding-framework')
+  const touchedTruss = result.skillsTriggered.size > 0 || result.cliCommands.size > 0 || result.changes.length > 0
+  const repo = touchedTruss && repository(result.cwd, normalizedRepo, window?.common ?? gitDirectory(normalizedRepo))
+  const isSelfRepo = result.cwd ? repo === normalizedRepo : filePath.includes(basename(normalizedRepo))
   const project = inferProjectName(result.cwd, filePath, host)
-  const touchedTruss = result.skillsTriggered.size > 0 || result.cliCommands.size > 0
 
   return {
     host,
@@ -385,6 +462,11 @@ export function parseSessionFile(host, filePath, repoRoot) {
     project,
     isSelfRepo,
     touchedTruss,
+    repo,
+    subagent: result.subagent,
+    duplicateChecks: result.duplicateChecks,
+    rework: result.rework.filter(item => item.edited),
+    changes: result.changes,
     timestamp: result.timestamp,
     skillsTriggered: [...result.skillsTriggered].sort(),
     cliCommands: Object.fromEntries(result.cliCommands),
@@ -396,8 +478,14 @@ export function parseSessionFile(host, filePath, repoRoot) {
 export function generateReport(options = {}) {
   const repoRoot = resolve(options.repoRoot || resolve(import.meta.dirname, '../../..'))
   const days = Number(options.days ?? 30)
-  const todayStr = options.today || new Date().toISOString().slice(0, 10)
-  const cutoffMs = Date.parse(todayStr + 'T23:59:59Z') - days * 86400000
+  const todayStr = options.today ?? localDate(new Date())
+  const date = new Date(todayStr + 'T00:00:00')
+  if (!Number.isSafeInteger(days) || days < 1 || localDate(date) !== todayStr) {
+    throw new Error('请使用正整数 --days 和本地日期 --today YYYY-MM-DD')
+  }
+  const end = date.setDate(date.getDate() + 1)
+  const start = date.setDate(date.getDate() - days)
+  const window = { start, end, common: gitDirectory(repoRoot) }
   const hosts = options.hosts || ['claude', 'codex', 'pi']
   const hostDirs = {
     claude: options.claudeDir || join(homedir(), '.claude', 'projects'),
@@ -414,22 +502,31 @@ export function generateReport(options = {}) {
   const selfSkillHits = new Map(skills.map(s => [s.name, 0]))
   const cliHits = new Map()
   const frictionSamples = []
+  const workflow = { duplicateChecks: [], rework: [], continuations: [] }
+  const changeEvents = []
+  let subagentSessions = 0
 
   for (const host of hosts) {
     const rootDir = hostDirs[host]
     if (!rootDir || !existsSync(rootDir)) continue
-    const files = walkFiles(rootDir, (full, name) => {
-      if (!name.endsWith('.jsonl')) return false
-      try {
-        return statSync(full).mtimeMs >= cutoffMs
-      } catch {
-        return false
-      }
-    })
-    scannedFiles[host] = files.length
+    const files = walkFiles(rootDir, (_, name) => name.endsWith('.jsonl'))
     for (const file of files) {
-      const parsed = parseSessionFile(host, file, repoRoot)
-      if (!parsed || !parsed.touchedTruss) continue
+      if (options.excludeSession && basename(file, '.jsonl').endsWith(options.excludeSession)) continue
+      const parsed = parseSessionFile(host, file, repoRoot, window)
+      if (!parsed?.timestamp) continue
+      scannedFiles[host]++
+      if (!parsed.touchedTruss) continue
+      if (parsed.subagent) {
+        subagentSessions++
+        continue
+      }
+      const source = { host, file, project: parsed.project, isSelfRepo: parsed.isSelfRepo }
+      for (const key of ['duplicateChecks', 'rework']) {
+        for (const item of parsed[key]) workflow[key].push({ ...source, ...item })
+      }
+      if (parsed.repo) {
+        for (const item of parsed.changes) changeEvents.push({ ...source, repo: parsed.repo, ...item })
+      }
       if (parsed.isSelfRepo) trussSessions.selfRepo++
       else trussSessions.downstream++
 
@@ -440,8 +537,9 @@ export function generateReport(options = {}) {
       for (const [cmd, count] of Object.entries(parsed.cliCommands)) {
         cliHits.set(cmd, (cliHits.get(cmd) ?? 0) + count)
       }
-      if (!parsed.isSelfRepo && (parsed.toolErrors >= 2 || parsed.userCorrections.length > 0)) {
+      if (parsed.toolErrors >= 2 || parsed.userCorrections.length > 0) {
         frictionSamples.push({
+          isSelfRepo: parsed.isSelfRepo,
           host: parsed.host,
           project: parsed.project,
           skills: parsed.skillsTriggered,
@@ -454,6 +552,15 @@ export function generateReport(options = {}) {
     }
   }
 
+  const prior = new Map()
+  for (const event of changeEvents.sort((a, b) => a.time - b.time)) {
+    const key = join(event.repo, event.change)
+    const previous = prior.get(key)
+    if (event.action !== 'create' && previous && previous.file !== event.file) {
+      workflow.continuations.push({ ...event, previous: previous.file, previousLine: previous.line })
+    }
+    if (event.action !== 'archive') prior.set(key, event)
+  }
   frictionSamples.sort((a, b) => (b.userCorrections.length * 3 + b.toolErrors) - (a.userCorrections.length * 3 + a.toolErrors))
 
   const skillRows = skills.map(s => ({
@@ -463,7 +570,7 @@ export function generateReport(options = {}) {
   }))
 
   const cleanupCandidates = skillRows
-    .filter(s => s.distributable && s.downstreamHits === 0 && s.totalLines >= 150)
+    .filter(s => trussSessions.downstream > 0 && s.distributable && s.downstreamHits === 0 && s.totalLines >= 150)
     .sort((a, b) => b.totalLines - a.totalLines)
 
   const overdueTrials = records.trials.filter(t => t.status === 'overdue' || t.status === 'missing_due_date')
@@ -471,9 +578,13 @@ export function generateReport(options = {}) {
 
   return {
     generatedAt: todayStr,
+    from: localDate(date),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     windowDays: days,
     scannedFiles,
     trussSessions,
+    subagentSessions,
+    workflow,
     alwaysLoadedLines: skillRows.find(s => s.name === 'truss')?.alwaysLoadedLines ?? 0,
     skills: skillRows,
     cliHits: Object.fromEntries([...cliHits.entries()].sort((a, b) => b[1] - a[1])),
@@ -493,8 +604,15 @@ export function formatMarkdown(report) {
   lines.push('')
   lines.push('## 1. 扫描概览')
   lines.push(`- 已扫描本地日志：Claude ${report.scannedFiles.claude} 个、Codex ${report.scannedFiles.codex} 个、Pi ${report.scannedFiles.pi} 个`)
-  lines.push(`- 命中 Truss 的会话：业务项目 ${report.trussSessions.downstream} 次，框架自身开发 ${report.trussSessions.selfRepo} 次`)
-  lines.push(`- 常驻项目指引行数（\`skills/truss/SKILL.md\` 首个二级标题前）：**${report.alwaysLoadedLines} 行**`)
+  lines.push(`- 按 ${report.timeZone} 的消息时间统计，自 ${report.from} 起。业务项目 ${report.trussSessions.downstream} 条主会话，框架自身 ${report.trussSessions.selfRepo} 条主会话，另有 ${report.subagentSessions} 条子会话。`)
+  lines.push(`- 常驻项目指引（宿主实际注入正文）共 **${report.alwaysLoadedLines} 行**`)
+  const { duplicateChecks, rework, continuations } = report.workflow
+  lines.push('', '### 工作流复查线索')
+  lines.push(`- 疑似重复检查 ${duplicateChecks.length} 轮，交付后反馈并编辑 ${rework.length} 轮，其中发现产物编辑 ${rework.filter(r => r.artifacts.length).length} 轮，跨会话查询同一变更 ${continuations.length} 次。`)
+  for (const r of duplicateChecks.slice(0, 5)) lines.push(`- ${r.project} · ${basename(r.file)} 第 ${r.test}、${r.check}、${r.receipt} 行，单跑测试后验收又实跑 npm:test。`)
+  for (const r of rework.slice(0, 5)) lines.push(`- ${r.project} · ${basename(r.file)} 第 ${r.delivery}、${r.feedback} 行，${r.artifacts.join('、') || '未见产物编辑'}。`)
+  for (const r of continuations.slice(0, 5)) lines.push(`- ${r.change} · ${basename(r.previous)}:${r.previousLine} → ${basename(r.file)}:${r.line}`)
+  lines.push('按原文核实版本、独立复测要求、契约变化和实际复用。完整位置见 --format json。')
   lines.push('')
 
   lines.push('## 2. 改进记录到期与观察池')
@@ -519,7 +637,7 @@ export function formatMarkdown(report) {
   }
   lines.push('')
 
-  lines.push('## 3. 技能真实命中与篇幅排行（按总行数降序）')
+  lines.push('## 3. 技能使用线索与篇幅排行（按总行数降序）')
   lines.push('| 技能 | 业务项目命中 | 框架自用命中 | SKILL.md 行数 | 资料文件/行数 | 总行数 | 最近修改 |')
   lines.push('| :--- | ---: | ---: | ---: | ---: | ---: | :--- |')
   for (const s of [...report.skills].sort((a, b) => b.totalLines - a.totalLines)) {
@@ -528,7 +646,9 @@ export function formatMarkdown(report) {
   lines.push('')
 
   lines.push('## 4. 高篇幅低使用清理候选（业务项目 0 命中且总行数 >= 150）')
-  if (!report.cleanupCandidates.length) {
+  if (!report.trussSessions.downstream) {
+    lines.push('- 缺少业务项目样本，暂不评估清理候选。')
+  } else if (!report.cleanupCandidates.length) {
     lines.push('- 暂无符合条件的清理候选。')
   } else {
     for (const s of report.cleanupCandidates) {
@@ -537,7 +657,7 @@ export function formatMarkdown(report) {
   }
   lines.push('')
 
-  lines.push('## 5. Truss CLI 命令使用统计')
+  lines.push('## 5. Truss CLI 命令文本命中（需对照工具回执）')
   const cliEntries = Object.entries(report.cliHits)
   if (!cliEntries.length) {
     lines.push('- 窗口内未检测到 `truss` CLI 命令调用。')
@@ -546,9 +666,9 @@ export function formatMarkdown(report) {
   }
   lines.push('')
 
-  lines.push('## 6. 业务项目异常与纠正抽样（供复盘排查）')
+  lines.push('## 6. 异常与纠正抽样（供复盘排查）')
   if (!report.frictionSamples.length) {
-    lines.push('- 窗口内未检出含高频报错或显式纠正的业务会话。')
+    lines.push('- 窗口内未检出含高频报错或显式纠正的会话。')
   } else {
     for (const sample of report.frictionSamples) {
       const skillsText = sample.skills.length ? sample.skills.join(', ') : '仅 CLI'
@@ -568,6 +688,7 @@ if (isMain) {
       hosts: { type: 'string', default: 'claude,codex,pi' },
       repo: { type: 'string' },
       today: { type: 'string' },
+      'exclude-session': { type: 'string' },
       'claude-dir': { type: 'string' },
       'codex-dir': { type: 'string' },
       'pi-dir': { type: 'string' },
@@ -578,6 +699,7 @@ if (isMain) {
     hosts: values.hosts.split(',').map(s => s.trim()).filter(Boolean),
     repoRoot: values.repo,
     today: values.today,
+    excludeSession: values['exclude-session'] || process.env.CODEX_THREAD_ID || process.env.CLAUDE_CODE_SESSION_ID,
     claudeDir: values['claude-dir'],
     codexDir: values['codex-dir'],
     piDir: values['pi-dir'],

@@ -81,6 +81,7 @@ export function parsePlan(source) {
   const groups = new Map();
   const tasks = new Map();
   const errors = [];
+  const warnings = [];
   let group;
   visit(markdown.parse(source), (node) => {
     const line = node.position?.start.line;
@@ -108,12 +109,16 @@ export function parsePlan(source) {
     }
     if (tasks.has(id)) errors.push(issue('TASK_DUPLICATE', line, `任务 ${id} 重复`, '使用唯一的任务编号'));
     const title = body.split('\n')[0].slice(id.length + 1).trim();
+    // 开发验收工具本身时也可能引用这些命令，交给执行者核实，保留原有调度。
+    if (/\bpublishable\b|\bcheck\b[^\n]*?--run\b/.test(body)) {
+      warnings.push(issue('ACCEPTANCE_TASK', line, id + ' 可能依赖整体验收', '核对任务能否独立验证。将本变更的最终检查和发布状态移到复选框外的「验证」段'));
+    }
     tasks.set(id, { id, title, group: group.id, line, done: node.checked, ...taskFields(id, line, body, errors) });
     group.members.push(id);
   });
   if (!tasks.size) errors.push(issue('TASKS_EMPTY', 1, '没有可执行的任务', '写出 - [ ] 1. 任务描述'));
   for (const g of groups.values()) if (!g.members.length) errors.push(issue('GROUP_EMPTY', g.line, `组 ${g.id} 没有任务`, '补齐组内任务或删除该组'));
-  return { groups, tasks, errors };
+  return { groups, tasks, errors, warnings };
 }
 
 // 可派发的一批：前置组全部完成、组内前置任务完成，且「文件：」与同批已选任务无路径重叠（相同或互为父子目录）
@@ -340,6 +345,7 @@ export async function checkPlan(changeDir, implspecDir) {
     done: tasks.filter((t) => t.done).length,
     groups: [...plan.groups.values()].map((g) => ({ id: g.id, title: g.title, requires: g.requires, tasks: g.members, done: groupDone(plan, g.id) })),
     ...coverage,
+    warnings: plan.warnings,
     errors,
   };
   return errors.length ? result : { ...result, ...schedule(plan) };

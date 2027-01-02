@@ -41,6 +41,21 @@ function fixture(t) {
   return { root, cli, write, git, commit };
 }
 
+test('计划提示依赖整体验收的复选框，保留独立集成任务和已归档计划的可读性', t => {
+  const { cli, write, root } = fixture(t);
+  write('plan.md', [
+    '- [ ] 1. 验证退款接口与余额同步',
+    '  验证：npm test -- refund',
+    '- [ ] 2. 运行 `truss check --change refund --run`，停在 `publishable`',
+    '',
+    '## 验证',
+    'truss check --change refund --run',
+  ].join('\n'));
+  const report = cli(['tool', 'plan', 'check-plan', root]);
+  assert.equal(report.total, 2);
+  assert.deepEqual(report.warnings.map(w => [w.code, w.where]), [['ACCEPTANCE_TASK', 'plan.md:3']]);
+});
+
 test('按名接续只解析目标，缺失、归档和同名冲突不会误选其他变更', t => {
   const { cli, write, root } = fixture(t);
   for (const name of ['refund', 'refund-api']) {
